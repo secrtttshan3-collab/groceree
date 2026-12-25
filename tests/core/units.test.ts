@@ -6,7 +6,7 @@ test.each([[500, 'g', 'kilo', 0.5], [3, 'guhit', 'kilo', 0.3], [750, 'mL', 'litr
   expect(unitType(u)).toBe(type);
 });
 test.each([['438', 43800], ['₱438', 43800], ['1,250.50', 125050], [' 38 ', 3800], ['0.5', 50], ['1,000,000', 100000000]])('money %s', (s, c) => expect(parseMoney(s)).toBe(c));
-test.each(['', '0', '-5', 'abc', '1,5', '12.345', '1000001'])('refuses money %s', s => expect(parseMoney(s)).toBeNull());
+test.each(['', '0', '-5', 'abc', '1,5', '0,500', '01,000', '12.345', '1000001'])('refuses money %s', s => expect(parseMoney(s)).toBeNull());
 test.each([['2', 2], [' 0.25 ', 0.25], ['1,000', 1000]] as const)('amount %s', (s, n) => expect(parseAmount(s)).toBe(n));
-test.each(['', '0', '-1', '1,2', 'x', '9'.repeat(400)])('refuses amount %s', s => expect(parseAmount(s)).toBeNull());
+test.each(['', '0', '-1', '1,2', '0,500', '01,000', 'x', '9'.repeat(400)])('refuses amount %s', s => expect(parseAmount(s)).toBeNull());
 test('formats pesos', () => { expect(formatPesos(124000)).toBe('₱1,240'); expect(formatPesos(3850)).toBe('₱38.50'); });

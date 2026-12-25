@@ -12,7 +12,7 @@ export const unitType = (unit: Unit): UnitType => BASE[unit][0];
 export const toBase = (amount: number, unit: Unit) => ({ type: unitType(unit), amount: amount * BASE[unit][1] });
 
 // Digits, with commas only as correct thousands separators.
-const NUMBER = /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/;
+const NUMBER = /^(\d+|[1-9]\d{0,2}(,\d{3})+)(\.\d+)?$/;
 
 export function parseAmount(text: string): number | null {
   const s = text.trim();
