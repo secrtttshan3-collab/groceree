@@ -7,7 +7,7 @@ import { sizeVaries, toBase, unitType } from './units';
 /** Centavos per kilo, litre, piece, bundle, pile or visit. */
 export const unitPrice = (p: { amount: number; unit: Unit; paid: number }): number => p.paid / toBase(p.amount, p.unit).amount;
 
-export const isCurrent = (p: Pick<Price, 'date'>,type: ItemType, today: string): boolean => daysBetween(p.date, today) <= EXPIRY_DAYS[type];
+export const isCurrent = (p: Pick<Price, 'date'>, type: ItemType, today: string): boolean => daysBetween(p.date, today) <= EXPIRY_DAYS[type];
 
 /** One per item, kind, unit type and place. On the same date the later entry wins. */
 export function newest(prices: Price[]): Price[] {
@@ -62,7 +62,7 @@ export function cheaperPrice(prices: Price[], l: Line, date: string, type: ItemT
   return other ? { price: other, saves: null } : null;
 }
 
-export const isOdd =(unitPrice: number, usual: number | null): boolean =>
+export const isOdd = (unitPrice: number, usual: number | null): boolean =>
   usual !== null && (unitPrice < usual / 2 || unitPrice > usual * 2);
 
 /** Current prices cheapest first, then old ones. Mixes unit types: group by unit type before comparing on screen. */

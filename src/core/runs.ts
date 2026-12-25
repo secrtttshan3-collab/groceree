@@ -4,8 +4,8 @@ import { toBase } from './units';
 
 type Known = Pick<Catalog, 'items' | 'kinds'>;
 
-export interface RunItem { itemId: string; kindId: string | null } // merged ids followed
-export interface RunChange extends RunItem { unit: Unit; now: number; before: number } // centavos per kilo, litre, piece...
+export interface RunItem { itemId: string; kindId: string | null; unit: Unit } // merged ids followed
+export interface RunChange extends RunItem { now: number; before: number } // centavos per kilo, litre, piece...
 export interface RunComparison {
   counted: boolean; // false when blank prices leave nothing to compare
   diff: number; amounts: number; items: number; prices: number; // centavos; the last three add up to diff
@@ -13,7 +13,7 @@ export interface RunComparison {
   onlyNow: RunItem[]; onlyBefore: RunItem[]; notCounted: RunItem[];
 }
 
-interface Group extends RunItem { unit: Unit; amount: number; paid: number; blank: boolean }
+interface Group extends RunItem { amount: number; paid: number; blank: boolean }
 
 /** One group per item, kind and unit type, because only those prices compare. */
 function grouped(lines: Line[], c: Known): Map<string, Group> {
@@ -37,7 +37,7 @@ export function compareRuns(now: ShoppingList, before: ShoppingList, c: Known): 
     const [x, y] = [a.get(key), b.get(key)];
     const { itemId, kindId, unit } = (x ?? y)!;
     if (x?.blank || y?.blank) {
-      r.notCounted.push({ itemId, kindId });
+      r.notCounted.push({ itemId, kindId, unit });
       continue;
     }
     const diff = (x?.paid ?? 0) - (y?.paid ?? 0);
@@ -45,7 +45,7 @@ export function compareRuns(now: ShoppingList, before: ShoppingList, c: Known): 
     r.diff += diff;
     if (!x || !y) {
       r.items += diff;
-      (x ? r.onlyNow : r.onlyBefore).push({ itemId, kindId });
+      (x ? r.onlyNow : r.onlyBefore).push({ itemId, kindId, unit });
       continue;
     }
     const [nowEach, beforeEach] = [x.paid / x.amount, y.paid / y.amount];

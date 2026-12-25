@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { itemLabel } from '../core/names';
 import { total } from '../core/receipts';
 import { compareRuns, type RunItem } from '../core/runs';
-import { formatPesos, sizeVaries } from '../core/units';
+import { formatPesos, sizeVaries, unitType } from '../core/units';
 import { useT } from '../i18n';
 import { dateText } from '../i18n/units';
 import { useCatalog, useStore } from '../store/local';
@@ -21,7 +21,10 @@ export function CompareRuns({ receipt, earlier }: { receipt: ShoppingList; earli
 
   const amount = formatPesos(Math.abs(r.diff));
   const parts = ([['byAmounts', r.amounts], ['byItems', r.items], ['byPrices', r.prices]] as const).filter(([, centavos]) => centavos !== 0);
-  const names = (rows: RunItem[]) => [...new Set(rows.map(x => itemLabel(c, lang, x.itemId, x.kindId)))].join('; ');
+  const label = (x: RunItem) => itemLabel(c, lang, x.itemId, x.kindId);
+  const onEach = new Set(r.onlyBefore.map(label).filter(name => r.onlyNow.some(x => label(x) === name))); // by the kilo once, by the pile the other time
+  const name = (x: RunItem) => onEach.has(label(x)) ? `${label(x)} (${t(`by_${unitType(x.unit)}`).toLowerCase()})` : label(x);
+  const names = (rows: RunItem[]) => [...new Set(rows.map(name))].join('; ');
   const groups = ([['onlyNow', r.onlyNow], ['onlyBefore', r.onlyBefore], ['notCounted', r.notCounted]] as const).filter(([, rows]) => rows.length);
   return (
     <section>
@@ -40,7 +43,7 @@ export function CompareRuns({ receipt, earlier }: { receipt: ShoppingList; earli
       )}
       {r.changed.map(x => (
         <p key={JSON.stringify([x.itemId, x.kindId, x.unit])}>
-          {t('priceWas', { name: names([x]), price: priceText(x.now, x.unit), before: priceText(x.before, x.unit) })}
+          {t('priceWas', { name: name(x), price: priceText(x.now, x.unit), before: priceText(x.before, x.unit) })}
           {sizeVaries(x.unit) && `, ${t('sizesVary')}`}
         </p>
       ))}

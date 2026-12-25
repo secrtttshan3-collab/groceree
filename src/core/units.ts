@@ -12,7 +12,7 @@ export const unitType = (unit: Unit): UnitType => BASE[unit][0];
 /** One bundle or pile can be bigger than the next, so their prices compare only roughly. */
 export const sizeVaries = (unit: Unit): boolean => ['bundle', 'pile'].includes(unitType(unit));
 
-export const toBase =(amount: number, unit: Unit) => ({ type: unitType(unit), amount: amount * BASE[unit][1] });
+export const toBase = (amount: number, unit: Unit) => ({ type: unitType(unit), amount: amount * BASE[unit][1] });
 
 // Digits, with commas only as correct thousands separators.
 const NUMBER = /^(\d+|[1-9]\d{0,2}(,\d{3})+)(\.\d+)?$/;

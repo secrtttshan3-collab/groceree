@@ -69,6 +69,13 @@ test('an older receipt is compared after a tap, and a bundle says that sizes var
   expect(screen.getByText(/^Onions: ₱25 per bundle, was ₱20 per bundle, .*vary/)).toBeTruthy();
 });
 
+test('the same item bought by the kilo now and by the pile before says which is which', async () => {
+  const onions = (days: number, unit: 'kg' | 'pile') => list({ finished: true, date: addDays(DAY, -days), lines: [line({ itemId: 'onions', unit, bought: 1, paid: 3000 })] });
+  await open('receipts', { lists: [onions(3, 'pile'), onions(0, 'kg')] });
+  expect(screen.getByText('Only on this receipt: Onions (by the kilo)')).toBeTruthy();
+  expect(screen.getByText('Only on the earlier receipt: Onions (by the pile)')).toBeTruthy();
+});
+
 test('this month is on top, with earlier months inside', async () => {
   await open('receipts', { lists: [latest(), list({ finished: true, date: '2025-11-03', lines: [line({ itemId: 'rice', bought: 1, paid: 5000 })] })] });
   const months = screen.getByText('This month: ₱476').closest('details')!;
