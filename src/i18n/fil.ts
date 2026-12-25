@@ -66,6 +66,7 @@ export const fil: Record<Key, string> = {
   inAppTitle: 'Buksan ang page na ito sa browser mo',
   inAppSteps: 'Pindutin ang menu na ⋯ o ⋮, saka piliin ang “Open in browser”. Sa iPhone, maaaring “Open in Safari” ang nakasulat.',
   onlyOnPhone: 'Nasa teleponong ito lang ang resibong ito. Mag-sign in para hindi ito mawala.',
+  notSavedYet: 'May resibo, o pagbabago sa resibo, na hindi pa naka-save sa account mo. Mase-save ito kapag may signal. Kung hindi mawala ang mensaheng ito, buksan ang Account.',
 
   // Adding a kind, shopping and receipts
   isKind: 'Isang klase ng bilihin, tulad ng hiwa ng karne',

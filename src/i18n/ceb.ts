@@ -66,6 +66,7 @@ export const ceb: Record<Key, string> = {
   inAppTitle: 'Ablihi kini nga page sa imong browser',
   inAppSteps: 'Pislita ang menu nga ⋯ o ⋮, dayon pilia ang “Open in browser”. Sa iPhone, mahimong “Open in Safari” ang nakasulat.',
   onlyOnPhone: 'Ania ra sa niining teleponoha kining resibo. Pag-sign in aron dili kini mawala.',
+  notSavedYet: 'Naay resibo, o kausaban sa resibo, nga wala pa ma-save sa imong account. Ma-save kini kon naay signal. Kon dili mawala kining mensahe, ablihi ang Account.',
 
   // Adding a kind, shopping and receipts
   isKind: 'Usa ka klase sa palitonon, sama sa hiwa sa karne',

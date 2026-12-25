@@ -64,6 +64,7 @@ export const en = {
   inAppTitle: 'Open this page in your browser',
   inAppSteps: 'Tap the ⋯ or ⋮ menu, then choose “Open in browser”. On iPhone this may say “Open in Safari”.',
   onlyOnPhone: 'This receipt is only on this phone. Sign in to keep it.',
+  notSavedYet: 'A receipt, or a change to one, is not saved to your account yet. It is saved when there is a signal. If this message stays, open Account.',
 
   // Adding a kind, shopping and receipts
   isKind: 'A kind of something, like a cut of meat',

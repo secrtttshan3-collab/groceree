@@ -29,6 +29,8 @@ function ListLine({ line }: { line: Line }) {
   const c = useCatalog();
   const change = (part: Partial<Line>) =>
     updateOpenList(l => ({ ...l, lines: l.lines.map(x => x.id === line.id ? { ...x, ...part } : x) }));
+  // The planned place may not sell the other kind or unit.
+  const changeWhat = (part: Partial<Line>) => change(line.ticked ? part : { ...part, placeId: null });
 
   return (
     <li>
@@ -38,8 +40,8 @@ function ListLine({ line }: { line: Line }) {
           {/* An unclear amount keeps the last good one. */}
           <NumberField label={t('howMuch')} bad={t('badAmount')} text={String(line.wanted)} read={readAmount}
             onChange={wanted => { if (wanted !== null) change({ wanted }); }} />
-          <UnitField line={line} onChange={change} />
-          <KindField line={line} onChange={change} />
+          <UnitField line={line} onChange={changeWhat} />
+          <KindField line={line} onChange={changeWhat} />
           <button type="button" onClick={() => updateOpenList(l => ({ ...l, lines: l.lines.filter(x => x.id !== line.id) }))}>{t('remove')}</button>
         </div>
         {line.placeId && <p>{t('buyAt', { place: placeLabel(c.places, line.placeId) })}</p>}

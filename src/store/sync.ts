@@ -103,7 +103,7 @@ async function exchange(r: Remote): Promise<SyncResult> {
       await attempt(i.id, async () => {
         const id = await r.addItem(i, Object.keys(i.names)[0] as Lang);
         update(s => ({
-          ...s, newItems: rename(s.newItems, i.id, id), newKinds: s.newKinds.map(k => k.itemId === i.id ? { ...k, itemId: id } : k),
+          ...s, movedIds: moved(s, i.id, id), newItems: rename(s.newItems, i.id, id), newKinds: s.newKinds.map(k => k.itemId === i.id ? { ...k, itemId: id } : k),
           lists: mapLines(s, l => l.itemId === i.id ? { ...l, itemId: id } : l),
         }));
       });

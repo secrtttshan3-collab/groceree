@@ -114,6 +114,17 @@ test('changing the kind and removing a line are saved', async () => {
   expect(openLines().map(l => [l.id, l.kindId])).toEqual([['l1', 'belly'], ['l2', 'brown'], ['l3', null]]);
 });
 
+test('changing the kind or unit forgets the planned place, unless already bought', async () => {
+  const lines = errand().map((l, i) => ({ ...l, placeId: 's1', ticked: i === 3 }));
+  const user = await open({ lang: 'en', lines });
+  const pick = (item: string, field: string, value: string) =>
+    user.selectOptions(within(screen.getByRole('group', { name: item })).getByRole('combobox', { name: field }), value);
+  await pick('Rice', 'Kind', 'Brown rice');
+  await pick('Eggs', 'Unit', 'dozen');
+  await pick('Soap', 'Unit', 'dozen');
+  expect(openLines().map(l => l.placeId)).toEqual(['s1', null, null, 's1']);
+});
+
 test('shows the design trips with savings', async () => {
   await open({ lang: 'en', page: 'trips', lines: errand() });
   expect(trip('One stop').textContent).toContain('₱766');

@@ -144,14 +144,14 @@ export function planTrips(lines: Line[], prices: Price[], c: Catalog, today: str
   };
 }
 
-/** Fills in where to buy each line and puts lines in stop order, unpriced ones last. A line already bought keeps its place. */
+/** Fills in where to buy each line and puts lines in stop order. Lines not in the trip go last, with no place. A line already bought keeps its place. */
 export function applyTrip(l: ShoppingList, t: Trip): ShoppingList {
   const planned = t.stops.flatMap(s => s.lines);
   const position = (id: string) => { const i = planned.findIndex(p => p.lineId === id); return i < 0 ? planned.length : i; };
   return {
     ...l,
     lines: l.lines
-      .map(x => x.ticked || x.paid !== null ? x : { ...x, placeId: planned[position(x.id)]?.price.placeId ?? x.placeId })
+      .map(x => x.ticked || x.paid !== null ? x : { ...x, placeId: planned[position(x.id)]?.price.placeId ?? null })
       .sort((a, b) => position(a.id) - position(b.id)),
   };
 }

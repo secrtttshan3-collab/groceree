@@ -6,7 +6,7 @@ import { itemLabel, resolve, searchable, searchItems, similar } from '../core/na
 import { compare } from '../core/prices';
 import { unitType } from '../core/units';
 import { useT } from '../i18n';
-import { useCatalog, useStore } from '../store/local';
+import { useCatalog, useNewId, useStore } from '../store/local';
 import type { Remote } from '../store/remote';
 
 export function PricesScreen({ remote }: { remote: Remote }) {
@@ -54,9 +54,10 @@ function ItemPrices({ itemId: pickedItem, kindId: pickedKind, remote }: { itemId
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
 
-  // Either may be merged while the page is open.
-  const itemId = resolve(pickedItem, c.items);
-  const kindId = pickedKind && resolve(pickedKind, c.kinds);
+  // Either may get a new id or be merged while the page is open.
+  const now = useNewId();
+  const itemId = resolve(now(pickedItem), c.items);
+  const kindId = pickedKind && resolve(now(pickedKind), c.kinds);
   const item = c.items.find(i => i.id === itemId)!;
   const name = itemLabel(c, lang, itemId, kindId);
   const rows = compare(itemId, prices, item.type, today()).filter(r => !kindId || r.price.kindId === kindId);

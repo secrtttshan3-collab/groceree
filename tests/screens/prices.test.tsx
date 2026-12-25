@@ -11,6 +11,8 @@ import { Offline } from '../../src/store/remote';
 import { signIn, sync } from '../../src/store/sync';
 import type { AppState, Catalog, LatLng } from '../../src/types';
 import { addDays, item, kind, line, list, price, shop, stall } from '../make';
+import leafletStyles from 'leaflet/dist/leaflet.css?raw';
+import styles from '../../src/styles.css?raw';
 
 /** Stands in for Leaflet: keeps the handlers, and everything it was ever given. */
 const map = vi.hoisted(() => ({ click: null as null | ((e: { latlng: { lat: number; lng: number } }) => void), tileError: null as null | (() => void),
@@ -186,12 +188,29 @@ test('your own price is shown, but is fixed on the receipt and not reported', as
 test('a tapped pin opens the latest prices of that place, newest first', async () => {
   await open('map');
   await waitFor(() => expect(map.pins).toHaveLength(3));
-  expect(screen.getByText(TILE_CREDIT)).toBeTruthy();
+  expect(screen.getByText(TILE_CREDIT).compareDocumentPosition(document.querySelector('.map')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   act(() => map.pins[0].tap());
   expect(screen.getByRole('heading', { level: 2, name: 'Public market' })).toBeTruthy();
   expect(rows()).toHaveLength(4); // all stalls together
   expect(rows()[0]).toContain('bought today');
   expect(rows()[3]).toMatch(/old.*bought 30 days ago/);
+});
+
+test('map text keeps the size of the page, though the Leaflet styles load later', () => {
+  const css = styles + leafletStyles;
+  document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+  document.body.insertAdjacentHTML('beforeend', '<div class="map leaflet-container"></div>');
+  expect(getComputedStyle(document.querySelector('.map')!).fontSize).toBe('18px');
+  document.head.lastElementChild!.remove();
+  document.body.lastElementChild!.remove();
+});
+
+test('an own new item stays open when a sync gives it another id', async () => {
+  const { remote, user } = await open('prices', { signedIn: true, state: { newItems: [item({ id: 'mine', names: { en: 'Goat' } })] } });
+  await remote.addItem(item({ id: 'theirs', names: { en: 'Goat' } }), 'en');
+  await look(user, 'goat', 'Goat');
+  await act(() => sync(remote));
+  expect(screen.getByRole('heading', { level: 2, name: 'Goat' })).toBeTruthy();
 });
 
 test('the same places are in a list, which still works when the map does not', async () => {

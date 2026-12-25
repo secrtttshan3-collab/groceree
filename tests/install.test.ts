@@ -47,6 +47,14 @@ test('no receipt warning when signed in or without receipts', () => {
   expect(screen.queryByText(en.onlyOnPhone)).toBeNull();
 });
 
+test('signed in, a receipt not yet on the server is mentioned before the install steps', () => {
+  as(IPHONE); withReceipt(); update(s => ({ ...s, accountId: 'a' }));
+  render(createElement(App));
+  expect(before(screen.getByText(en.notSavedYet), screen.getByText(en.iosShare))).toBe(true);
+  act(() => update(s => ({ ...s, lists: s.lists.map(l => ({ ...l, dirty: false })) })));
+  expect(screen.queryByText(en.notSavedYet)).toBeNull();
+});
+
 test('an in-app browser shows how to open the normal browser', () => {
   as(IN_APP.facebookAndroid);
   render(createElement(App));

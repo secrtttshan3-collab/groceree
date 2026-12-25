@@ -92,6 +92,12 @@ test('unpriced lines go last; a line already bought keeps its place', () => {
   const l = applyTrip({ ...e.list, lines }, planTrips(lines, e.prices, e.catalog, T, null).trips[0]);
   expect(l.lines.map(x => [x.id, x.placeId])).toEqual([['belly', 'else'], ['rice', 's2'], ['eggs', 's2'], ['soap', 's1'], ['fish', null]]);
 });
+test('a line the chosen trip does not have loses the place from an earlier trip', () => {
+  const e = errand();
+  const lines = [line({ id: 'fish', itemId: 'fish', placeId: 'old' }), line({ id: 'salt', itemId: 'salt', placeId: 'old', paid: 100 }), ...e.list.lines];
+  const l = applyTrip({ ...e.list, lines }, plan(e).trips[0]);
+  expect(l.lines.filter(x => ['fish', 'salt'].includes(x.id)).map(x => x.placeId)).toEqual([null, 'old']);
+});
 test('a hidden place is ignored, also when reached through a merge', () => {
   const e = withPlaces(errand(), shop({ id: 'gone', hidden: true }), shop({ id: 'old', mergedInto: 'gone' }));
   const cheap = ['gone', 'old'].map(placeId => price({ itemId: 'belly', placeId, paid: 100 }));

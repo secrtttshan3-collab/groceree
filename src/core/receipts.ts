@@ -17,9 +17,12 @@ export const openList = (s: AppState): ShoppingList =>
 export function finish(l: ShoppingList, signedIn: boolean, now: Date): { receipt: ShoppingList; next: ShoppingList } {
   return {
     receipt: { ...emptyList(signedIn, now), finished: true, lines: moved(l.lines.filter(x => x.ticked)) },
-    next: { ...emptyList(signedIn, now), id: l.id, lines: l.lines.filter(x => !x.ticked) },
+    next: { ...emptyList(signedIn, now), id: l.id, lines: l.lines.filter(x => !x.ticked).map(x => ({ ...x, placeId: null })) },
   };
 }
+
+/** Whether losing this phone would lose a receipt, or a change to one. */
+export const hasUnsavedReceipt = (s: AppState): boolean => s.lists.some(l => l.finished && (s.accountId === null || l.dirty));
 
 export const total = (l: ShoppingList): number => l.lines.reduce((sum, x) => sum + (x.paid ?? 0), 0);
 

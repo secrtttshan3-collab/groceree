@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { BoughtFields, perUnit, SaveBought, usePerUnit } from '../components/Bought';
 import { stampAfter, today, weekStart } from '../core/dates';
 import { itemLabel, placeLabel, stopLabel } from '../core/names';
-import { lastPaid, total, weekTotal } from '../core/receipts';
+import { hasUnsavedReceipt, lastPaid, total, weekTotal } from '../core/receipts';
 import { formatPesos } from '../core/units';
 import { useT } from '../i18n';
 import { amountText } from '../i18n/units';
-import { update, useCatalog, useStore } from '../store/local';
+import { update, useCatalog, useNewId, useStore } from '../store/local';
 import type { Lang, Line, ShoppingList } from '../types';
 
 const dateText = (date: string, lang: Lang) =>
@@ -20,6 +20,7 @@ export function ReceiptsScreen() {
   const t = useT();
   const lang = useStore(s => s.lang);
   const held = useStore(s => s.heldCount);
+  const unsaved = useStore(s => s.accountId !== null && hasUnsavedReceipt(s)); // without an account, each receipt says so itself
   const receipts = useStore(s => s.lists).filter(l => l.finished)
     .sort((a, b) => b.date.localeCompare(a.date) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   if (!receipts.length) return <p>{t('noReceipts')}</p>;
@@ -29,6 +30,7 @@ export function ReceiptsScreen() {
   const latest = receipts.reduce((a, b) => Date.parse(b.updatedAt) > Date.parse(a.updatedAt) ? b : a);
   return (
     <>
+      {unsaved && <p className="banner">{t('notSavedYet')} <a className="button" href="#account">{t('account')}</a></p>}
       {held > 0 && <p className="banner">{t('heldPrices', { n: held })}</p>}
       {weeks.map(week => {
         const amount = formatPesos(weekTotal(receipts, week));
@@ -116,12 +118,11 @@ function EditReceipt({ receipt: r, onClose }: { receipt: ShoppingList; onClose: 
   const [picked, setPicked] = useState('');
   const date = picked || r.date;
   // A sync can also give a new id to a stall or kind picked here.
-  const movedIds = useStore(s => s.movedIds);
-  const now = (id: string | null) => id && (movedIds?.[id] ?? id);
+  const now = useNewId();
   const apply = (lines: Line[]) => lines.flatMap(l => {
     if (edits[l.id] === null) return [];
     const x = { ...l, ...edits[l.id] };
-    return [{ ...x, kindId: now(x.kindId), placeId: now(x.placeId) }];
+    return [{ ...x, kindId: x.kindId && now(x.kindId), placeId: x.placeId && now(x.placeId) }];
   });
   const lines = apply(r.lines);
   const save = () => {

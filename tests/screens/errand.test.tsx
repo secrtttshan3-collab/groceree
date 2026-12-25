@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { App } from '../../src/App';
 import { today } from '../../src/core/dates';
+import { en } from '../../src/i18n/en';
 import { fakeRemote } from '../../src/store/fakeRemote';
 import { getState, reset, update } from '../../src/store/local';
 import { sync } from '../../src/store/sync';
@@ -47,7 +48,7 @@ async function retype(user: ReturnType<typeof userEvent.setup>, box: HTMLElement
   await user.type(box, text);
 }
 
-afterEach(() => { reset(); location.hash = ''; });
+afterEach(() => { vi.useRealTimers(); reset(); location.hash = ''; });
 
 test('a full errand: list, trip, tick, pay, receipt', async () => {
   const user = await open('list');
@@ -364,4 +365,58 @@ test('what was bought does not come back when the server list has a later time',
   await user.click(finishButton());
   await syncNow();
   expect(openList().lines).toEqual([]);
+});
+
+test('a receipt not yet on the server says so, until it is', async () => {
+  const { user, syncNow } = await signedIn('receipts');
+  act(() => update(s => ({ ...s, lists: [receipt({ dirty: true })] })));
+  const notice = screen.getByText(en.notSavedYet);
+  expect(within(notice).getByRole('link', { name: 'Account' }).getAttribute('href')).toBe('#account');
+  await syncNow();
+  expect(screen.queryByText(en.notSavedYet)).toBeNull();
+  await user.click(screen.getByRole('checkbox', { name: 'Share these prices' }));
+  expect(screen.getByText(en.notSavedYet)).toBeTruthy();
+});
+
+test('finishing on a later day keeps the day of the first tick', async () => {
+  const user = await shopping(belly(), eggs());
+  await user.click(tick(/Pork/));
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 86_400_000 });
+  await user.click(tick(/Eggs/));
+  await user.click(finishButton());
+  expect(receipts()[0].date).toBe(DAY);
+  expect(getState().shopDate).toBeUndefined();
+});
+
+test('adding a bought item also starts the day, and with nothing ticked the day is forgotten', async () => {
+  const user = await shopping(belly());
+  await user.type(screen.getByRole('searchbox'), 'bugas');
+  await user.click(screen.getByRole('button', { name: 'Rice' }));
+  expect(getState().shopDate).toBe(DAY);
+  await user.click(screen.getByRole('link', { name: 'Back to the list' }));
+  await user.click(within(await screen.findByRole('group', { name: 'Rice' })).getByRole('button', { name: 'Remove' }));
+  expect(getState().shopDate).toBeUndefined();
+  await user.click(screen.getByRole('link', { name: 'Start shopping' }));
+  await user.click(await screen.findByRole('checkbox', { name: /Pork/ }));
+  fireEvent.change(screen.getByLabelText('Date bought'), { target: { value: addDays(DAY, -2) } });
+  await user.click(tick(/Pork/));
+  expect(getState().shopDate).toBeUndefined();
+});
+
+test('a new item that turns out to exist is followed while its kind is being asked', async () => {
+  const { remote, user, syncNow } = await signedIn('list');
+  await remote.addItem(item({ id: 'theirs', names: { en: 'Goat' } }), 'en'); // someone else, since the last sync
+  await remote.addKind(kind({ id: 'leg', itemId: 'theirs', names: { en: 'Leg' } }));
+  await user.type(screen.getByRole('searchbox'), 'Goat');
+  await user.click(screen.getByRole('button', { name: 'Fresh food' }));
+  const mine = getState().newItems[0].id;
+  act(() => update(s => ({ ...s, newKinds: [kind({ itemId: mine, names: { en: 'Shank' } })] })));
+  await user.type(screen.getByRole('searchbox'), 'goat shanks');
+  await user.click(screen.getByRole('button', { name: /A kind of/ }));
+  await user.click(screen.getByRole('button', { name: 'Goat' }));
+  await syncNow();
+  expect(screen.getByText('Added to your list: Goat')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: /as a new kind of Goat/ }));
+  expect(getState().newKinds).toMatchObject([{ itemId: 'theirs' }]);
+  expect(openList().lines[1].itemId).toBe('theirs');
 });

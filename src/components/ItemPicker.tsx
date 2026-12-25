@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { itemLabel, plain, searchable, searchItems, similar } from '../core/names';
+import { itemLabel, plain, resolve, searchable, searchItems, similar } from '../core/names';
 import { useT } from '../i18n';
-import { addLine, update, useCatalog, useStore } from '../store/local';
+import { addLine, update, useCatalog, useNewId, useStore } from '../store/local';
 import type { Item, ItemType, Kind, Line, Unit } from '../types';
 
 const TYPES: [ItemType, 'typeFresh' | 'typePackaged' | 'typeService', Unit][] =
@@ -24,11 +24,12 @@ export function AddLine({ part }: { part?: Partial<Line> }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
+  const now = useNewId();
   const [added, setAdded] = useState<[string, string | null] | null>(null);
   return (
     <>
       <ItemPicker onPick={(itemId, kindId) => { addLine(itemId, kindId, part); setAdded([itemId, kindId]); }} />
-      <p role="status">{added && t('itemAdded', { name: itemLabel(c, lang, ...added) })}</p>
+      <p role="status">{added && t('itemAdded', { name: itemLabel(c, lang, now(added[0]), added[1] && now(added[1])) })}</p>
     </>
   );
 }
@@ -37,6 +38,7 @@ export function ItemPicker({ onPick }: { onPick: (itemId: string, kindId: string
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
+  const now = useNewId();
   const [query, setQuery] = useState('');
   const [newKind, setNewKind] = useState<{ name: string; item?: Item } | null>(null); // waits for its item, then for a yes
   const box = useRef<HTMLInputElement>(null);
@@ -88,7 +90,9 @@ export function ItemPicker({ onPick }: { onPick: (itemId: string, kindId: string
   const cancel = <button type="button" onClick={reset}>{t('cancel')}</button>;
 
   if (newKind?.item) {
-    const { item, name: kindName } = newKind;
+    const { name: kindName } = newKind;
+    const itemId = resolve(now(newKind.item.id), c.items); // a sync can change it while this question is open
+    const item = c.items.find(i => i.id === itemId) ?? newKind.item;
     const like = kindsLike(item, kindName);
     const exists = like.some(k => Object.values(k.names).some(n => plain(n) === plain(kindName)));
     return (

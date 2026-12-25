@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { stampAfter } from '../core/dates';
+import { stampAfter, today } from '../core/dates';
 import { withOwn } from '../core/names';
 import { openList } from '../core/receipts';
 import { detectLang } from '../i18n/detect';
@@ -36,8 +36,16 @@ globalThis.window?.addEventListener('storage', e => {
 export const getState = () => state;
 export const saveFailed = () => failed;
 
+const isShopping = (s: AppState) => s.lists.some(l => !l.finished && l.lines.some(x => x.ticked));
+
+/** The day of the first tick is the day of the receipt, even when it is finished later. */
+function keepShopDate(before: AppState, after: AppState): AppState {
+  if (isShopping(after)) return after.shopDate ? after : { ...after, shopDate: today() };
+  return after.shopDate && isShopping(before) ? { ...after, shopDate: undefined } : after;
+}
+
 export function update(fn: (s: AppState) => AppState): void {
-  state = fn(state);
+  state = keepShopDate(state, fn(state));
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     failed = false;
@@ -56,6 +64,12 @@ export function useStore<T>(pick: (s: AppState) => T): T {
 export function useCatalog(): Catalog {
   const s = useStore(x => x);
   return useMemo(() => withOwn(s.catalog!, s), [s]);
+}
+
+/** Follows an id a screen still holds from before the server gave the item, kind or place another one. */
+export function useNewId(): (id: string) => string {
+  const movedIds = useStore(s => s.movedIds);
+  return id => movedIds?.[id] ?? id;
 }
 
 /** Changes the open list, creating it if needed, and marks it to be sent. */

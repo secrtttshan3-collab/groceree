@@ -29,6 +29,6 @@ export default defineConfig(({ command, mode }) => {
       }),
     ],
     // Node's own localStorage only warns in tests; jsdom supplies the one they use.
-    test: { globals: true, execArgv: ['--no-experimental-webstorage'] },
+    test: { globals: true, css: { include: /\?raw/ }, execArgv: ['--no-experimental-webstorage'] },
   };
 });

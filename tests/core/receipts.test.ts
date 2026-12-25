@@ -28,6 +28,11 @@ test('ticked lines become the receipt, with ids of its own; the rest stay on the
   expect(next).toEqual({ ...l, date: '2026-12-25', updatedAt: NOW.toISOString(), dirty: true, lines: [l.lines[1]] });
 });
 
+test('what is left for next time forgets where this trip would have bought it', () => {
+  const { receipt: r, next } = finish(list({ lines: [line({ ticked: true, placeId: 's1' }), line({ placeId: 's2' })] }), true, NOW);
+  expect([r.lines[0].placeId, next.lines[0].placeId]).toEqual(['s1', null]);
+});
+
 test('shared by default only when signed in', () => {
   const l = list({ lines: [line({ ticked: true })] });
   expect(finish(l, true, NOW).receipt.shared).toBe(true);
