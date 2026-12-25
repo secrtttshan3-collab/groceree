@@ -1,0 +1,7 @@
+import type { ItemType } from './types';
+
+export const EXPIRY_DAYS: Record<ItemType, number> = { fresh: 7, packaged: 30, service: 90 };
+export const SHOP_RADIUS_M = 3000;
+export const DAILY_PRICE_LIMIT = 100;
+export const REPORTERS_TO_HIDE = 2;
+export const USUAL_PRICE_MIN = 3;

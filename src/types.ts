@@ -1,0 +1,19 @@
+export type Lang = 'en' | 'fil' | 'ceb';
+export type Names = Partial<Record<Lang, string>>; // at least one is set
+export type UnitType = 'kilo' | 'litre' | 'piece' | 'bundle' | 'pile' | 'visit';
+export type Unit = 'kg' | 'g' | 'guhit' | 'L' | 'mL' | 'piece' | 'dozen' | 'bundle' | 'pile' | 'visit';
+export type ItemType = 'fresh' | 'packaged' | 'service';
+export interface LatLng { lat: number; lng: number }
+interface Shared { id: string; mergedInto: string | null; hidden: boolean }
+export interface Item extends Shared { names: Names; aliases: string[]; type: ItemType; usualUnit: Unit }
+export interface Kind extends Shared { itemId: string; names: Names }
+export interface Place extends Shared { type: 'stall' | 'shop'; label: string; section: string | null; lat: number | null; lng: number | null }
+export interface Market extends LatLng { name: string; sections: string[] }
+export interface Line { id: string; itemId: string; kindId: string | null; wanted: number; unit: Unit;
+  bought: number | null; paid: number | null; placeId: string | null; ticked: boolean } // unit covers wanted and bought
+export interface ShoppingList { id: string; date: string; shared: boolean; finished: boolean; lines: Line[]; updatedAt: string; dirty: boolean }
+export interface Price { lineId: string; itemId: string; kindId: string | null; placeId: string; amount: number; unit: Unit; paid: number; date: string }
+export interface Catalog { market: Market; items: Item[]; kinds: Kind[]; places: Place[]; prices: Price[] }
+export interface AppState { lang: Lang; accountId: string | null; catalog: Catalog | null; catalogAt: string | null;
+  lists: ShoppingList[]; newItems: Item[]; newKinds: Kind[]; newPlaces: Place[]; deletedListIds: string[];
+  askToShare: boolean; heldCount: number } // heldCount: prices kept back by the daily limit
