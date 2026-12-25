@@ -15,3 +15,12 @@ export function memoryDisk(start: Photo[] = []): PhotoDisk & { rows: Map<string,
   };
   return disk;
 }
+
+/** The test browser cannot open a <dialog>. */
+export function standInDialog(): void {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+}

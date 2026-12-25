@@ -96,7 +96,20 @@ nav [aria-current='page'] .icon { background: var(--mint); }
 main { overflow-wrap: anywhere; }
 label { display: block; margin: 0.75rem 0; font-weight: 700; }
 input, select { box-sizing: border-box; display: block; width: 100%; min-height: 48px; padding: 0 0.75rem; font: inherit; font-weight: 400; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; }
-button:disabled { border-style: dashed; }
+button:disabled, .button:has(:disabled) { border-style: dashed; }
+label.button { position: relative; margin: 0; }
+label.quiet { font-weight: 400; }
+.button:focus-within { outline: 3px solid #0033a0; outline-offset: 2px; }
+/* Its label is the button. */
+input[type='file'] { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; }
+.photo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin: 0.5rem 0; }
+.photo > p { width: 100%; margin: 0; }
+.thumb { flex: none; width: 84px; height: 84px; padding: 0; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+dialog { box-sizing: border-box; width: min(100% - 2rem, var(--column)); padding: 1rem; color: var(--ink); background: #fff; border: 0; border-radius: 12px; }
+dialog::backdrop { background: #14211ab3; }
+dialog h2 { margin: 0 0 0.75rem; }
+dialog img { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto; }
 .check { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; margin: 0; }
 .check input { flex: none; width: 32px; min-height: 32px; margin: 0; accent-color: var(--leaf); }
 .check > span:last-child { flex: 1; }

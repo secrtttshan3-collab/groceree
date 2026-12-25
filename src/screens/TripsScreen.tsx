@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { PricesLoaded } from '../components/PricesLoaded';
+import { StallPhoto } from '../components/StallPhoto';
 import { today } from '../core/dates';
 import { itemLabel, placeLabel } from '../core/names';
 import { knownPrices } from '../core/prices';
@@ -10,12 +11,14 @@ import { formatPesos } from '../core/units';
 import { useT, type Key } from '../i18n';
 import { ageText, amountText, distanceText, sizeText } from '../i18n/units';
 import { updateOpenList, useCatalog, useStore } from '../store/local';
+import { useStorePhotos } from '../store/photos';
+import type { Remote } from '../store/remote';
 import type { LatLng, Line } from '../types';
 import { useLocate } from '../useLocate';
 
 const SIZES: Record<Trip['size'], Key> = { one: 'tripOne', two: 'tripTwo', cheapest: 'tripCheapest' };
 
-export function TripsScreen() {
+export function TripsScreen({ remote }: { remote: Remote }) {
   const t = useT();
   const state = useStore(s => s);
   const { lang } = state;
@@ -26,6 +29,7 @@ export function TripsScreen() {
 
   const lines = useMemo(() => openList(state).lines.filter(l => !l.ticked && l.paid === null), [state]);
   const plan = useMemo(() => planTrips(lines, knownPrices(state), c, day, from), [lines, state, c, day, from]);
+  useStorePhotos(remote, plan.trips.flatMap(x => x.stops).flatMap(s => s.lines).map(l => l.price.placeId).join());
   const lineOf = new Map(lines.map(l => [l.id, l]));
   const names = (ids: string[]) => ids.map(id => itemLabel(c, lang, lineOf.get(id)!.itemId, lineOf.get(id)!.kindId)).join('; ');
 
@@ -77,6 +81,7 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
         {trip.stops.map((s, i) => (
           <li key={s.stopId}>
             <h3>{i + 1}. {stopName(s)}</h3>
+            {s.stopId !== 'market' && <StallPhoto placeId={s.stopId} />}
             <a className="button" target="_blank" rel="noreferrer"
               href={`https://www.google.com/maps/dir/?api=1&destination=${s.at.lat},${s.at.lng}`}>{t('directions', { place: stopName(s) })}</a>
             <ul className="plain">
@@ -86,7 +91,7 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
                   <li key={lineId} className="entry">
                     {/* For "any kind", the kind this price is for. */}
                     <strong>{itemLabel(c, lang, l.itemId, l.kindId ?? price.kindId)}</strong>, {amountText(t, l.wanted, l.unit)}: <strong>{formatPesos(cost)}</strong>
-                    {s.stopId === 'market' && <div>{placeLabel(c.places, price.placeId)}</div>}
+                    {s.stopId === 'market' && <><div>{placeLabel(c.places, price.placeId)}</div><StallPhoto placeId={price.placeId} /></>}
                     <div>{sizeText(t, price)}, {ageText(t, price, day)}</div>
                   </li>
                 );

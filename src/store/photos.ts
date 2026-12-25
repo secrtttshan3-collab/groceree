@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { placeKey } from '../core/photos';
 import type { Photo } from '../types';
-import { getState } from './local';
+import { getState, useStore } from './local';
 import { Offline, type Remote } from './remote';
 
 /** Where photos are kept on this phone. The shopper's own are never sent anywhere. */
@@ -127,4 +127,10 @@ export async function fetchStorePhotos(r: Remote, placeIds: string[]): Promise<v
   } catch (e) { // the next call tries again
     if (!(e instanceof Offline)) console.error('the photos of stores could not be updated', e);
   }
+}
+
+/** `placeIds` joined with commas, so this runs when the places or the shared list change, and not on every key typed. */
+export function useStorePhotos(r: Remote, placeIds: string): void {
+  const catalog = useStore(s => s.catalog);
+  useEffect(() => { void fetchStorePhotos(r, placeIds.split(',')); }, [r, catalog, placeIds]);
 }

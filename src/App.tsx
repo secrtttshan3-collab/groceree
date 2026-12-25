@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { FirstLoad } from './components/FirstLoad';
 import { Icon } from './components/Icon';
 import { InstallHint } from './components/InstallHint';
-import { isListEmpty } from './core/receipts';
+import { isListEmpty, openList } from './core/receipts';
 import { useT, type Key } from './i18n';
 import { AccountScreen } from './screens/AccountScreen';
 import { ListScreen } from './screens/ListScreen';
@@ -15,6 +15,7 @@ import { ShopScreen } from './screens/ShopScreen';
 import { StoreScreen } from './screens/StoreScreen';
 import { TripsScreen } from './screens/TripsScreen';
 import { saveFailed, update, useStore } from './store/local';
+import { useStorePhotos } from './store/photos';
 import type { Remote } from './store/remote';
 import type { Lang } from './types';
 
@@ -40,6 +41,7 @@ export function App({ remote }: { remote: Remote }) {
   const page = Object.hasOwn(OTHER_PAGES, name) ? name : TABS.find(([id]) => id === name)?.[0] ?? 'list';
   const title = page === 'list' && isEmpty ? (isNew ? 'pitch' : 'promise') : OTHER_PAGES[page] ?? TABS.find(([id]) => id === page)![1];
   const heading = useRef<HTMLHeadingElement>(null);
+  useStorePhotos(remote, useStore(s => openList(s).lines.map(l => l.placeId).join()));
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   // A new page starts at its top, for eyes and for screen readers, or at the price it was opened for.
@@ -62,7 +64,7 @@ export function App({ remote }: { remote: Remote }) {
         {NEEDS_CATALOG.includes(page) && !hasCatalog && <FirstLoad remote={remote} />}
         {page === 'list' && hasCatalog && <ListScreen />}
         {page === 'list' && <InstallHint />}
-        {page === 'trips' && hasCatalog && <TripsScreen />}
+        {page === 'trips' && hasCatalog && <TripsScreen remote={remote} />}
         {page === 'shop' && hasCatalog && <ShopScreen />}
         {page === 'prices' && hasCatalog && <PricesScreen remote={remote} itemId={about} />}
         {page === 'map' && hasCatalog && <MapScreen remote={remote} />}

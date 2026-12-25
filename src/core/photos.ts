@@ -5,6 +5,8 @@ import { resolve } from './names';
 export const placeKey = (s: AppState, placeId: string): string =>
   resolve(s.movedIds?.[placeId] ?? placeId, s.catalog?.places ?? []);
 
+export const pictureUrl = (jpeg: string): string => `data:image/jpeg;base64,${jpeg}`;
+
 /** The shopper's own photo of a place, else the store's. */
 export function photoFor(s: AppState, photos: Photo[], placeId: string): Photo | null {
   const key = placeKey(s, placeId);

@@ -1,8 +1,10 @@
 import { BoughtFields, SaveBought } from '../components/Bought';
 import { Icon } from '../components/Icon';
 import { AddLine } from '../components/ItemPicker';
+import { StallPhoto } from '../components/StallPhoto';
 import { stampAfter, today } from '../core/dates';
 import { itemLabel, placeLabel, stopLabel } from '../core/names';
+import { placeKey } from '../core/photos';
 import { finish, openList } from '../core/receipts';
 import { useT } from '../i18n';
 import { amountText } from '../i18n/units';
@@ -13,10 +15,17 @@ export function ShopScreen() {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
-  const { lines } = openList(useStore(s => s));
+  const state = useStore(s => s);
+  const { lines } = openList(state);
   const ticked = lines.filter(l => l.ticked);
   const date = useStore(s => s.shopDate) ?? today();
   const stops = lines.map(l => l.placeId && stopLabel(c, l.placeId));
+
+  // Several things from one stall: only the first asks for a photo.
+  const isFirstThere = (l: Line) => {
+    const at = (x: Line) => x.placeId && placeKey(state, x.placeId);
+    return ticked.find(x => at(x) === at(l)) === l;
+  };
 
   const change = (id: string, part: Partial<Line>) =>
     updateOpenList(l => ({ ...l, lines: l.lines.map(x => x.id === id ? { ...x, ...part } : x) }));
@@ -61,6 +70,7 @@ export function ShopScreen() {
                 </label>
                 {l.ticked ? <BoughtFields line={l} onChange={part => change(l.id, part)} />
                   : l.placeId && <p>{t('buyAt', { place: placeLabel(c.places, l.placeId) })}</p>}
+                {l.placeId && <StallPhoto placeId={l.placeId} offer={isFirstThere(l)} />}
               </fieldset>
             </li>
           ))}

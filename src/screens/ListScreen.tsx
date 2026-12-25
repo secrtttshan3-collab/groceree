@@ -2,6 +2,7 @@ import { Icon } from '../components/Icon';
 import { AddLine } from '../components/ItemPicker';
 import { LatestPrices } from '../components/LatestPrices';
 import { KindField, NumberField, readAmount, UnitField } from '../components/LineFields';
+import { StallPhoto } from '../components/StallPhoto';
 import { itemLabel, placeLabel } from '../core/names';
 import { openList } from '../core/receipts';
 import { useT } from '../i18n';
@@ -50,7 +51,7 @@ function ListLine({ line }: { line: Line }) {
           <KindField line={line} onChange={changeWhat} />
           <button type="button" className="quiet" onClick={() => updateOpenList(l => ({ ...l, lines: l.lines.filter(x => x.id !== line.id) }))}>{t('remove')}</button>
         </div>
-        {line.placeId && <p>{t('buyAt', { place: placeLabel(c.places, line.placeId) })}</p>}
+        {line.placeId && <><p>{t('buyAt', { place: placeLabel(c.places, line.placeId) })}</p><StallPhoto placeId={line.placeId} /></>}
       </fieldset>
     </li>
   );
