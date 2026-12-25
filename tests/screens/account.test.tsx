@@ -1,0 +1,306 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { CONTACT } from '../../src/config';
+import { t, type Key } from '../../src/i18n';
+import { AccountScreen } from '../../src/screens/AccountScreen';
+import { OwnerScreen } from '../../src/screens/OwnerScreen';
+import { PrivacyScreen } from '../../src/screens/PrivacyScreen';
+import { fakeRemote } from '../../src/store/fakeRemote';
+import { getState, reset, update } from '../../src/store/local';
+import { Offline } from '../../src/store/remote';
+import { signIn } from '../../src/store/sync';
+import type { ShoppingList } from '../../src/types';
+import { item, kind, line, list, price, stall } from '../make';
+
+const pork = item();
+const meatStall = stall();
+const market = { name: 'Market', lat: 10.3, lng: 123.9, sections: ['Meat'] };
+let fake: ReturnType<typeof fakeRemote>;
+let user: ReturnType<typeof userEvent.setup>;
+
+beforeEach(() => {
+  user = userEvent.setup();
+  fake = fakeRemote({ market, items: [pork], kinds: [], places: [meatStall], prices: [] });
+  update(s => ({ ...s, lang: 'en' }));
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); reset(); });
+
+const say = (key: Key, vars?: Record<string, string | number>) => t('en', key, vars);
+const button = (key: Key, vars?: Record<string, string | number>) => screen.getByRole('button', { name: say(key, vars) });
+const tap = (key: Key) => user.click(button(key));
+const has = (key: Key, vars?: Record<string, string | number>) => screen.findByText(say(key, vars));
+const seed = (o: Partial<ShoppingList> = {}) => {
+  const l = list({ finished: true, shared: false, dirty: true, lines: [line({ itemId: pork.id, placeId: meatStall.id, bought: 1, paid: 36500, ticked: true })], ...o });
+  update(s => ({ ...s, lists: [...s.lists, l] }));
+  return l;
+};
+/** A list the server refuses, so it stays unsent. */
+const refuseLists = () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(fake, 'saveList').mockRejectedValue(new Error('refused'));
+};
+async function askForCode(email = 'a@example.com') {
+  await user.type(await screen.findByLabelText(say('email')), email);
+  await tap('sendCode');
+  return screen.findByLabelText(say('code'));
+}
+async function signInOnScreen(email?: string) {
+  await user.type(await askForCode(email), '123456');
+  await tap('signIn');
+}
+
+test('email, then 6-digit code, then signed in', async () => {
+  const request = vi.spyOn(fake, 'requestCode');
+  render(<AccountScreen remote={fake} />);
+  expect(screen.getByRole('link', { name: say('privacyLink') }).getAttribute('href')).toBe('#privacy');
+  const code = await askForCode();
+  expect(request).toHaveBeenCalledExactlyOnceWith('a@example.com');
+  expect(code.getAttribute('autocomplete')).toBe('one-time-code');
+  await user.type(code, '123 456');
+  await tap('signIn');
+  await has('signedIn');
+  expect(getState().accountId).toBe('a@example.com');
+});
+
+test('a new code can be asked for after 60 seconds', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const request = vi.spyOn(fake, 'requestCode');
+  render(<AccountScreen remote={fake} />);
+  await askForCode();
+  expect((screen.getByRole('button', { name: /^Send a new code/ }) as HTMLButtonElement).disabled).toBe(true);
+  act(() => { vi.advanceTimersByTime(61_000); });
+  await tap('resend');
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
+test('a wrong or expired code explains itself and allows another try', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(<AccountScreen remote={fake} />);
+  const code = await askForCode();
+  await user.type(code, '000000');
+  await tap('signIn');
+  await has('codeWrong');
+  await user.clear(code);
+  await user.type(code, '123456');
+  await tap('signIn');
+  await has('signedIn');
+});
+
+test('no signal is not blamed on the code', async () => {
+  render(<AccountScreen remote={fake} />);
+  const code = await askForCode();
+  fake.offline = true;
+  await user.type(code, '123456');
+  await tap('signIn');
+  await has('noSignal');
+  expect(screen.queryByText(say('codeWrong'))).toBeNull();
+});
+
+test('asks about sharing earlier receipts, naming how many', async () => {
+  const [a, b] = [seed(), seed()];
+  render(<AccountScreen remote={fake} />);
+  await signInOnScreen();
+  await has('shareText', { n: 2 });
+  act(() => { seed(); }); // made private after signing in, so not part of the question
+  expect(screen.getByText(say('shareText', { n: 2 }))).toBeTruthy();
+  await tap('shareYes');
+  expect(getState().lists.filter(l => l.shared).map(l => l.id).sort()).toEqual([a.id, b.id].sort());
+  expect(screen.queryByText(say('shareTitle'))).toBeNull();
+});
+
+test('warns before dropping another person\'s unsent receipts, and can back out', async () => {
+  await signIn(fake, 'a@example.com', '123456');
+  fake.expireSession();
+  const unsent = seed();
+  const save = vi.spyOn(fake, 'saveList');
+  render(<AccountScreen remote={fake} />);
+  await has('sessionOver');
+  await signInOnScreen('b@example.com');
+  await has('otherUnsentText');
+  await tap('otherUnsentBack');
+  await has('sessionOver');
+  expect(await fake.userId()).toBeNull();
+  expect(getState().lists.map(l => l.id)).toContain(unsent.id);
+
+  await signInOnScreen('b@example.com');
+  await has('otherUnsentText');
+  await tap('otherUnsentGo');
+  await has('signedIn');
+  expect(getState()).toMatchObject({ accountId: 'b@example.com', lists: [] });
+  expect(save).not.toHaveBeenCalled();
+});
+
+test('the warning about another person comes back after a reload', async () => {
+  await signIn(fake, 'a@example.com', '123456');
+  seed();
+  await signIn(fake, 'b@example.com', '123456');
+  render(<AccountScreen remote={fake} />);
+  await has('otherUnsentText');
+});
+
+test('signing out with unsent receipts warns first', async () => {
+  await signIn(fake, 'a@example.com', '123456');
+  refuseLists();
+  seed();
+  render(<AccountScreen remote={fake} />);
+  await tap('signOut');
+  await has('signOutUnsent');
+  await tap('cancel');
+  expect(getState().lists).toHaveLength(1);
+  await tap('signOut');
+  await has('signOutUnsent');
+  await tap('signOutAnyway');
+  await screen.findByLabelText(say('email'));
+  expect(getState()).toMatchObject({ accountId: null, lists: [] });
+  expect(await fake.userId()).toBeNull();
+});
+
+test('when something was added while signing out, asks to sign in again', async () => {
+  await signIn(fake, 'a@example.com', '123456');
+  const leave = fake.signOut;
+  vi.spyOn(fake, 'signOut').mockImplementationOnce(async () => { await leave(); seed(); });
+  render(<AccountScreen remote={fake} />);
+  await tap('signOut');
+  await has('sessionOver');
+  await signInOnScreen();
+  await has('signedIn');
+  await waitFor(() => expect(getState().lists).toMatchObject([{ dirty: false }]));
+});
+
+test('deleting the account says what stays, needs a second tap, then clears the phone', async () => {
+  await signIn(fake, 'a@example.com', '123456');
+  seed({ dirty: false });
+  const remove = vi.spyOn(fake, 'deleteAccount');
+  render(<AccountScreen remote={fake} />);
+  await tap('deleteAccount');
+  await has('deleteText');
+  expect(remove).not.toHaveBeenCalled();
+  await tap('deleteYes');
+  await has('deleted');
+  expect(remove).toHaveBeenCalledOnce();
+  expect(getState()).toMatchObject({ accountId: null, lists: [] });
+});
+
+test('a failed deletion keeps everything on the phone', async () => {
+  await signIn(fake, 'a@example.com', '123456');
+  seed();
+  vi.spyOn(fake, 'deleteAccount').mockRejectedValue(new Offline());
+  render(<AccountScreen remote={fake} />);
+  await tap('deleteAccount');
+  await tap('deleteYes');
+  await has('noSignal');
+  expect(getState().lists).toHaveLength(1);
+});
+
+test('the privacy notice says how to reach the owner', () => {
+  render(<PrivacyScreen />);
+  expect(screen.getByRole('link', { name: CONTACT }).getAttribute('href')).toBe(`mailto:${CONTACT}`);
+});
+
+test('the owner page is hidden from everyone else', async () => {
+  const queue = vi.spyOn(fake, 'ownerQueue');
+  const asked = vi.spyOn(fake, 'isOwner');
+  render(<OwnerScreen remote={fake} />);
+  await has('ownerOnly');
+  cleanup();
+  await signIn(fake, 'a@example.com', '123456');
+  render(<><AccountScreen remote={fake} /><OwnerScreen remote={fake} /></>);
+  await has('ownerOnly');
+  await waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
+  expect(screen.queryByRole('link', { name: say('ownerTitle') })).toBeNull();
+  expect(queue).not.toHaveBeenCalled();
+  cleanup();
+  await act(() => signIn(fake, 'owner@example.com', '123456'));
+  render(<AccountScreen remote={fake} />);
+  expect((await screen.findByRole('link', { name: say('ownerTitle') })).getAttribute('href')).toBe('#owner');
+});
+
+describe('the owner', () => {
+  const row = (name: string) => screen.findByRole('group', { name });
+  const press = async (name: string, key: Key) => user.click(within(await row(name)).getByRole('button', { name: say(key) }));
+  const bigas = item({ names: { fil: 'Bigas' } });
+  const lean = kind({ itemId: pork.id, names: { en: 'Lean' } });
+  const newStall = stall({ label: 'Stal 9' });
+  const bad = price({ itemId: pork.id, placeId: meatStall.id });
+
+  beforeEach(async () => {
+    fake = fakeRemote({ market, items: [pork], kinds: [], places: [meatStall], prices: [bad] });
+    await signIn(fake, 'a@example.com', '123456');
+    await fake.addItem(bigas, 'fil');
+    await fake.addKind(lean);
+    await fake.addPlace(newStall);
+    await fake.reportPrice(bad.lineId);
+    await signIn(fake, 'owner@example.com', '123456');
+  });
+
+  test('can rename in three languages', async () => {
+    const rename = vi.spyOn(fake, 'ownerRename');
+    render(<OwnerScreen remote={fake} />);
+    await press('Bigas', 'rename');
+    const form = within(await row('Bigas'));
+    await user.type(form.getByLabelText('English'), 'Rice');
+    await user.type(form.getByLabelText('Bisaya'), 'Bugas');
+    await user.click(form.getByRole('button', { name: say('saveNames') }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Bigas' })).toBeNull());
+    expect(rename).toHaveBeenCalledExactlyOnceWith('item', bigas.id, { en: 'Rice', fil: 'Bigas', ceb: 'Bugas' });
+    expect(getState().catalog!.items.find(i => i.id === bigas.id)!.names.en).toBe('Rice');
+  });
+
+  test('is asked for a name when all are blank', async () => {
+    const rename = vi.spyOn(fake, 'ownerRename');
+    render(<OwnerScreen remote={fake} />);
+    await press('Bigas', 'rename');
+    await user.clear(within(await row('Bigas')).getByLabelText('Filipino'));
+    await press('Bigas', 'saveNames');
+    await has('nameNeeded');
+    expect(rename).not.toHaveBeenCalled();
+  });
+
+  test('can accept a new name unchanged', async () => {
+    const set = vi.spyOn(fake, 'ownerSetHidden');
+    render(<OwnerScreen remote={fake} />);
+    await press('Pork: Lean', 'accept');
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Pork: Lean' })).toBeNull());
+    expect(set).toHaveBeenCalledExactlyOnceWith('kind', lean.id, false);
+  });
+
+  test('sees both names and how many prices move before merging', async () => {
+    const seller = seed({ shared: true, lines: [line({ itemId: bigas.id, placeId: newStall.id, bought: 1, paid: 5000, ticked: true })] });
+    await fake.saveList(seller);
+    const merge = vi.spyOn(fake, 'ownerMerge');
+    render(<OwnerScreen remote={fake} />);
+    await press('Meat, Stal 9', 'merge');
+    const form = within(await row('Meat, Stal 9'));
+    await user.selectOptions(form.getByLabelText(say('mergeInto')), 'Meat, Stall 9');
+    form.getByText(say('mergeText', { from: 'Meat, Stal 9', into: 'Meat, Stall 9', n: 1 }));
+    expect(merge).not.toHaveBeenCalled();
+    await user.click(form.getByRole('button', { name: say('mergeYes') }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Meat, Stal 9' })).toBeNull());
+    expect(merge).toHaveBeenCalledExactlyOnceWith('place', newStall.id, meatStall.id);
+  });
+
+  test('can hide a name and show it again', async () => {
+    const set = vi.spyOn(fake, 'ownerSetHidden');
+    render(<OwnerScreen remote={fake} />);
+    await press('Bigas', 'hide');
+    await waitFor(async () => within(await row('Bigas')).getByRole('button', { name: say('restore') }));
+    await press('Bigas', 'restore');
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Bigas' })).toBeNull());
+    expect(set.mock.calls).toEqual([['item', bigas.id, true], ['item', bigas.id, false]]);
+  });
+
+  test('can hide a reported price and undo it', async () => {
+    const set = vi.spyOn(fake, 'ownerSetHidden');
+    render(<OwnerScreen remote={fake} />);
+    const name = 'Pork, Meat, Stall 9';
+    await press(name, 'hide');
+    await waitFor(async () => within(await row(name)).getByRole('button', { name: say('restore') }));
+    expect(getState().catalog!.prices).toEqual([]);
+    await press(name, 'restore');
+    await waitFor(() => expect(screen.queryByRole('group', { name })).toBeNull());
+    expect(set.mock.calls).toEqual([['price', bad.lineId, true], ['price', bad.lineId, false]]);
+    expect(getState().catalog!.prices).toHaveLength(1);
+  });
+});

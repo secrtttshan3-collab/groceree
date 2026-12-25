@@ -5,3 +5,4 @@ export const SHOP_RADIUS_M = 3000;
 export const DAILY_PRICE_LIMIT = 100;
 export const REPORTERS_TO_HIDE = 2;
 export const USUAL_PRICE_MIN = 3;
+export const CONTACT = 'CHANGE-ME@example.com'; // the owner fills this in before launch; shown in the privacy notice

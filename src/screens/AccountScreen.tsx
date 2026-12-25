@@ -1,0 +1,193 @@
+import { useEffect, useReducer, useState, type FormEvent } from 'react';
+import { useT } from '../i18n';
+import { useStore } from '../store/local';
+import { Offline, type Remote } from '../store/remote';
+import { answerShare, clearPhone, replaceAccount, signIn, signOut, sync } from '../store/sync';
+import { useAction } from '../useAction';
+
+const RESEND_MS = 60_000; // Supabase refuses a second code sooner
+
+export function AccountScreen({ remote }: { remote: Remote }) {
+  const t = useT();
+  const accountId = useStore(s => s.accountId);
+  const [session, setSession] = useState<{ of: string | null; user: string | null; owner: boolean } | null>(null);
+  const [checks, checkAgain] = useReducer((n: number) => n + 1, 0);
+  const [deleted, setDeleted] = useState(false);
+
+  // The session can end, or belong to someone else, while the phone still holds this person's lists.
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const user = await remote.userId();
+        if (live) setSession({ of: accountId, user, owner: false });
+        if (user && user === accountId && await remote.isOwner() && live) setSession({ of: accountId, user, owner: true });
+      } catch { /* no signal: the owner link waits for the next visit */ }
+    })();
+    return () => { live = false; };
+  }, [remote, accountId, checks]);
+
+  const known = session?.of === accountId ? session : null;
+  if (accountId && known?.user && known.user !== accountId) return <OtherPerson remote={remote} onDone={checkAgain} />;
+  const over = accountId !== null && known?.user === null;
+  return (
+    <>
+      {deleted && !accountId && <p role="status" className="banner">{t('deleted')}</p>}
+      {over && <p className="banner">{t('sessionOver')}</p>}
+      {!accountId || over
+        ? <SignIn remote={remote} onDone={() => { setDeleted(false); checkAgain(); }} />
+        : <>
+          <p role="status">{t('signedIn')}</p>
+          <ShareQuestion />
+          {known?.owner && <p><a className="button" href="#owner">{t('ownerTitle')}</a></p>}
+          <SignOut remote={remote} onUnsent={checkAgain} />
+          <DeleteAccount remote={remote} onDeleted={() => setDeleted(true)} />
+        </>}
+      <p><a className="button" href="#privacy">{t('privacyLink')}</a></p>
+    </>
+  );
+}
+
+function SignIn({ remote, onDone }: { remote: Remote; onDone: () => void }) {
+  const t = useT();
+  const { busy, error, setError, run } = useAction();
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    if (!resendAt) return;
+    // Read from the clock, because timers stop while the shopper is in the email app.
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [resendAt]);
+  const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
+
+  const send = () => run(async () => {
+    await remote.requestCode(email.trim());
+    setSent(true);
+    setNow(Date.now());
+    setResendAt(Date.now() + RESEND_MS);
+  }, 'codeNotSent');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!sent) return void send();
+    const digits = code.replace(/\D/g, '');
+    if (digits.length !== 6) return setError('codeWrong');
+    void run(async () => {
+      await signIn(remote, email.trim(), digits);
+      onDone();
+    }, 'codeWrong');
+  };
+
+  return (
+    <form onSubmit={submit}>
+      {sent ? <>
+        <p role="status">{t('codeSent', { email: email.trim() })}</p>
+        <label>{t('code')}
+          <input key="code" value={code} onChange={e => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" autoFocus required />
+        </label>
+      </> : <>
+        <p>{t('signInWhy')}</p>
+        <label>{t('email')}
+          <input key="email" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" required />
+        </label>
+      </>}
+      {error && <p role="alert" className="banner">{t(error)}</p>}
+      <p className="actions">
+        <button type="submit" disabled={busy}>{t(sent ? 'signIn' : 'sendCode')}</button>
+        {sent && <>
+          <button type="button" disabled={busy || wait > 0} onClick={send}>{wait ? t('resendWait', { n: wait }) : t('resend')}</button>
+          <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(''); setError(null); }}>{t('otherEmail')}</button>
+        </>}
+      </p>
+    </form>
+  );
+}
+
+function OtherPerson({ remote, onDone }: { remote: Remote; onDone: () => void }) {
+  const t = useT();
+  const { busy, error, run } = useAction();
+  return (
+    <section>
+      <h2>{t('otherUnsentTitle')}</h2>
+      <p role="alert">{t('otherUnsentText')}</p>
+      {error && <p role="alert" className="banner">{t(error)}</p>}
+      <p className="actions">
+        {/* Not sync's signOut, which would clear the phone. */}
+        <button type="button" disabled={busy} onClick={() => run(async () => { await remote.signOut(); onDone(); })}>{t('otherUnsentBack')}</button>
+        <button type="button" disabled={busy} onClick={() => run(async () => { await replaceAccount(remote); onDone(); })}>{t('otherUnsentGo')}</button>
+      </p>
+    </section>
+  );
+}
+
+function ShareQuestion() {
+  const t = useT();
+  // Some may have been deleted since.
+  const n = useStore(s => s.askToShare ? s.lists.filter(l => s.olderReceiptIds?.includes(l.id)).length : 0);
+  if (!n) return null;
+  return (
+    <section>
+      <h2>{t('shareTitle')}</h2>
+      <p>{t('shareText', { n })}</p>
+      <p className="actions">
+        <button type="button" onClick={() => answerShare(true)}>{t('shareYes')}</button>
+        <button type="button" onClick={() => answerShare(false)}>{t('shareNo')}</button>
+      </p>
+    </section>
+  );
+}
+
+function SignOut({ remote, onUnsent }: { remote: Remote; onUnsent: () => void }) {
+  const t = useT();
+  const { busy, error, run } = useAction();
+  const [warn, setWarn] = useState(false);
+  const leave = () => run(async () => {
+    if (await signOut(remote) === 'done') return;
+    setWarn(true);
+    onUnsent(); // the session may be over already, and then signing in again is what saves them
+  });
+  return (
+    <section>
+      <h2>{t('signOut')}</h2>
+      <p>{t('signOutText')}</p>
+      {warn && <p role="alert" className="banner">{t('signOutUnsent')}</p>}
+      {error && <p role="alert" className="banner">{t(error)}</p>}
+      <p className="actions">
+        {warn ? <>
+          <button type="button" disabled={busy} onClick={() => setWarn(false)}>{t('cancel')}</button>
+          <button type="button" disabled={busy} onClick={() => run(async () => { await remote.signOut(); clearPhone(); })}>{t('signOutAnyway')}</button>
+        </> : <button type="button" disabled={busy} onClick={leave}>{t('signOut')}</button>}
+      </p>
+    </section>
+  );
+}
+
+function DeleteAccount({ remote, onDeleted }: { remote: Remote; onDeleted: () => void }) {
+  const t = useT();
+  const { busy, error, run } = useAction();
+  const [asked, setAsked] = useState(false);
+  const remove = () => run(async () => {
+    // A receipt just made private must reach the server first, or its prices would stay shared.
+    if (await sync(remote) === 'offline') throw new Offline();
+    await remote.deleteAccount();
+    onDeleted();
+    clearPhone();
+  }, 'deleteFailed');
+  return (
+    <section>
+      <h2>{t('deleteTitle')}</h2>
+      {asked && <p role="alert">{t('deleteText')}</p>}
+      {error && <p role="alert" className="banner">{t(error)}</p>}
+      <p className="actions">
+        {asked ? <>
+          <button type="button" disabled={busy} onClick={() => setAsked(false)}>{t('cancel')}</button>
+          <button type="button" disabled={busy} onClick={remove}>{t('deleteYes')}</button>
+        </> : <button type="button" onClick={() => setAsked(true)}>{t('deleteAccount')}</button>}
+      </p>
+    </section>
+  );
+}
