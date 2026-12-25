@@ -1,16 +1,14 @@
 import { useState } from 'react';
 import { BoughtFields, perUnit, SaveBought, usePerUnit } from '../components/Bought';
+import { CompareRuns } from '../components/CompareRuns';
 import { stampAfter, today, weekStart } from '../core/dates';
 import { itemLabel, placeLabel, stopLabel } from '../core/names';
-import { hasUnsavedReceipt, lastPaid, total, weekTotal } from '../core/receipts';
+import { earlierReceipts, hasUnsavedReceipt, lastPaid, total, weekTotal } from '../core/receipts';
 import { formatPesos } from '../core/units';
 import { useT } from '../i18n';
-import { amountText } from '../i18n/units';
+import { amountText, dateText } from '../i18n/units';
 import { update, useCatalog, useNewId, useStore } from '../store/local';
-import type { Lang, Line, ShoppingList } from '../types';
-
-const dateText = (date: string, lang: Lang) =>
-  new Date(date).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+import type { Line, ShoppingList } from '../types';
 
 const changeReceipt = (id: string, fn: (r: ShoppingList) => ShoppingList) => update(s => ({
   ...s, lists: s.lists.map(l => l.id === id ? { ...fn(l), dirty: true, updatedAt: stampAfter(l.updatedAt) } : l),
@@ -52,6 +50,8 @@ function Receipt({ receipt: r, receipts, startOpen }: { receipt: ShoppingList; r
   const signedIn = useStore(s => s.accountId !== null);
   const c = useCatalog();
   const [isOpen] = useState(startOpen); // only at first: after that the shopper opens and closes it
+  const [isComparing, setIsComparing] = useState(startOpen); // on tap for the others: a picker in each would be slow
+  const earlier = earlierReceipts(receipts, r);
   const [mode, setMode] = useState<'edit' | 'delete' | null>(null);
   const stops = [...new Set(r.lines.flatMap(l => l.placeId ? [stopLabel(c, l.placeId)] : []))].join(', ');
   const remove = () => update(s => ({ ...s, lists: s.lists.filter(l => l.id !== r.id), deletedListIds: [...s.deletedListIds, r.id] }));
@@ -66,6 +66,8 @@ function Receipt({ receipt: r, receipts, startOpen }: { receipt: ShoppingList; r
       {mode === 'edit' ? <EditReceipt receipt={r} onClose={() => setMode(null)} /> : (
         <>
           <ul className="plain">{r.lines.map(l => <ReceiptLine key={l.id} line={l} last={lastPaid(receipts, l, r)} />)}</ul>
+          {earlier.length > 0 && (isComparing ? <CompareRuns receipt={r} earlier={earlier} />
+            : <button type="button" onClick={() => setIsComparing(true)}>{t('compareRuns')}</button>)}
           <p>{t('personalRecord')}</p>
           {signedIn ? (
             <>

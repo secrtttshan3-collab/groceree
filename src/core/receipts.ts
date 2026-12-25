@@ -29,11 +29,15 @@ export const total = (l: ShoppingList): number => l.lines.reduce((sum, x) => sum
 export const weekTotal = (receipts: ShoppingList[], date: string): number =>
   receipts.filter(r => r.finished && weekStart(r.date) === weekStart(date)).reduce((sum, r) => sum + total(r), 0);
 
+/** Finished receipts before this one, newest first. On the same day, the one saved first is the earlier one. */
+export function earlierReceipts(receipts: ShoppingList[], before: ShoppingList): ShoppingList[] {
+  const age = (a: ShoppingList, b: ShoppingList) => a.date.localeCompare(b.date) || Date.parse(a.updatedAt) - Date.parse(b.updatedAt);
+  return receipts.filter(r => r.finished && r.id !== before.id && age(r, before) < 0).sort((a, b) => age(b, a));
+}
+
 /** Unit price of this item on the latest receipt before `before`. No kind means any kind, as in `usual`. */
 export function lastPaid(receipts: ShoppingList[], l: Line, before: ShoppingList): number | null {
-  const age = (a: ShoppingList, b: ShoppingList) => a.date.localeCompare(b.date) || Date.parse(a.updatedAt) - Date.parse(b.updatedAt);
-  const earlier = receipts.filter(r => r.finished && r.id !== before.id && age(r, before) < 0).sort((a, b) => age(b, a));
-  for (const r of earlier) {
+  for (const r of earlierReceipts(receipts, before)) {
     for (const x of r.lines) {
       if (x.itemId === l.itemId && (!l.kindId || x.kindId === l.kindId) && unitType(x.unit) === unitType(l.unit) && x.bought && x.paid)
         return unitPrice({ amount: x.bought, unit: x.unit, paid: x.paid });

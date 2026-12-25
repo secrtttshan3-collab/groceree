@@ -1,6 +1,6 @@
 import { daysBetween } from '../core/dates';
-import { formatPesos, unitType } from '../core/units';
-import type { Price, Unit } from '../types';
+import { formatPesos, sizeVaries } from '../core/units';
+import type { Lang, Price, Unit } from '../types';
 import type { Key } from './en';
 
 type T = (key: Key, vars?: Record<string, string | number>) => string;
@@ -28,5 +28,9 @@ export function ageText(t: T, date: string, today: string): string {
 /** "₱240 for 5 kg" */
 export function sizeText(t: T, p: Price): string {
   const text = t('priceFor', { paid: formatPesos(p.paid), amount: amountText(t, p.amount, p.unit) });
-  return ['bundle', 'pile'].includes(unitType(p.unit)) ? `${text}, ${t('sizesVary')}` : text;
+  return sizeVaries(p.unit) ? `${text}, ${t('sizesVary')}` : text;
 }
+
+/** "25 Dec 2026" */
+export const dateText = (date: string, lang: Lang): string =>
+  new Date(date).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
