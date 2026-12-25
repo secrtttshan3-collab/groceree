@@ -1,0 +1,136 @@
+import { expect, test } from 'vitest';
+import { metres } from '../../src/core/geo';
+import { applyTrip, planTrips } from '../../src/core/trips';
+import type { Catalog, LatLng, Line, Place, Price, ShoppingList } from '../../src/types';
+import { addDays, item, kind, line, list, price, shop, stall, T } from '../make';
+
+interface Errand { list: ShoppingList; prices: Price[]; catalog: Catalog }
+const M = { lat: 10.3, lng: 123.9 };
+const north = (degrees: number) => ({ lat: M.lat + degrees, lng: M.lng });
+
+const errand = (): Errand => ({
+  list: list({ lines: [
+    line({ id: 'belly', itemId: 'belly' }), line({ id: 'rice', itemId: 'rice', wanted: 5 }),
+    line({ id: 'eggs', itemId: 'eggs', wanted: 12, unit: 'piece' }), line({ id: 'soap', itemId: 'soap', unit: 'piece' }),
+  ] }),
+  catalog: {
+    market: { ...M, name: 'Market', sections: [] }, kinds: [],
+    items: ['belly', 'rice', 'eggs', 'soap', 'salt', 'fish'].map(id => item({ id })),
+    places: [stall({ id: 's1' }), stall({ id: 's2' }), shop({ id: 'A', ...north(0.0027) }), shop({ id: 'B', ...north(-0.0027) })],
+  prices: [] },
+  prices: [
+    price({ itemId: 'belly', placeId: 's1', paid: 36500 }), price({ itemId: 'rice', placeId: 's2', amount: 5, paid: 26000 }),
+    price({ itemId: 'eggs', placeId: 's2', amount: 1, unit: 'dozen', paid: 9600 }), price({ itemId: 'soap', placeId: 's1', unit: 'piece', paid: 4500 }),
+    price({ itemId: 'rice', placeId: 'A', amount: 5, paid: 24000 }), price({ itemId: 'soap', placeId: 'A', unit: 'piece', paid: 3800 }),
+    price({ itemId: 'eggs', placeId: 'B', amount: 12, unit: 'piece', paid: 8400 }),
+  ],
+});
+const plan = (e: Errand, from: LatLng | null = null) => planTrips(e.list.lines, e.prices, e.catalog, T, from);
+
+const withLine = (e: Errand, l: Line): Errand => ({ ...e, list: { ...e.list, lines: [...e.list.lines, l] } });
+const withPlaces = (e: Errand, ...places: Place[]): Errand => ({ ...e, catalog: { ...e.catalog, places: [...e.catalog.places, ...places] } });
+const withPrices = (e: Errand, ...prices: Price[]): Errand => ({ ...e, prices: [...e.prices, ...prices] });
+const isAt = (p: Price, stop: string) => (p.placeId.startsWith('s') ? 'market' : p.placeId) === stop;
+const without = (e: Errand, stop: string, itemId?: string): Errand =>
+  ({ ...e, prices: e.prices.filter(p => !(isAt(p, stop) && (!itemId || p.itemId === itemId))) });
+const expire = (e: Errand, itemId: string): Errand =>
+  ({ ...e, prices: e.prices.map(p => p.itemId === itemId ? { ...p, date: addDays(T, -8) } : p) });
+const emptyPrices = (): Errand => ({ ...errand(), prices: [] });
+const marketCheapestForAll = (): Errand => { const e = errand(); return { ...e, prices: e.prices.map(p => isAt(p, 'market') ? p : { ...p, paid: 99900 }) }; };
+const atA = (placeId: string) => errand().prices.filter(p => p.placeId === 'A').map(p => ({ ...p, placeId }));
+const twinShops = ({ far, near }: { far: string; near: string }): Errand =>
+  withPrices(withPlaces(without(without(errand(), 'A'), 'B'), shop({ id: far, ...north(0.01) }), shop({ id: near, ...north(0.001) })), ...atA(far), ...atA(near));
+const tiedSalt = (): Errand => withPrices(
+  withPlaces(withLine(errand(), line({ id: 'salt', itemId: 'salt' })), shop({ id: '0', ...north(0.005) })),
+  ...([['s1', 1200], ['0', 1000], ['B', 1000]] as const).map(([placeId, paid]) => price({ itemId: 'salt', placeId, paid })));
+
+const planFor = (l: Line, prices: Price[]) => planTrips([l], prices, {
+  ...errand().catalog, items: [item({ id: 'pork' }), item({ id: 'item' })],
+  kinds: ['belly', 'ribs'].map(id => kind({ id, itemId: 'pork' })), places: [stall({ id: 'place' })],
+}, T, null);
+const ribs300Belly365 = () => [price({ itemId: 'pork', kindId: 'ribs', paid: 30000 }), price({ itemId: 'pork', kindId: 'belly', paid: 36500 })];
+
+test('matches the design example', () => {
+  const { trips } = plan(errand());
+  expect(trips.map(t => [t.size, t.total, t.saves])).toEqual([['one', 76600, null], ['two', 73900, 2700], ['cheapest', 72700, 3900]]);
+  expect(trips[1].metres).toBeGreaterThan(295); expect(trips[1].metres).toBeLessThan(305);
+});
+test('several stalls in the market are one stop', () => expect(plan(errand()).trips[0].stops).toHaveLength(1));
+test('no price is listed, not guessed', () => {
+  const p = plan(withLine(errand(), line({ id: 'fish', itemId: 'fish' })));
+  expect(p.noPrice).toEqual(['fish']); expect(p.trips[0].total).toBe(76600); expect(p.trips[0].missing).toEqual([]);
+});
+test('an expired price is not used', () => expect(plan(expire(errand(), 'belly')).noPrice).toEqual(['belly']));
+test('finding more items shows no saving and names what is missing', () => {
+  const [one, two] = plan(without(errand(), 'market', 'soap')).trips; // market finds 3, Shop A finds 2
+  expect(one.missing).toEqual(['soap']); expect(two.missing).toEqual([]); expect(two.saves).toBeNull();
+});
+test('two stops is hidden when it saves nothing', () => expect(plan(marketCheapestForAll()).trips.map(t => t.size)).toEqual(['one']));
+test('equal pairs: the closer one wins', () => { // ids chosen so that sorting by id would pick "far"
+  expect(plan(twinShops({ far: 'a', near: 'b' })).trips[1].stops.map(s => s.stopId)).toContain('b');
+});
+test('cheapest joins a stop already in use when prices tie', () => { // salt: market 12, Shop B 10, new Shop "0" also 10
+  const last = plan(tiedSalt()).trips.at(-1)!;
+  expect([last.size, last.total, last.stops.length]).toEqual(['cheapest', 73700, 3]);
+});
+test('cheapest is hidden when it repeats two stops', () => expect(plan(without(errand(), 'B', 'eggs')).trips.map(t => t.size)).toEqual(['one', 'two']));
+test('belly never settles for ribs, any pork does', () => {
+  expect(planFor(line({ itemId: 'pork', kindId: 'belly' }), ribs300Belly365()).trips[0].total).toBe(36500);
+  expect(planFor(line({ itemId: 'pork', kindId: null }), ribs300Belly365()).trips[0].total).toBe(30000);
+});
+test('kilos are never planned from bundle prices', () =>
+  expect(planFor(line({ itemId: 'item', unit: 'kg' }), [price({ unit: 'bundle' })]).noPrice).toHaveLength(1));
+test('nothing priced gives no trips', () => expect(plan(emptyPrices()).trips).toEqual([]));
+test('starting a trip fills in the stalls, in stop order', () => {
+  const e = errand(); const l = applyTrip(e.list, plan(e).trips[1]);
+  expect(l.lines.every(x => x.placeId)).toBe(true); expect(l.lines.map(x => x.id)).toEqual(['belly', 'eggs', 'rice', 'soap']);
+});
+
+test('unpriced lines go last; a line already bought keeps its place', () => {
+  const e = errand();
+  const lines = [line({ id: 'fish', itemId: 'fish' }), { ...e.list.lines[0], placeId: 'else', paid: 100, bought: 1, ticked: true }, ...e.list.lines.slice(1)];
+  const l = applyTrip({ ...e.list, lines }, planTrips(lines, e.prices, e.catalog, T, null).trips[0]);
+  expect(l.lines.map(x => [x.id, x.placeId])).toEqual([['belly', 'else'], ['rice', 's2'], ['eggs', 's2'], ['soap', 's1'], ['fish', null]]);
+});
+test('a hidden place is ignored, also when reached through a merge', () => {
+  const e = withPlaces(errand(), shop({ id: 'gone', hidden: true }), shop({ id: 'old', mergedInto: 'gone' }));
+  const cheap = ['gone', 'old'].map(placeId => price({ itemId: 'belly', placeId, paid: 100 }));
+  expect(plan(withPrices(e, ...cheap))).toEqual(plan(e));
+});
+test('merged items, kinds and places are followed, on the list and in prices', () => {
+  const c: Catalog = { ...errand().catalog,
+    items: [item({ id: 'pork' }), item({ id: 'baboy', mergedInto: 'pork' })],
+    kinds: [kind({ id: 'belly' }), kind({ id: 'liempo', mergedInto: 'belly' })],
+    places: [stall({ id: 'new' }), stall({ id: 'old', mergedInto: 'new' })] };
+  const go = (l: Partial<Line>, p: Partial<Price>) => planTrips([line(l)], [price({ placeId: 'old', ...p })], c, T, null).trips[0]?.stops[0].lines[0].price.placeId;
+  expect(go({ itemId: 'baboy', kindId: 'liempo' }, { itemId: 'pork', kindId: 'belly' })).toBe('new');
+  expect(go({ itemId: 'pork', kindId: 'belly' }, { itemId: 'baboy', kindId: 'liempo' })).toBe('new');
+});
+test('equal prices at one stop: newest date, then place id', () => {
+  const pick = (...p: Partial<Price>[]) => planTrips([line({ itemId: 'belly' })], p.map(x => price({ itemId: 'belly', ...x })), errand().catalog, T, null).trips[0].stops[0].lines[0].price.placeId;
+  expect(pick({ placeId: 's1', date: addDays(T, -1) }, { placeId: 's2' })).toBe('s2');
+  expect(pick({ placeId: 's2' }, { placeId: 's1' })).toBe('s1');
+});
+test('equal single stops: nearest to the shopper, then id', () => {
+  const e = errand(); e.list.lines = [e.list.lines[0]];
+  e.prices = ['A', 'B'].map(placeId => price({ itemId: 'belly', placeId }));
+  const first = (from: LatLng | null) => plan(e, from).trips[0];
+  expect(first(north(-0.0027)).stops[0].stopId).toBe('B'); expect(first(north(-0.0027)).metres).toBe(0);
+  expect(first(null).stops[0].stopId).toBe('A'); expect(first(null).metres).toBeNull();
+});
+test('tied lines share the stop that serves most of them', () => {
+  const e = errand(); e.list.lines = e.list.lines.slice(0, 3);
+  const at = { belly: ['A', 'C', 's1'], rice: ['B', 'C'], eggs: ['B', 'C'] };
+  e.prices = Object.entries(at).flatMap(([itemId, ids]) => ids.map(placeId => price({ itemId, placeId, unit: itemId === 'eggs' ? 'piece' : 'kg' })));
+  const { trips } = plan(withPlaces(e, shop({ id: 'C' })));
+  expect(trips.map(t => [t.size, t.stops[0].stopId])).toEqual([['one', 'C']]);
+});
+test.each([4, 8])('%i stops are visited along the street, starting from the shopper', n => {
+  const ids = [3, 1, 7, 0, 5, 2, 6, 4].filter(i => i < n).map(String);
+  const e: Errand = { ...errand(),
+    list: list({ lines: ids.map(id => line({ id, itemId: id })) }), prices: ids.map(id => price({ itemId: id, placeId: id })),
+    catalog: { ...errand().catalog, items: ids.map(id => item({ id })), places: ids.map(id => shop({ id, ...north(Number(id) / 1000) })) } };
+  const trip = plan(e, north(-0.001)).trips.at(-1)!;
+  expect(trip.size).toBe('cheapest'); expect(trip.stops.map(s => s.stopId)).toEqual([...ids].sort());
+  expect(trip.metres).toBeCloseTo(metres(north(-0.001), north((n - 1) / 1000)));
+});

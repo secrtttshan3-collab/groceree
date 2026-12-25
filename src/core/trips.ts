@@ -1,0 +1,157 @@
+import type { Catalog, LatLng, Line, Price, ShoppingList } from '../types';
+import { metres } from './geo';
+import { resolve } from './names';
+import { isCurrent, unitPrice } from './prices';
+import { toBase, unitType } from './units';
+
+export interface TripLine { lineId: string; price: Price; cost: number }
+export interface TripStop { stopId: string; at: LatLng; lines: TripLine[] } // stopId is 'market' or a shop's place id
+export interface Trip { size: 'one' | 'two' | 'cheapest'; stops: TripStop[]; total: number; missing: string[]; saves: number | null; metres: number | null }
+export interface TripPlan { trips: Trip[]; noPrice: string[] } // missing never repeats a noPrice line
+
+const MARKET = 'market';
+const TRY_ALL_ORDERS_UP_TO = 6;
+
+/** A place to go, with its best offer for each line it can supply. */
+interface Stop { id: string; at: LatLng; offers: Map<string, TripLine> }
+interface Draft { stops: TripStop[]; total: number; missing: string[] }
+
+const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const byOffer = (a: TripLine, b: TripLine) =>
+  a.cost - b.cost || byId(b.price.date, a.price.date) || byId(a.price.placeId, b.price.placeId);
+const sameLines = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
+/** Every stop that can supply something, in id order. */
+function findStops(lines: Line[], prices: Price[], c: Catalog, today: string): Stop[] {
+  const items = new Map(c.items.map(i => [i.id, i]));
+  const places = new Map(c.places.map(p => [p.id, p]));
+  const wanted = lines.map(l => ({ ...l, itemId: resolve(l.itemId, c.items), kindId: l.kindId && resolve(l.kindId, c.kinds) }));
+  const stops = new Map<string, Stop>();
+  for (const raw of prices) {
+    const price = { ...raw, itemId: resolve(raw.itemId, c.items), kindId: raw.kindId && resolve(raw.kindId, c.kinds), placeId: resolve(raw.placeId, c.places) };
+    const item = items.get(price.itemId);
+    const place = places.get(price.placeId);
+    if (!item || !place || place.hidden || !isCurrent(price, item.type, today)) continue;
+    const id = place.type === 'stall' ? MARKET : place.id;
+    const { lat, lng } = place.type === 'stall' ? c.market : place;
+    if (lat === null || lng === null) continue;
+    for (const l of wanted) {
+      if (l.itemId !== price.itemId || (l.kindId && l.kindId !== price.kindId) || unitType(l.unit) !== unitType(price.unit)) continue;
+      const offer = { lineId: l.id, price, cost: Math.round(unitPrice(price) * toBase(l.wanted, l.unit).amount) };
+      const stop = stops.get(id) ?? { id, at: { lat, lng }, offers: new Map() };
+      const old = stop.offers.get(l.id);
+      if (!old || byOffer(offer, old) < 0) stop.offers.set(l.id, offer);
+      stops.set(id, stop);
+    }
+  }
+  return [...stops.values()].sort((a, b) => byId(a.id, b.id));
+}
+
+function draft(lineIds: string[], stopFor: (lineId: string) => Stop | undefined): Draft {
+  const stops = new Map<string, TripStop>();
+  const missing: string[] = [];
+  let total = 0;
+  for (const lineId of lineIds) {
+    const stop = stopFor(lineId);
+    if (!stop) { missing.push(lineId); continue; }
+    const offer = stop.offers.get(lineId)!;
+    total += offer.cost;
+    const used = stops.get(stop.id) ?? { stopId: stop.id, at: stop.at, lines: [] };
+    used.lines.push(offer);
+    stops.set(stop.id, used);
+  }
+  return { stops: [...stops.values()], total, missing };
+}
+
+const cheapestOf = (stops: Stop[]) => (lineId: string): Stop | undefined =>
+  stops.filter(s => s.offers.has(lineId)).sort((a, b) => byOffer(a.offers.get(lineId)!, b.offers.get(lineId)!))[0];
+
+/** Every line at its lowest cost, using few stops where costs tie. */
+function cheapest(lineIds: string[], stops: Stop[]): Draft {
+  let open = lineIds.map(id => {
+    const low = Math.min(...stops.map(s => s.offers.get(id)?.cost ?? Infinity));
+    return { id, tied: stops.filter(s => s.offers.get(id)?.cost === low) };
+  });
+  const chosen = new Map<string, Stop>();
+  const use = (stop: Stop) => {
+    open.filter(l => l.tied.includes(stop)).forEach(l => chosen.set(l.id, stop));
+    open = open.filter(l => !l.tied.includes(stop));
+  };
+  new Set(open.filter(l => l.tied.length === 1).map(l => l.tied[0])).forEach(use);
+  while (open.length) {
+    const serves = (s: Stop) => open.filter(l => l.tied.includes(s)).length;
+    use([...stops].sort((a, b) => serves(b) - serves(a))[0]);
+  }
+  return draft(lineIds, id => chosen.get(id));
+}
+
+const pathLength = (points: LatLng[]) => points.slice(1).reduce((sum, p, i) => sum + metres(points[i], p), 0);
+
+const orders = <T>(all: T[]): T[][] =>
+  all.length < 2 ? [all] : all.flatMap((x, i) => orders(all.filter((_, j) => j !== i)).map(rest => [x, ...rest]));
+
+function route(stops: TripStop[], from: LatLng | null): { stops: TripStop[]; metres: number | null } {
+  const length = (order: TripStop[]) => pathLength([...(from ? [from] : []), ...order.map(s => s.at)]);
+  // The market leads, so it comes first when either direction is as short.
+  const left = [...stops].sort((a, b) => Number(b.stopId === MARKET) - Number(a.stopId === MARKET));
+  let best: TripStop[] = [];
+  if (left.length <= TRY_ALL_ORDERS_UP_TO) {
+    let shortest = Infinity;
+    for (const order of orders(left)) {
+      const l = length(order);
+      if (l < shortest) { shortest = l; best = order; }
+    }
+  } else {
+    let here = from ?? left[0].at;
+    while (left.length) {
+      const away = left.map(s => metres(here, s.at));
+      const [next] = left.splice(away.indexOf(Math.min(...away)), 1);
+      best.push(next);
+      here = next.at;
+    }
+  }
+  return { stops: best, metres: from || best.length > 1 ? length(best) : null };
+}
+
+/** `c` must also hold the shopper's own new items, kinds and places: prices for unknown ids are ignored. */
+export function planTrips(lines: Line[], prices: Price[], c: Catalog, today: string, from: LatLng | null): TripPlan {
+  const stops = findStops(lines, prices, c, today);
+  const isPriced = (id: string) => stops.some(s => s.offers.has(id));
+  const noPrice = lines.map(l => l.id).filter(id => !isPriced(id));
+  const lineIds = lines.map(l => l.id).filter(isPriced);
+  if (!lineIds.length) return { trips: [], noPrice };
+
+  // Sorting is stable and stops are in id order, so full ties fall to the lower id.
+  const best = (options: { d: Draft; far: number }[]): Draft | undefined =>
+    options.sort((a, b) => a.d.missing.length - b.d.missing.length || a.d.total - b.d.total || a.far - b.far)[0]?.d;
+
+  const one = best(stops.map(s => ({ d: draft(lineIds, cheapestOf([s])), far: from ? metres(from, s.at) : 0 })))!;
+  const pairs = stops.flatMap((a, i) => stops.slice(i + 1).map(b => ({ d: draft(lineIds, cheapestOf([a, b])), far: metres(a.at, b.at) })));
+  // A pair that finds more than One, or costs less for the same lines, always uses both its stops.
+  const two = best(pairs.filter(({ d }) => d.missing.length < one.missing.length))
+    ?? best(pairs.filter(({ d }) => sameLines(d.missing, one.missing) && d.total < one.total));
+  const all = cheapest(lineIds, stops);
+
+  const shown: [Trip['size'], Draft][] = [['one', one]];
+  if (two) shown.push(['two', two]);
+  if (!shown.some(([, d]) => d.total === all.total && sameLines(d.missing, all.missing))) shown.push(['cheapest', all]);
+  return {
+    noPrice,
+    trips: shown.map(([size, d]) => ({
+      size, total: d.total, missing: d.missing, ...route(d.stops, from),
+      saves: size !== 'one' && sameLines(d.missing, one.missing) ? one.total - d.total : null,
+    })),
+  };
+}
+
+/** Fills in where to buy each line and puts lines in stop order, unpriced ones last. A line already bought keeps its place. */
+export function applyTrip(l: ShoppingList, t: Trip): ShoppingList {
+  const planned = t.stops.flatMap(s => s.lines);
+  const position = (id: string) => { const i = planned.findIndex(p => p.lineId === id); return i < 0 ? planned.length : i; };
+  return {
+    ...l,
+    lines: l.lines
+      .map(x => x.ticked || x.paid !== null ? x : { ...x, placeId: planned[position(x.id)]?.price.placeId ?? x.placeId })
+      .sort((a, b) => position(a.id) - position(b.id)),
+  };
+}
