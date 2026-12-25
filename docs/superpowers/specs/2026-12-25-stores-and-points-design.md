@@ -45,5 +45,6 @@ A store's price board is a row in `lists` with `store_place` set. There, `shared
 ## Not in this version
 
 - Payments, fees, ads and paid spots.
-- Several stores on one account, several people on one store, photos, stock levels and opening hours.
+- Several stores on one account, several people on one store, stock levels and opening hours.
+- Photos. These came later: see [photos of stalls and shops](2026-12-26-stall-photos-design.md).
 - Public leaderboards, badges, streaks, and extra points for prices that are missing or old.
