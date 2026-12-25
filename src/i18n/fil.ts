@@ -68,6 +68,7 @@ export const fil: Record<Key, string> = {
   inAppTitle: 'Buksan ang page na ito sa browser mo',
   inAppSteps: 'Pindutin ang menu na ⋯ o ⋮, saka piliin ang “Open in browser”. Sa iPhone, maaaring “Open in Safari” ang nakasulat.',
   onlyOnPhone: 'Nasa teleponong ito lang ang resibong ito. Mag-sign in para hindi ito mawala.',
+  signInHelps: 'Kapag naka-sign in ka na, maaari mo ring ibahagi ang mga presyo nito para makatulong sa ibang mamimili.',
   notSavedYet: 'May resibo, o pagbabago sa resibo, na hindi pa naka-save sa account mo. Mase-save ito kapag may signal. Kung hindi mawala ang mensaheng ito, buksan ang Account.',
 
   // Adding a kind, shopping and receipts
@@ -103,6 +104,8 @@ export const fil: Record<Key, string> = {
   per_pile: '{price} kada tumpok',
   per_visit: '{price} kada bisita',
   lastTime: 'noong huli {price}',
+  nextTime: 'Sa susunod: mas mura ng {amount} sa {place}',
+  similarAt: 'Katulad sa {place}: {name}, {price}',
   blankPrice: 'walang presyo',
   personalRecord: 'Pansariling tala, hindi opisyal na resibo',
   noReceipts: 'Wala pang resibo. Lalabas dito ang resibo mo kapag natapos kang mamili.',

@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { BoughtFields, perUnit, SaveBought, usePerUnit } from '../components/Bought';
 import { CompareRuns } from '../components/CompareRuns';
+import { useShownPrices } from '../components/PriceRow';
 import { stampAfter, today, weekStart } from '../core/dates';
-import { itemLabel, placeLabel, stopLabel } from '../core/names';
+import { itemLabel, placeLabel, resolve, stopLabel } from '../core/names';
+import { cheaperPrice, unitPrice } from '../core/prices';
 import { buyAgain, earlierReceipts, hasUnsavedReceipt, lastPaid, monthTotals, total, weekTotal } from '../core/receipts';
 import { formatPesos } from '../core/units';
 import { useT } from '../i18n';
-import { amountText, dateText } from '../i18n/units';
+import { ageText, amountText, dateText, sizeText } from '../i18n/units';
 import { update, updateOpenList, useCatalog, useNewId, useStore } from '../store/local';
-import type { Line, ShoppingList } from '../types';
+import type { Line, Price, ShoppingList } from '../types';
 
 const changeReceipt = (id: string, fn: (r: ShoppingList) => ShoppingList) => update(s => ({
   ...s, lists: s.lists.map(l => l.id === id ? { ...fn(l), dirty: true, updatedAt: stampAfter(l.updatedAt) } : l),
@@ -21,6 +23,8 @@ export function ReceiptsScreen() {
   const unsaved = useStore(s => s.accountId !== null && hasUnsavedReceipt(s)); // without an account, each receipt says so itself
   const receipts = useStore(s => s.lists).filter(l => l.finished)
     .sort((a, b) => b.date.localeCompare(a.date) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const markedWrong = useStore(s => s.reportedIds);
+  const prices = useShownPrices().filter(p => !markedWrong?.includes(p.lineId));
   if (!receipts.length) return <p>{t('noReceipts')}</p>;
 
   const weeks = [...new Set(receipts.map(r => weekStart(r.date)))];
@@ -37,7 +41,7 @@ export function ReceiptsScreen() {
           <section key={week}>
             <h2>{week === weekStart(today()) ? t('thisWeek', { amount }) : t('weekOf', { date: dateText(week, lang), amount })}</h2>
             {receipts.filter(r => weekStart(r.date) === week)
-              .map(r => <Receipt key={r.id} receipt={r} receipts={receipts} startOpen={r === latest} />)}
+              .map(r => <Receipt key={r.id} receipt={r} receipts={receipts} prices={prices} startOpen={r === latest} />)}
           </section>
         );
       })}
@@ -51,9 +55,9 @@ function Months({ receipts }: { receipts: ShoppingList[] }) {
   const day = today();
   const isNow = (m: { month: string }) => day.startsWith(m.month);
   const months = monthTotals(receipts, day);
-  const now = <strong>{t('thisMonth', { amount: formatPesos(months.find(isNow)!.total) })}</strong>;
+  const now = <h2>{t('thisMonth', { amount: formatPesos(months.find(isNow)!.total) })}</h2>;
   const others = months.filter(m => !isNow(m));
-  if (!others.length) return <p>{now}</p>;
+  if (!others.length) return now;
   const name = (month: string) => new Date(month).toLocaleDateString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
     <details>
@@ -63,7 +67,9 @@ function Months({ receipts }: { receipts: ShoppingList[] }) {
   );
 }
 
-function Receipt({ receipt: r, receipts, startOpen }: { receipt: ShoppingList; receipts: ShoppingList[]; startOpen: boolean }) {
+interface ReceiptProps { receipt: ShoppingList; receipts: ShoppingList[]; prices: Price[]; startOpen: boolean }
+
+function Receipt({ receipt: r, receipts, prices, startOpen }: ReceiptProps) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const signedIn = useStore(s => s.accountId !== null);
@@ -88,7 +94,7 @@ function Receipt({ receipt: r, receipts, startOpen }: { receipt: ShoppingList; r
       </summary>
       {mode === 'edit' ? <EditReceipt receipt={r} onClose={() => setMode(null)} /> : (
         <>
-          <ul className="plain">{r.lines.map(l => <ReceiptLine key={l.id} line={l} last={lastPaid(receipts, l, r)} />)}</ul>
+          <ul className="plain">{r.lines.map(l => <ReceiptLine key={l.id} line={l} last={lastPaid(receipts, l, r)} date={r.date} prices={prices} />)}</ul>
           {earlier.length > 0 && (isComparing ? <CompareRuns receipt={r} earlier={earlier} />
             : <button type="button" onClick={() => setIsComparing(true)}>{t('compareRuns')}</button>)}
           <p>{t('personalRecord')}</p>
@@ -100,7 +106,7 @@ function Receipt({ receipt: r, receipts, startOpen }: { receipt: ShoppingList; r
               </label>
               <p>{t('shareHelp')}</p>
             </>
-          ) : <p className="banner">{t('onlyOnPhone')} <a className="button" href="#account">{t('account')}</a></p>}
+          ) : <p className="banner">{t('onlyOnPhone')} {t('signInHelps')} <a className="button" href="#account">{t('account')}</a></p>}
           {mode === 'delete' && <p role="alert">{t('deleteReceiptText')}</p>}
           <p className="actions">
             {mode === 'delete' ? <>
@@ -118,18 +124,31 @@ function Receipt({ receipt: r, receipts, startOpen }: { receipt: ShoppingList; r
   );
 }
 
-function ReceiptLine({ line: l, last }: { line: Line; last: number | null }) {
+function ReceiptLine({ line: l, last, date, prices }: { line: Line; last: number | null; date: string; prices: Price[] }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
   const priceText = usePerUnit();
   const price = perUnit(l);
+  const day = today();
+  const itemId = resolve(l.itemId, c.items);
+  const item = c.items.find(i => i.id === itemId);
+  const now = { ...l, itemId, kindId: l.kindId && resolve(l.kindId, c.kinds), placeId: l.placeId && resolve(l.placeId, c.places) };
+  const tip = item && cheaperPrice(prices, now, date, item.type, day);
+  const place = tip && placeLabel(c.places, tip.price.placeId);
   return (
     <li className="entry">
       <strong>{itemLabel(c, lang, l.itemId, l.kindId)}</strong>, {amountText(t, l.bought ?? l.wanted, l.unit)}:{' '}
       <strong>{l.paid === null ? t('blankPrice') : formatPesos(l.paid)}</strong>
       {price !== null && <div>{priceText(price, l.unit)}{last !== null && ` (${t('lastTime', { price: priceText(last, l.unit) })})`}</div>}
       {l.placeId && <div>{placeLabel(c.places, l.placeId)}</div>}
+      {tip && place && (
+        <div>
+          {tip.saves !== null ? t('nextTime', { amount: formatPesos(tip.saves), place }) : t('similarAt', {
+            place, name: itemLabel(c, lang, tip.price.itemId, tip.price.kindId), price: priceText(unitPrice(tip.price), tip.price.unit),
+          })} ({sizeText(t, tip.price)}, {ageText(t, tip.price.date, day)})
+        </div>
+      )}
     </li>
   );
 }

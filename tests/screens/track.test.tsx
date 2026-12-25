@@ -7,7 +7,7 @@ import { fakeRemote } from '../../src/store/fakeRemote';
 import { getState, reset, update } from '../../src/store/local';
 import { sync } from '../../src/store/sync';
 import type { AppState, Catalog } from '../../src/types';
-import { addDays, item, kind, line, list, stall } from '../make';
+import { addDays, item, kind, line, list, price, stall } from '../make';
 
 const DAY = today();
 
@@ -17,9 +17,12 @@ const catalog = (): Catalog => ({
     item({ id: 'pork' }), item({ id: 'rice', names: { en: 'Rice' }, type: 'packaged' }), item({ id: 'eggs', names: { en: 'Eggs' }, usualUnit: 'piece' }),
     item({ id: 'soap', names: { en: 'Laundry soap' }, type: 'packaged', usualUnit: 'piece' }), item({ id: 'onions', names: { en: 'Onions' } }),
   ],
-  kinds: [kind({ id: 'belly', itemId: 'pork' })],
+  kinds: [kind({ id: 'belly', itemId: 'pork' }), kind({ id: 'ribs', itemId: 'pork', names: { en: 'Ribs' } })],
   places: [stall({ id: 's1' }), stall({ id: 's2', label: 'Stall 22', section: 'Dry goods' })],
-  prices: [],
+  prices: [
+    price({ lineId: 'eggs-s2', itemId: 'eggs', placeId: 's2', unit: 'piece', amount: 12, paid: 9000, date: DAY }),
+    price({ itemId: 'pork', kindId: 'ribs', placeId: 's1', paid: 32000, date: DAY }),
+  ],
 });
 
 async function open(page: string, state: Partial<AppState> = {}) {
@@ -41,6 +44,7 @@ const latest = () => list({ id: 'now', finished: true, date: DAY, updatedAt: '20
 test('the newest receipt is compared with the one before', async () => {
   await open('receipts', { lists: [before(), latest()] });
   expect(screen.getByText('This time you spent ₱62 more.')).toBeTruthy();
+  expect(screen.getByRole('combobox', { name: 'Compare with' }).textContent).toMatch(/\d{4}: ₱414$/); // short, or a narrow phone cuts off the amount
   for (const text of ['How much you bought: ₱76 more', 'Different items: ₱4 more', 'Prices: ₱18 less',
     'Pork, Belly: ₱365 per kilo, was ₱380 per kilo', 'Only on this receipt: Laundry soap', 'Only on the earlier receipt: Onions'])
     expect(screen.getByText(text)).toBeTruthy();
@@ -82,4 +86,27 @@ test('buy these again fills the list and opens it', async () => {
 test('a first receipt has nothing to compare with', async () => {
   await open('receipts', { lists: [latest()] });
   expect(screen.queryByText(/Compare with/)).toBeNull();
+});
+
+const eggs = () => list({ finished: true, date: DAY, lines: [line({ itemId: 'eggs', unit: 'piece', bought: 12, paid: 9600, placeId: 's1' })] });
+
+test('a receipt says where an item costs less', async () => {
+  await open('receipts', { lists: [eggs()] });
+  expect(screen.getByText(/Next time: ₱6 less at Dry goods, Stall 22/).textContent).toContain('₱90 for 12 pieces, bought today');
+});
+
+test('a cheaper similar kind is named, with no saving claimed', async () => {
+  await open('receipts', { lists: [latest()] });
+  expect(screen.getByText(/Similar at Meat, Stall 9: Pork, Ribs, ₱320 per kilo/).textContent).toContain('₱320 for 1 kg, bought today');
+  expect(screen.queryByText(/Next time/)).toBeNull();
+});
+
+test('a price this shopper marked as wrong is never a tip', async () => {
+  await open('receipts', { lists: [eggs()], reportedIds: ['eggs-s2'] });
+  expect(screen.queryByText(/Next time/)).toBeNull();
+});
+
+test('signing in is also about helping others', async () => {
+  await open('receipts', { lists: [eggs()] });
+  expect(screen.getByText(/help other shoppers/).textContent).toContain('only on this phone');
 });

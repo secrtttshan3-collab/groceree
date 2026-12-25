@@ -71,7 +71,7 @@ test('buying again copies what, how much and where, but no price and no tick', (
   expect(buyAgain(once, r, c).lines).toEqual(once.lines);
 });
 
-test('a blank price adds nothing',() => expect(total(list({ lines: [line({ paid: null })] }))).toBe(0));
+test('a blank price adds nothing', () => expect(total(list({ lines: [line({ paid: null })] }))).toBe(0));
 
 test('last paid skips other kinds and units', () => {
   expect(lastPaid(history(), bellyLine(), designReceipt())).toBeCloseTo(38000);

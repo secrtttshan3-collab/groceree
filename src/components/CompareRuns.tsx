@@ -27,7 +27,7 @@ export function CompareRuns({ receipt, earlier }: { receipt: ShoppingList; earli
     <section>
       <label>{t('compareWith')}
         <select value={before.id} onChange={e => setPicked(e.target.value)}>
-          {earlier.map(x => <option key={x.id} value={x.id}>{`${dateText(x.date, lang)}, ${t('totalIs', { amount: formatPesos(total(x)) })}`}</option>)}
+          {earlier.map(x => <option key={x.id} value={x.id}>{`${dateText(x.date, lang)}: ${formatPesos(total(x))}`}</option>)}
         </select>
       </label>
       {r.counted && <p role="status"><strong>{r.diff === 0 ? t('spentSame') : t(r.diff > 0 ? 'spentMore' : 'spentLess', { amount })}</strong></p>}

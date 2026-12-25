@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { compare, isCurrent, isOdd, knownPrices, newest, unitPrice, usual } from '../../src/core/prices';
+import { cheaperPrice, compare, isCurrent, isOdd, knownPrices, newest, unitPrice, usual } from '../../src/core/prices';
+import type { Line, Price } from '../../src/types';
 import { addDays, item, kind, line, list, price, stall, stateWith, T, target } from '../make';
 
 test('half a kilo for 190 is 380 a kilo', () => expect(unitPrice({ amount: 500, unit: 'g', paid: 19000 })).toBeCloseTo(38000));
@@ -58,6 +59,35 @@ test('any kind counts every kind; a named kind counts only itself', () => {
   const rows = [price({ paid: 300 }), price({ paid: 400, kindId: 'belly' }), price({ paid: 500, kindId: 'belly' })];
   expect(usual(rows, target, 'fresh', T)).toBe(400);
   expect(usual(rows, { ...target, kindId: 'belly' }, 'fresh', T)).toBeNull();
+});
+
+const mine = (o: Partial<Line> = {}) => line({ itemId: 'item', bought: 2, paid: 80000, placeId: 'here', ...o }); // ₱400 per kilo
+const there = (o: Partial<Price> = {}) => price({ placeId: 'there', paid: 38000, ...o });
+const tip = (prices: Price[], l = mine(), date = T) => cheaperPrice(prices, l, date, 'fresh', T);
+
+test('the cheapest other place wins, and the saving is for the amount bought', () => {
+  const best = there({ placeId: 'best', paid: 37000 });
+  expect(tip([there(), best])).toEqual({ price: best, saves: 6000 });
+});
+
+test('no tip from the same place, another item, another unit type, an expired price or an equal one', () => {
+  for (const p of [there({ placeId: 'here' }), there({ itemId: 'other' }), there({ unit: 'piece' }), there({ date: addDays(T, -8) }), there({ paid: 40000 })])
+    expect(tip([p])).toBeNull();
+});
+
+test('a cheaper similar kind is offered without a saving, and only after the same kind', () => {
+  const ribs = there({ kindId: 'ribs', paid: 32000, placeId: 'here' }); // another kind at the same place is still news
+  expect(tip([ribs])).toEqual({ price: ribs, saves: null });
+  expect(tip([ribs, there()])).toMatchObject({ saves: 4000 });
+  expect(tip([there()], mine({ kindId: 'belly' }))).toMatchObject({ saves: null }); // no kind is not the same kind
+  expect(tip([there({ kindId: 'ribs', paid: 41000 })])).toBeNull();
+});
+
+test('no tip for a saving under ₱1, a blank price, a bundle, or an old receipt', () => {
+  expect(tip([there({ paid: 39951 })])).toBeNull();
+  expect(tip([there()], mine({ paid: null }))).toBeNull();
+  expect(tip([there({ unit: 'bundle' })], mine({ unit: 'bundle' }))).toBeNull();
+  expect(tip([there()], mine(), addDays(T, -8))).toBeNull();
 });
 
 test('odd means under half or over double', () => {

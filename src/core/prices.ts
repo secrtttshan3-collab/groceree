@@ -1,13 +1,13 @@
-import { EXPIRY_DAYS, USUAL_PRICE_MIN } from '../config';
-import type { AppState, ItemType, Price, Unit } from '../types';
+import { EXPIRY_DAYS, TIP_MIN_SAVING, USUAL_PRICE_MIN } from '../config';
+import type { AppState, ItemType, Line, Price, Unit } from '../types';
 import { daysBetween } from './dates';
 import { resolve } from './names';
-import { toBase, unitType } from './units';
+import { sizeVaries, toBase, unitType } from './units';
 
 /** Centavos per kilo, litre, piece, bundle, pile or visit. */
 export const unitPrice = (p: { amount: number; unit: Unit; paid: number }): number => p.paid / toBase(p.amount, p.unit).amount;
 
-export const isCurrent = (p: Price, type: ItemType, today: string): boolean => daysBetween(p.date, today) <= EXPIRY_DAYS[type];
+export const isCurrent = (p: Pick<Price, 'date'>,type: ItemType, today: string): boolean => daysBetween(p.date, today) <= EXPIRY_DAYS[type];
 
 /** One per item, kind, unit type and place. On the same date the later entry wins. */
 export function newest(prices: Price[]): Price[] {
@@ -44,7 +44,25 @@ export function usual(prices: Price[], target: { itemId: string; kindId: string 
   return n < USUAL_PRICE_MIN ? null : (sorted[(n - 1) >> 1] + sorted[n >> 1]) / 2;
 }
 
-export const isOdd = (unitPrice: number, usual: number | null): boolean =>
+/**
+ * The cheapest current price that beats this line's: the same kind at another place, or else another kind of the item.
+ * The line's ids are already followed; `date` is the receipt's. `saves` is whole centavos for the amount bought, or null
+ * for another kind, because a cheaper cut is not the same thing for less.
+ */
+export function cheaperPrice(prices: Price[], l: Line, date: string, type: ItemType, today: string): { price: Price; saves: number | null } | null {
+  const { bought, paid } = l;
+  if (!bought || !paid || sizeVaries(l.unit) || !isCurrent({ date }, type, today)) return null;
+  const saving = (p: Price) => Math.round(paid - unitPrice(p) * toBase(bought, l.unit).amount);
+  const cheaper = prices
+    .filter(p => p.itemId === l.itemId && unitType(p.unit) === unitType(l.unit) && isCurrent(p, type, today) && saving(p) >= TIP_MIN_SAVING)
+    .sort((a, b) => unitPrice(a) - unitPrice(b));
+  const same = cheaper.find(p => p.kindId === l.kindId && p.placeId !== l.placeId);
+  if (same) return { price: same, saves: saving(same) };
+  const other = cheaper.find(p => p.kindId !== l.kindId);
+  return other ? { price: other, saves: null } : null;
+}
+
+export const isOdd =(unitPrice: number, usual: number | null): boolean =>
   usual !== null && (unitPrice < usual / 2 || unitPrice > usual * 2);
 
 /** Current prices cheapest first, then old ones. Mixes unit types: group by unit type before comparing on screen. */

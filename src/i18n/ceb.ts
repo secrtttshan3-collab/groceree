@@ -68,6 +68,7 @@ export const ceb: Record<Key, string> = {
   inAppTitle: 'Ablihi kini nga page sa imong browser',
   inAppSteps: 'Pislita ang menu nga ⋯ o ⋮, dayon pilia ang “Open in browser”. Sa iPhone, mahimong “Open in Safari” ang nakasulat.',
   onlyOnPhone: 'Ania ra sa niining teleponoha kining resibo. Pag-sign in aron dili kini mawala.',
+  signInHelps: 'Kon maka-sign in na ka, mahimo pud nimong ipaambit ang mga presyo niini aron makatabang sa ubang mamalitay.',
   notSavedYet: 'Naay resibo, o kausaban sa resibo, nga wala pa ma-save sa imong account. Ma-save kini kon naay signal. Kon dili mawala kining mensahe, ablihi ang Account.',
 
   // Adding a kind, shopping and receipts
@@ -103,6 +104,8 @@ export const ceb: Record<Key, string> = {
   per_pile: '{price} kada tapok',
   per_visit: '{price} kada bisita',
   lastTime: 'kaniadto {price}',
+  nextTime: 'Sa sunod: mas barato og {amount} sa {place}',
+  similarAt: 'Susama sa {place}: {name}, {price}',
   blankPrice: 'walay presyo',
   personalRecord: 'Personal nga rekord, dili opisyal nga resibo',
   noReceipts: 'Wala pay resibo. Mogawas dinhi ang imong resibo kon mahuman ka sa pagpamalit.',

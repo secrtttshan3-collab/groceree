@@ -66,6 +66,7 @@ export const en = {
   inAppTitle: 'Open this page in your browser',
   inAppSteps: 'Tap the ⋯ or ⋮ menu, then choose “Open in browser”. On iPhone this may say “Open in Safari”.',
   onlyOnPhone: 'This receipt is only on this phone. Sign in to keep it.',
+  signInHelps: 'Once you sign in, you can also share its prices to help other shoppers.',
   notSavedYet: 'A receipt, or a change to one, is not saved to your account yet. It is saved when there is a signal. If this message stays, open Account.',
 
   // Adding a kind, shopping and receipts
@@ -101,6 +102,8 @@ export const en = {
   per_pile: '{price} per pile',
   per_visit: '{price} per visit',
   lastTime: 'last time {price}',
+  nextTime: 'Next time: {amount} less at {place}',
+  similarAt: 'Similar at {place}: {name}, {price}',
   blankPrice: 'no price',
   personalRecord: 'Personal record, not an official receipt',
   noReceipts: 'No receipts yet. When you finish shopping, your receipt appears here.',
