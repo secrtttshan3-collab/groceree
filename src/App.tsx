@@ -29,6 +29,7 @@ export function App({ remote }: { remote: Remote }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const hasCatalog = useStore(s => s.catalog !== null);
+  const isNew = useStore(s => s.lists.every(l => !l.lines.length));
   const unsaved = useStore(saveFailed);
   const hash = useSyncExternalStore(onHash, () => location.hash.slice(1));
   const page = Object.hasOwn(OTHER_PAGES, hash) ? hash : TABS.find(([id]) => id === hash)?.[0] ?? 'list';
@@ -54,6 +55,7 @@ export function App({ remote }: { remote: Remote }) {
       {unsaved && <p role="alert" className="banner">{t('saveFailed')}</p>}
       <main>
         <h1 ref={heading} tabIndex={-1}>{t(title)}</h1>
+        {page === 'list' && isNew && <><p><strong>{t('pitch')}</strong></p><p>{t('pitchMore')}</p></>}
         {page === 'list' && <InstallHint />}
         {NEEDS_CATALOG.includes(page) && !hasCatalog && <FirstLoad remote={remote} />}
         {page === 'list' && hasCatalog && <ListScreen />}

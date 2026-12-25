@@ -17,6 +17,7 @@ export default defineConfig(({ command, mode }) => {
         manifest: {
           name: en.appName,
           short_name: en.appName,
+          description: `${en.pitch} ${en.pitchMore}`,
           theme_color: '#111111',
           background_color: '#ffffff',
           icons: [

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../src/App';
 import { en } from '../src/i18n/en';
@@ -7,6 +7,7 @@ import { fil } from '../src/i18n/fil';
 import { fakeRemote } from '../src/store/fakeRemote';
 import { reset, update } from '../src/store/local';
 import { signIn } from '../src/store/sync';
+import { line, list } from './make';
 
 afterEach(() => { vi.restoreAllMocks(); reset(); location.hash = ''; });
 
@@ -15,6 +16,14 @@ test('switching language changes the words and <html lang>', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Filipino' }));
   expect(screen.getByRole('link', { name: fil.tabReceipts })).toBeTruthy();
   expect(document.documentElement.lang).toBe('fil');
+});
+
+test('a new visitor reads what the app is for, until something is on a list', () => {
+  update(s => ({ ...s, lang: 'en' }));
+  render(<App remote={fakeRemote()} />);
+  expect(screen.getByText(en.pitch)).toBeTruthy();
+  act(() => update(s => ({ ...s, lists: [list({ lines: [line()] })] })));
+  expect(screen.queryByText(en.pitch)).toBeNull();
 });
 
 test('warns when the phone cannot save', async () => {

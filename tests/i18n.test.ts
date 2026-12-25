@@ -1,3 +1,4 @@
+import html from '../index.html?raw';
 import { ceb } from '../src/i18n/ceb';
 import { en } from '../src/i18n/en';
 import { fil } from '../src/i18n/fil';
@@ -16,6 +17,10 @@ test('every language has every phrase, with the same blanks', () => {
     expect(other[k].trim()).not.toBe('');
     expect(blanks(other[k])).toEqual(blanks(en[k]));
   }
+});
+
+test('link previews carry the pitch', () => {
+  expect(html.split(`content="${en.pitch} ${en.pitchMore}"`)).toHaveLength(3); // description and og:description
 });
 
 test('t gives the phrase in the chosen language', () => {

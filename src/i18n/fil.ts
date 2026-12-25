@@ -2,6 +2,8 @@ import type { Key } from './en';
 
 export const fil: Record<Key, string> = {
   appName: 'SearchMy',
+  pitch: 'Ang listahan mo sa grocery at mga lakad na nagtatala ng gastos mo.',
+  pitchMore: 'Ihambing ang mga pamimili mo, at tingnan ang binayaran ng iba sa mga katulad na bilihin.',
   tabList: 'Listahan',
   tabPrices: 'Presyo',
   tabMap: 'Mapa',

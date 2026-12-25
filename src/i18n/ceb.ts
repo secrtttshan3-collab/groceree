@@ -2,6 +2,8 @@ import type { Key } from './en';
 
 export const ceb: Record<Key, string> = {
   appName: 'SearchMy',
+  pitch: 'Ang imong listahan sa grocery ug mga lakaw nga nagtala sa imong gasto.',
+  pitchMore: 'Itandi ang imong mga pagpamalit, ug tan-awa ang gibayad sa uban sa susamang mga palitonon.',
   tabList: 'Listahan',
   tabPrices: 'Presyo',
   tabMap: 'Mapa',

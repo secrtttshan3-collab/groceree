@@ -212,7 +212,12 @@ Do this on a **real Android phone and a real iPhone**.
 - [ ] Turn **mobile data and Wi-Fi off**, close and reopen the app, and add a price. Turn them on and check it arrives **once**.
 - [ ] Try all three languages. Is the text readable outdoors?
 
-Have your helper fix what fails and repeat. Then print the poster with the web address and a **QR code**, and scan the printed QR code yourself before making copies.
+Have your helper fix what fails and repeat. The poster's words:
+
+> **Your grocery and errands list that tracks what you spend.**
+> Compare your shopping runs, and see what others paid for similar items.
+
+Then print the poster with the web address and a **QR code**, and scan the printed QR code yourself before making copies.
 
 ## After launch
 

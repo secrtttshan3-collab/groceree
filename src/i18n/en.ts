@@ -1,5 +1,7 @@
 export const en = {
   appName: 'SearchMy',
+  pitch: 'Your grocery and errands list that tracks what you spend.', // also in index.html
+  pitchMore: 'Compare your shopping runs, and see what others paid for similar items.',
   tabList: 'List',
   tabPrices: 'Prices',
   tabMap: 'Map',
