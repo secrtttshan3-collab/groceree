@@ -40,7 +40,10 @@ export function ShopScreen() {
       {lines.length > 0 && (
         <>
           <p>{t('shopHelp')}</p>
-          <p><strong>{t('boughtCount', { n: ticked.length, all: lines.length })}</strong></p>
+          <p className="progress">
+            <strong>{t('boughtCount', { n: ticked.length, all: lines.length })}</strong>
+            <span aria-hidden="true"><i style={{ transform: `scaleX(${ticked.length / lines.length})` }} /></span>
+          </p>
         </>
       )}
       <SaveBought lines={ticked} label={t('finish')} onSave={save}

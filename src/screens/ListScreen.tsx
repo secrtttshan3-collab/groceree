@@ -17,11 +17,12 @@ export function ListScreen() {
       {lines.length > 0 && (
         <>
           <ul className="plain">{lines.map(l => <ListLine key={l.id} line={l} />)}</ul>
-          <a className="button wide primary" href="#trips">{t('seeTrips')}</a>
+          {/* Always in sight while the list grows. */}
+          <a className="button wide primary next" href="#trips"><b aria-hidden="true">{lines.length}</b>{t('seeTrips')}</a>
           <p><a className="button wide" href="#shop">{t('startShopping')}</a></p>
         </>
       )}
-      <LatestPrices limit={3} onPick={id => { location.hash = `prices/${id}`; }} />
+      <LatestPrices limit={4} onPick={id => { location.hash = `prices/${id}`; }} />
       {lines.length === 0 && <p><a className="button wide primary" href="#shop"><Icon name="plus" />{t('addPaid')}</a></p>}
       <p><a className="button wide" href="#prices">{t('allPrices')}</a></p>
     </>

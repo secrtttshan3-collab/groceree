@@ -44,3 +44,14 @@ Points and ranks (part 3), receipt photos, and showing how many people a price h
 ## Changed from the drawing
 
 The amount bought stays visible with the price. Someone who planned 1 kg and bought 1.2 kg would otherwise share a wrong price per kilo.
+
+## After the first version: plain and professional
+
+The feedback, in order: "the design is too simple, make it more dynamic and fun"; about a loud market stall, "the design is too much, make it more professional but fun"; about a calm version with drawn goods, "the cartoons make it more childish. use real photos"; about a preview with photos, "let us not use it for now"; and then "I think the cartoons should go and make it plain for now but make it professional". How the app works and all its wording stay the same.
+
+- **No pictures.** No drawings, photos or decoration. The only symbols are the simple line icons.
+- **Two colours with one job each.** Green is the app and what can be pressed. Yellow is a price.
+- **Lists are one panel with thin lines between the rows:** latest prices, search results. The usual things to buy are an even grid of buttons.
+- **Shopping shows a plain progress bar,** and the button to see where to buy stays in sight with the number of things on the list.
+- **Only the progress bar moves,** and not for people who ask their phone for less motion.
+- Still no receipt photos, new packages or fonts.

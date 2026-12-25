@@ -33,10 +33,10 @@ export function PricesScreen({ remote, itemId }: { remote: Remote; itemId?: stri
       {name && !rows.length && <p role="status">{t('nothingFound', { name })}</p>}
       {near.length > 0 && <p>{t('didYouMean')}</p>}
       {rows.length > 0 && (
-        <ul className="plain">
+        <ul className="plain rows">
           {rows.map(x => (
             <li key={x.id}>
-              <button type="button" className="wide" onClick={() => { setPicked({ itemId: x.itemId, kindId: x.kindId }); setQuery(''); }}>
+              <button type="button" className="row" onClick={() => { setPicked({ itemId: x.itemId, kindId: x.kindId }); setQuery(''); }}>
                 {itemLabel(c, lang, x.itemId, x.kindId)}
               </button>
             </li>

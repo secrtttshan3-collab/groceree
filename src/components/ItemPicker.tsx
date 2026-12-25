@@ -9,7 +9,7 @@ import { useShownPrices } from './PriceRow';
 const TYPES: [ItemType, 'typeFresh' | 'typePackaged' | 'typeService', Unit][] =
   [['fresh', 'typeFresh', 'kg'], ['packaged', 'typePackaged', 'piece'], ['service', 'typeService', 'visit']];
 
-const COMMON = 5;
+const COMMON = 6;
 
 const focusOnce = (el: HTMLElement | null) => el?.focus(); // outside the component, so React calls it only when the element appears
 
@@ -50,11 +50,11 @@ function CommonItems({ onPick }: { onPick: (itemId: string, kindId: string | nul
   const common = c.items.filter(i => !i.hidden && !i.mergedInto)
     .sort((a, b) => (count.get(b.id) ?? 0) - (count.get(a.id) ?? 0)).slice(0, COMMON);
   return (
-    <ul className="plain chips" aria-label={t('commonItems')}>
+    <ul className="plain picks" aria-label={t('commonItems')}>
       {common.map(({ id }) => (
         <li key={id}>
           <button type="button" disabled={listed.has(id)} onClick={() => onPick(id, null)}>
-            <Icon name={listed.has(id) ? 'check' : 'plus'} />{itemLabel(c, lang, id, null)}
+            {itemLabel(c, lang, id, null)}<Icon name={listed.has(id) ? 'check' : 'plus'} />
           </button>
         </li>
       ))}
@@ -109,9 +109,9 @@ export function ItemPicker({ label, common = true, onPick }: { label: Key; commo
   };
 
   const buttons = (rows: typeof choices) => (
-    <ul className="plain">
+    <ul className="plain rows">
       {rows.map(x => (
-        <li key={x.id}><button type="button" className="wide" onClick={() => pick(x.itemId, x.kindId)}>{itemLabel(c, lang, x.itemId, x.kindId)}</button></li>
+        <li key={x.id}><button type="button" className="row" onClick={() => pick(x.itemId, x.kindId)}>{itemLabel(c, lang, x.itemId, x.kindId)}</button></li>
       ))}
     </ul>
   );
@@ -147,9 +147,9 @@ export function ItemPicker({ label, common = true, onPick }: { label: Key; commo
         <label className="field">{t('kindOf', { name: newKind.name })}
           <input ref={focusOnce} type="search" autoComplete="off" maxLength={60} value={query} onChange={e => setQuery(e.target.value)} />
         </label>
-        <ul className="plain">
+        <ul className="plain rows">
           {rows.map(i => (
-            <li key={i.id}><button type="button" className="wide" onClick={() => chooseItem(i, newKind.name)}>{itemLabel(c, lang, i.id, null)}</button></li>
+            <li key={i.id}><button type="button" className="row" onClick={() => chooseItem(i, newKind.name)}>{itemLabel(c, lang, i.id, null)}</button></li>
           ))}
         </ul>
         {cancel}

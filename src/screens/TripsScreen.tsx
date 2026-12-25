@@ -79,11 +79,11 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
             <h3>{i + 1}. {stopName(s)}</h3>
             <a className="button" target="_blank" rel="noreferrer"
               href={`https://www.google.com/maps/dir/?api=1&destination=${s.at.lat},${s.at.lng}`}>{t('directions', { place: stopName(s) })}</a>
-            <ul>
+            <ul className="plain">
               {s.lines.map(({ lineId, price, cost }) => {
                 const l = lines.get(lineId)!;
                 return (
-                  <li key={lineId}>
+                  <li key={lineId} className="entry">
                     {/* For "any kind", the kind this price is for. */}
                     <strong>{itemLabel(c, lang, l.itemId, l.kindId ?? price.kindId)}</strong>, {amountText(t, l.wanted, l.unit)}: <strong>{formatPesos(cost)}</strong>
                     {s.stopId === 'market' && <div>{placeLabel(c.places, price.placeId)}</div>}

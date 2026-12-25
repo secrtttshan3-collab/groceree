@@ -1,5 +1,6 @@
-:root { color-scheme: light; font: 18px/1.5 system-ui, sans-serif; color: var(--ink); background: #fff;
-  --ink: #14211a; --leaf: #0b5d3b; --tag: #ffd23f; --line: #5f7167; --soft: #edf4f0; --column: 42rem; }
+:root { color-scheme: light; font: 18px/1.5 system-ui, sans-serif; color: var(--ink); background: #fff; --column: 42rem;
+  --ink: #14211a; --leaf: #0b5d3b; --mint: #d6eade; --soft: #edf4f0; --edge: #cbd8d0; --line: #5f7167;
+  --tag: #ffd23f; /* yellow means a price, and nothing else but the focus ring on green */ }
 body { margin: 0; padding-bottom: 6rem; }
 header, nav { padding-inline: max(1rem, calc((100% - var(--column)) / 2 + 1rem)); }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding-block: 0.5rem; color: #fff; background: var(--leaf); }
@@ -9,46 +10,62 @@ header [aria-current='page'] { color: var(--leaf); background: #fff; }
 option { color: var(--ink); background: #fff; }
 main { box-sizing: border-box; max-width: var(--column); margin: 0 auto; padding: 0 1rem 0.5rem; }
 /* The green runs to both edges of the screen, however wide. */
-h1, .hero { position: relative; margin: -1px -1rem 1rem; padding: 0.25rem 1rem 1rem; color: #fff; background: var(--leaf); box-shadow: 0 0 0 100vmax var(--leaf); clip-path: inset(0 -100vmax); }
-h1 { font-size: 1.625rem; line-height: 1.25; text-wrap: balance; }
+h1, .hero { position: relative; margin: -1px -1rem 1rem; padding: 0.25rem 1rem 1rem; color: #fff; border-image: linear-gradient(var(--leaf) 0 0) fill 0 / 0 / 0 100vw; }
+h1 { font-size: 1.75rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
 :is(h1, .hero):has(+ .hero) { margin-bottom: 0; padding-bottom: 0.5rem; }
-h2 { font-size: 1.25rem; line-height: 1.3; }
+h1:not(:has(+ .hero)), .hero { padding-bottom: 1.25rem; }
+h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+h3 { font-size: 1.125rem; line-height: 1.3; }
+#picked { font-size: 1.5rem; }
 .hero > p:empty { display: none; }
 .hero > p { margin: 0.75rem 0 0; font-weight: 700; }
 .hero :is(button, input, fieldset) { border-color: #fff; }
 .icon { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 button, .button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 48px; min-width: 48px;
-  padding: 0 0.75rem; font: inherit; color: var(--leaf); background: #fff; border: 2px solid var(--leaf); border-radius: 10px; text-decoration: none; cursor: pointer; touch-action: manipulation; }
-button:active, .button:active { filter: brightness(0.9); }
+  padding: 0 0.875rem; font: inherit; color: var(--leaf); background: #fff; border: 1px solid var(--leaf); border-radius: 10px; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+button:active, .button:active { filter: brightness(0.92); }
 .primary { font-weight: 700; color: #fff; background: var(--leaf); }
 .quiet { padding-inline: 0; border-color: transparent; text-decoration: underline; }
 /* underline and weight as well as inversion, so the choice never rests on colour alone */
 button[aria-pressed='true'], [aria-current='page'] { color: #fff; background: var(--leaf); font-weight: 700; text-decoration: underline; }
 :focus-visible { outline: 3px solid #0033a0; outline-offset: 2px; }
 :is(header, .hero) :focus-visible { outline-color: var(--tag); }
-.banner { margin: 0.5rem 0; padding: 0.75rem 1rem; border: 3px solid var(--ink); border-radius: 10px; font-weight: 700; }
-/* A price, like the sign stuck in the goods at a stall. */
-.tag { display: inline-block; padding: 0.125rem 0.625rem 0.125rem 1.25rem; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--tag);
-  clip-path: polygon(0.75rem 0, 100% 0, 100% 100%, 0.75rem 100%, 0 50%); }
-.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.plain.chips { margin-top: 0.75rem; }
-.plain.chips > li { margin: 0; }
-.chips button { padding-inline: 0.625rem 0.875rem; border-radius: 24px; }
-.chips button:disabled { color: inherit; background: transparent; border-style: solid; }
-.rows { border-top: 1px solid var(--line); }
-.plain.rows > li { margin: 0; border-bottom: 1px solid var(--line); }
-.row { justify-content: space-between; gap: 0.75rem; width: 100%; padding: 0.5rem 0; text-align: start; color: inherit; border: 0; border-radius: 0; }
+.banner { margin: 0.75rem 0; padding: 0.75rem 1rem; border: 1px solid var(--edge); border-radius: 12px; background: var(--soft); font-weight: 700; }
+.banner[role='alert'] { border: 2px solid var(--ink); background: #fff; }
+.tag { display: inline-block; padding: 0 0.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--tag); border-radius: 6px; }
+/* The usual things to buy. */
+.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(7.5rem, 30%), 1fr)); gap: 0.5rem; }
+.plain.picks { margin-top: 0.75rem; }
+.plain.picks > li { margin: 0; }
+.picks button { justify-content: space-between; width: 100%; height: 100%; text-align: start; line-height: 1.3; font-weight: 600; color: var(--ink); }
+.picks .icon { color: var(--leaf); }
+.picks button:disabled { background: var(--mint); border-style: solid; }
+/* A list to choose from: one panel, with a thin line between the rows. */
+.rows { background: #fff; border: 1px solid var(--edge); border-radius: 12px; }
+.plain.rows { margin-top: 0.5rem; }
+.plain.rows > li { margin: 0; }
+.rows > li + li { border-top: 1px solid var(--edge); }
+.row { justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 52px; padding: 0.5rem 0.875rem; text-align: start; line-height: 1.35; color: var(--ink); background: none; border: 0; }
 .row .tag { flex: none; max-width: 50%; }
+.rows :focus-visible { outline-color: #0033a0; outline-offset: -3px; }
+.next { position: sticky; z-index: 1; bottom: calc(4.75rem + env(safe-area-inset-bottom)); min-height: 52px; margin-top: 0.5rem; box-shadow: 0 0 0 2px #fff, 0 6px 16px #14211a40; }
+.next b { min-width: 1.5rem; font-size: 0.9375rem; line-height: 1.5rem; text-align: center; color: var(--leaf); background: #fff; border-radius: 1rem; }
+.progress > span { display: block; overflow: hidden; height: 0.5rem; margin-top: 0.375rem; border-radius: 1rem; background: var(--mint); }
+.progress i { display: block; height: 100%; background: var(--leaf); transform-origin: 0 0; }
 .small { display: block; font-size: 0.875rem; line-height: 1.4; }
 .card, .thanks { margin: 1.5rem 0; padding: 0.25rem 1rem 1rem; border-radius: 12px; background: var(--soft); }
-.thanks { margin-top: 0; background: var(--tag); }
-:is(.card, .thanks) > h2 { margin: 0.75rem 0; }
+.thanks { margin-top: 0; }
+.thanks > h2 { display: flex; align-items: center; gap: 0.625rem; }
+.thanks > h2 .icon { padding: 0.25rem; color: #fff; stroke-width: 3; background: var(--leaf); border-radius: 50%; }
+:is(.card, .thanks) > h2 { margin-block: 0.75rem; }
 p.thanks { padding-top: 1rem; font-weight: 700; }
 .pay { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 0.5rem; }
 .pay > :first-child { grid-column: 1 / -1; }
 .pay label { line-height: 1.3; }
 .pay input[name^='paid-'] { min-height: 56px; font-size: 1.5rem; font-weight: 700; }
 .pay + p { margin: 0.75rem 0 0; }
+.pay + p .tag { font-size: 1.25rem; }
+.pay ~ .field { margin-top: 0.75rem; }
 h1:focus { outline: none; }
 input[aria-invalid='true'] { border-width: 4px; }
 [role='alert'] { font-weight: 700; }
@@ -58,38 +75,45 @@ fieldset .actions { align-items: flex-end; }
 .wide { width: 100%; }
 .plain { list-style: none; margin: 0; padding: 0; }
 .plain > li { margin: 0.5rem 0; }
-fieldset { min-width: 0; margin: 0; padding: 0.5rem 0.75rem; border: 2px solid var(--line); border-radius: 12px; }
+fieldset { min-width: 0; margin: 0; padding: 0.75rem; border: 1px solid var(--edge); border-radius: 12px; }
 fieldset:has(> .check input:checked) { border-color: var(--leaf); }
-legend { max-width: 100%; padding: 0 0.25rem; font-weight: 700; }
-details { margin: 1rem 0; padding: 0 0.75rem 0.75rem; border: 2px solid var(--line); border-radius: 12px; }
-summary { min-height: 48px; padding-top: 0.75rem; cursor: pointer; }
+/* Floated, so that it sits inside the box and not on its border. */
+legend { float: left; display: flex; align-items: center; gap: 0.625rem; width: 100%; margin-bottom: 0.5rem; padding: 0; font-weight: 700; }
+legend + * { clear: both; }
+details { margin: 1rem 0; padding: 0 0.75rem 0.75rem; border: 1px solid var(--edge); border-radius: 12px; }
+summary { box-sizing: border-box; min-height: 48px; padding-top: 0.75rem; cursor: pointer; }
 summary h2 { display: inline; }
-summary > :not(h2) { display: block; }
+summary > :not(h2, :first-child) { display: block; }
 summary > .tag { display: table; margin: 0.375rem 0; }
 .more { margin: 0.25rem 0 0; padding: 0; border: 0; }
 .more > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.75rem; padding: 0; }
 .more > summary > strong { color: var(--leaf); text-decoration: underline; }
-nav { position: fixed; z-index: 1; inset: auto 0 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 1px solid var(--line); }
-nav .button { flex: 1; flex-direction: column; gap: 0; min-height: 60px; padding: 0; font-size: 0.875rem; color: var(--ink); border-width: 4px 0 0; border-color: transparent; border-radius: 0; }
-nav [aria-current='page'] { color: var(--leaf); background: none; border-color: var(--leaf); }
+nav { position: fixed; z-index: 1; inset: auto 0 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 1px solid var(--edge); }
+nav .button { flex: 1; flex-direction: column; gap: 0; min-height: 60px; padding: 0; font-size: 0.875rem; color: var(--ink); border: 0; border-radius: 0; }
+nav .icon { box-sizing: content-box; padding: 0.1875rem 0.875rem; border-radius: 1rem; }
+nav [aria-current='page'] { color: var(--leaf); background: none; text-decoration: none; }
+nav [aria-current='page'] .icon { background: var(--mint); }
 main { overflow-wrap: anywhere; }
 label { display: block; margin: 0.75rem 0; font-weight: 700; }
-input, select { box-sizing: border-box; display: block; width: 100%; min-height: 48px; padding: 0 0.75rem; font: inherit; font-weight: 400; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 10px; }
+input, select { box-sizing: border-box; display: block; width: 100%; min-height: 48px; padding: 0 0.75rem; font: inherit; font-weight: 400; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; }
 button:disabled { border-style: dashed; }
 .check { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; margin: 0; }
 .check input { flex: none; width: 32px; min-height: 32px; margin: 0; accent-color: var(--leaf); }
+.check > span:last-child { flex: 1; }
+.check + .pay { margin-top: 0.75rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 main .button { padding-block: 0.25rem; }
-.entry { padding: 0.75rem 0; border-top: 1px solid var(--line); }
+.entry { padding: 0.75rem 0; border-top: 1px solid var(--edge); }
 .entry h3 { margin: 0; }
 .old { color: #505050; }
 .old .tag { background: #e2e2e2; }
 /* Isolated, or Leaflet's layers would cover the tabs at the bottom. Its own styles load later, so these must outrank them. */
-.map { isolation: isolate; height: 50vh; min-height: 260px; margin: 0.5rem 0; border: 2px solid var(--line); border-radius: 12px; }
+.map { isolation: isolate; height: 50vh; min-height: 260px; margin: 0.5rem 0; border: 1px solid var(--edge); border-radius: 12px; }
 .map.leaflet-container { font: inherit; }
 .map.leaflet-container .leaflet-bar a { box-sizing: border-box; width: 48px; height: 48px; font-size: 1.75rem; line-height: 46px; color: var(--ink); }
 .map .pin { box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 1.125rem; font-weight: 700; color: var(--leaf); background: #fff; border: 3px solid var(--leaf); border-radius: 50%; }
 .map .pin.chosen { color: #fff; background: var(--leaf); text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) { .progress i { transition: transform 0.35s ease-out; } }
 /* What gets focus is not left behind the tabs, and a heading brings some of its text along. */
-html { scroll-padding-bottom: 6rem; }
+html { scroll-padding-bottom: 10rem; }
 h2[tabindex] { scroll-margin-bottom: 30vh; }

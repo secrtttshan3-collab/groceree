@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BoughtFields, perUnit, SaveBought, usePerUnit } from '../components/Bought';
 import { CompareRuns } from '../components/CompareRuns';
+import { Icon } from '../components/Icon';
 import { useShownPrices } from '../components/PriceRow';
 import { stampAfter, today, weekStart } from '../core/dates';
 import { itemLabel, placeLabel, resolve, stopLabel } from '../core/names';
@@ -77,7 +78,7 @@ function Thanks({ receipt: r, receipts }: { receipt: ShoppingList; receipts: Sho
   const pesos = Math.round(savedSinceLast(receipts, r) / 100);
   return (
     <section className="thanks">
-      <h2>{t('thanks')}</h2>
+      <h2><Icon name="check" />{t('thanks')}</h2>
       {pesos > 0 && <p>{t('paidLess', { amount: formatPesos(pesos * 100) })}</p>}
       <p role="status">{t(n === 0 ? 'nothingToShare' : r.shared ? 'sharing' : 'canShare', { n })}</p>
       {n > 0 && r.shared && <p className="actions"><a className="button" href="#account">{t('seePoints')}</a></p>}
