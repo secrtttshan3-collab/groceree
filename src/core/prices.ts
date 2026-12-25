@@ -1,0 +1,54 @@
+import { EXPIRY_DAYS, USUAL_PRICE_MIN } from '../config';
+import type { AppState, ItemType, Price, Unit } from '../types';
+import { daysBetween } from './dates';
+import { resolve } from './names';
+import { toBase, unitType } from './units';
+
+/** Centavos per kilo, litre, piece, bundle, pile or visit. */
+export const unitPrice = (p: { amount: number; unit: Unit; paid: number }): number => p.paid / toBase(p.amount, p.unit).amount;
+
+export const isCurrent = (p: Price, type: ItemType, today: string): boolean => daysBetween(p.date, today) <= EXPIRY_DAYS[type];
+
+/** One per item, kind, unit type and place. On the same date the later entry wins. */
+export function newest(prices: Price[]): Price[] {
+  const best = new Map<string, Price>();
+  for (const p of prices) {
+    const key = JSON.stringify([p.itemId, p.kindId, unitType(p.unit), p.placeId]);
+    const old = best.get(key);
+    if (!old || p.date >= old.date) best.set(key, p);
+  }
+  return [...best.values()];
+}
+
+/** Shared prices plus the shopper's own receipts, with merged ids followed. */
+export function knownPrices(s: AppState): Price[] {
+  const own = s.lists.filter(l => l.finished).flatMap(l => l.lines.flatMap(({ id, itemId, kindId, placeId, bought, unit, paid }) =>
+    bought && paid && placeId ? [{ lineId: id, itemId, kindId, placeId, amount: bought, unit, paid, date: l.date }] : []));
+  // Own lines go last, so they replace the shared copy of the same line.
+  const byLine = new Map([...(s.catalog?.prices ?? []), ...own].map(p => [p.lineId, p]));
+  const items = [...(s.catalog?.items ?? []), ...s.newItems];
+  const kinds = [...(s.catalog?.kinds ?? []), ...s.newKinds];
+  const places = [...(s.catalog?.places ?? []), ...s.newPlaces];
+  return newest([...byLine.values()].map(p => ({
+    ...p, itemId: resolve(p.itemId, items), kindId: p.kindId && resolve(p.kindId, kinds), placeId: resolve(p.placeId, places),
+  })));
+}
+
+/** The middle current unit price, or null with too few to say. No kind means any kind. */
+export function usual(prices: Price[], target: { itemId: string; kindId: string | null; unit: Unit }, type: ItemType, today: string): number | null {
+  const sorted = prices
+    .filter(p => p.itemId === target.itemId && (!target.kindId || p.kindId === target.kindId)
+      && unitType(p.unit) === unitType(target.unit) && isCurrent(p, type, today))
+    .map(unitPrice).sort((a, b) => a - b);
+  const n = sorted.length;
+  return n < USUAL_PRICE_MIN ? null : (sorted[(n - 1) >> 1] + sorted[n >> 1]) / 2;
+}
+
+export const isOdd = (unitPrice: number, usual: number | null): boolean =>
+  usual !== null && (unitPrice < usual / 2 || unitPrice > usual * 2);
+
+/** Current prices cheapest first, then old ones. Mixes unit types: group by unit type before comparing on screen. */
+export const compare = (itemId: string, prices: Price[], type: ItemType, today: string): { price: Price; perUnit: number; old: boolean }[] =>
+  prices.filter(p => p.itemId === itemId)
+    .map(price => ({ price, perUnit: unitPrice(price), old: !isCurrent(price, type, today) }))
+    .sort((a, b) => Number(a.old) - Number(b.old) || a.perUnit - b.perUnit);
