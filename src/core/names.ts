@@ -1,12 +1,12 @@
-import type { Item, Lang, Names } from '../types';
+import type { Catalog, Item, Kind, Lang, Names, Place } from '../types';
 
 export const nameOf = (names: Names, lang: Lang): string => names[lang] || names.en || Object.values(names)[0] || '';
 
-const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
+export const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
 
-export function searchItems(query: string, items: Item[]): Item[] {
+export function searchItems<T extends Pick<Item, 'names' | 'aliases' | 'hidden' | 'mergedInto'>>(query: string, items: T[]): T[] {
   const q = plain(query);
-  const rank = (i: Item) => {
+  const rank = (i: T) => {
     const texts = [...Object.values(i.names), ...i.aliases].map(plain);
     return texts.some(t => t.startsWith(q)) ? 0 : texts.some(t => t.includes(q)) ? 1 : 2;
   };
@@ -45,4 +45,27 @@ export function resolve(id: string, all: { id: string; mergedInto: string | null
     id = next;
   }
   return id;
+}
+
+const row = <T extends { id: string; mergedInto: string | null }>(id: string, all: T[]): T | undefined => {
+  const now = resolve(id, all);
+  return all.find(x => x.id === now);
+};
+
+/** "Pork, Belly", or just "Pork" for any kind. */
+export function itemLabel(c: { items: Item[]; kinds: Kind[] }, lang: Lang, itemId: string, kindId: string | null): string {
+  return [row(itemId, c.items), kindId ? row(kindId, c.kinds) : undefined].flatMap(x => x ? [nameOf(x.names, lang)] : []).join(', ');
+}
+
+/** "Meat, Stall 9" for a stall, the name for a shop. */
+export function placeLabel(places: Place[], id: string): string {
+  const p = row(id, places);
+  return [p?.section, p?.label].filter(Boolean).join(', ');
+}
+
+/** The shared names and places plus the shopper's own unsent ones. */
+export function withOwn(c: Catalog, own: { newItems: Item[]; newKinds: Kind[]; newPlaces: Place[] }): Catalog {
+  // Just after sending, a new row can carry the id of one already there.
+  const join = <T extends { id: string }>(a: T[], b: T[]) => [...a, ...b.filter(x => !a.some(y => y.id === x.id))];
+  return { ...c, items: join(c.items, own.newItems), kinds: join(c.kinds, own.newKinds), places: join(c.places, own.newPlaces) };
 }

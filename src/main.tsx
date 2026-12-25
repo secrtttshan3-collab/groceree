@@ -7,8 +7,9 @@ import { startSync } from './store/sync';
 import './styles.css';
 
 // Read directly, so the made-up market is left out of the real build.
-startSync(import.meta.env.VITE_SUPABASE_URL
+const remote = import.meta.env.VITE_SUPABASE_URL
   ? supabaseRemote(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
-  : fakeRemote());
+  : fakeRemote();
+startSync(remote);
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><App remote={remote} /></StrictMode>);

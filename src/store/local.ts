@@ -1,6 +1,8 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
+import { withOwn } from '../core/names';
+import { openList } from '../core/receipts';
 import { detectLang } from '../i18n/detect';
-import type { AppState } from '../types';
+import type { AppState, Catalog, ShoppingList } from '../types';
 
 // shortcut: localStorage holds about 5 MB, move to IndexedDB if the price list outgrows it
 const KEY = 'searchmy';
@@ -47,6 +49,21 @@ export function update(fn: (s: AppState) => AppState): void {
 /** `pick` must return something already in the state (or a primitive), never a new object. */
 export function useStore<T>(pick: (s: AppState) => T): T {
   return useSyncExternalStore(subscribe, () => pick(state));
+}
+
+/** Everything the shopper can pick from. Only for screens shown once there is a catalogue. */
+export function useCatalog(): Catalog {
+  const s = useStore(x => x);
+  return useMemo(() => withOwn(s.catalog!, s), [s]);
+}
+
+/** Changes the open list, creating it if needed, and marks it to be sent. */
+export function updateOpenList(fn: (l: ShoppingList) => ShoppingList): void {
+  update(s => {
+    const list = { ...fn(openList(s)), dirty: true, updatedAt: new Date().toISOString() };
+    const isSaved = s.lists.some(l => l.id === list.id);
+    return { ...s, lists: isSaved ? s.lists.map(l => l.id === list.id ? list : l) : [...s.lists, list] };
+  });
 }
 
 /** Tests only. */
