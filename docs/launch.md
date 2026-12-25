@@ -2,7 +2,7 @@
 
 This covers Task 14, steps 3 to 8, of the build plan. Web facts were checked on **25 December 2026** by searching the official sites. The pages themselves could not be opened, so glance at each price before you pay, and expect some menu names to differ a little. **[not confirmed]** marks what could not be checked.
 
-The app is not written yet. File and setting names below come from the plan, so check them against the finished code.
+File, table and setting names below were checked against the finished code on 25 December 2026.
 
 **Who does what**
 
@@ -122,7 +122,7 @@ This gives your account the private owner page. It needs your **user id**, which
 insert into app_owner values ('YOUR-USER-UID');
 ```
 
-If it reports an error, check the column names of `app_owner` in `001_init.sql`.
+The table is `app_owner` and its one column is `user_id`. The **Account** page then shows an **Owner page** button.
 
 ## Step 5. Your market and your checks (OWNER ONLY)
 
@@ -133,14 +133,21 @@ Give your helper:
 3. **Section names**, for example Meat, Fish, Vegetables, Dry goods.
 4. **A contact email** for the privacy notice (it goes in `src/config.ts`). It will be public.
 
-Your helper puts 1 to 3 into the single row of the `market` table in Supabase (**Table Editor** [menu name not confirmed]). Running the seed again will not change the market.
+Your helper puts 1 to 3 into the single row of the `market` table in Supabase (**Table Editor** [menu name not confirmed]): columns `name`, `lat`, `lng` and `sections` (a list such as `["Meat","Fish"]`). Leave `only_row` as it is.
+
+**Item 4 must be done before the app is published:** in `src/config.ts`, replace `CHANGE-ME@example.com` in `CONTACT` with your real address. Running the seed again will not change the market.
 
 Then check:
 
-- **Starter items:** open `data/starter-items.csv` in Excel, correct the names in all three languages, kinds and units, and save as **CSV UTF-8**. Your helper runs `node scripts/seed.mjs` and runs the new `supabase/seed.sql` in Supabase. Do this **before launch**: running it later may undo names you changed on the owner page. Changing an item's **English** name creates a second item, so ask your helper to remove the old one.
+- **Starter items:** open `data/starter-items.csv` in Excel, correct the names in all three languages, kinds and units, and save as **CSV UTF-8**. Your helper runs `node scripts/seed.mjs` and runs the new `supabase/seed.sql` in Supabase. Keep the first line of the file as it is. Do this **before launch**.
+
+  **Warning:** running `supabase/seed.sql` again **overwrites your renames of starter items and kinds** (it also resets their type and unit to what the file says). After launch, copy any rename into the CSV first.
+
+  Changing the **English** name of an item or kind creates a second one (changing an item's also copies its kinds). The owner page cannot remove the old starter entry, so your helper sets `hidden` to true on it in Table Editor (`items` or `kinds`). The script also stops with an error if you remove or rename, in English, something its test prices use (such as Pork); your helper then edits `samples` in `scripts/seed.mjs`.
 - **Filipino and Bisaya wording:** have fluent speakers read `src/i18n/fil.ts` and `src/i18n/ceb.ts`.
 - **Guhit:** the app treats 1 guhit as **100 grams**. Confirm this is what your market means.
 - **Data Privacy Act of 2012:** the app keeps email addresses and shopping records. Ask a lawyer or the National Privacy Commission (privacy.gov.ph) what you must do. Ask about **NPC Circular 2022-04**: it requires registration in some cases (250 or more employees, sensitive information on 1,000 or more people, or processing likely to put people at risk). Otherwise it appears to expect a notarized sworn declaration instead. [not confirmed that this is current or how it applies to you] Also ask whether you need to name a Data Protection Officer, and whether storing data outside the Philippines matters. Read the privacy notice in the app before you approve it.
+- **Old copies:** the privacy notice says backups and the sign-in log may still hold deleted data, including email addresses. Check in Supabase how long your plan keeps **logs** and **backups**, and write the answer down for when someone asks.
 
 ## Step 6. Publish (OWNER ONLY approves; Helper does)
 
@@ -153,7 +160,7 @@ Your helper creates a file called `.env.local` in the project folder:
 | Setting | Value | Where to find it in Supabase |
 |---|---|---|
 | `VITE_SUPABASE_URL` | the **Project URL** | the project's **Connect** button or settings [location not confirmed] |
-| `VITE_SUPABASE_ANON_KEY` (check the exact name in `.env.example`) | the **publishable key** (`sb_publishable_...`) | **Settings > API Keys** |
+| `VITE_SUPABASE_ANON_KEY` | the **publishable key** (`sb_publishable_...`) | **Settings > API Keys** |
 
 The older "anon" key also works for now, but Supabase plans to retire it in early 2027, so use the publishable key.
 
@@ -163,20 +170,13 @@ These two values are built into the site, so after changing them you must build 
 
 ### 6b. Cloudflare settings (`wrangler.jsonc`)
 
-```jsonc
-{
-  "name": "searchmy",
-  "compatibility_date": "2026-12-25",
-  "assets": { "directory": "./dist" },
-  "routes": [{ "pattern": "yourdomain.com", "custom_domain": true }]
-}
-```
+The file is already in the project folder. It names the site `searchmy`, sets `compatibility_date`, and publishes the `./dist` folder. There is no server code.
 
-Replace `yourdomain.com`. There is no server code.
+To connect your web address, your helper adds a comma after the `"assets"` line, removes the `//` in front of `"routes"`, and replaces `yourdomain.com`.
 
 ### 6c. Publish
 
-1. `npm run build`
+1. `npm run build` (always build again here: a build made for testing has made-up Supabase values in it)
 2. `npx wrangler login` (opens a browser; you sign in to Cloudflare yourself) [not confirmed in the search results]
 3. `npx wrangler deploy`
 
@@ -184,7 +184,7 @@ The `routes` line connects your web address. It can also be done by hand: **Work
 
 **Cost:** Cloudflare says requests for a plain site like this are free and unlimited. The free plan allows 20,000 files, each up to 25 MiB, far more than this app needs.
 
-**The map:** it uses OpenStreetMap's free map images, which are not meant for heavy use. Keep the credit visible. If the app gets busy, your helper changes `TILE_URL` in `src/config.ts` to a paid map service.
+**The map:** it uses OpenStreetMap's free map images, which are not meant for heavy use. Keep the credit visible. If the app gets busy, your helper changes `TILE_URL` and `TILE_CREDIT` in `src/config.ts` to a paid map service, and the map company named in the privacy notice (`privacySeenHelpers` in `en.ts`, `fil.ts` and `ceb.ts` in `src/i18n`).
 
 Now do **step 4d**.
 
@@ -193,12 +193,12 @@ Now do **step 4d**.
 Use two email addresses you own, and two phones or two different browsers. Call them A and B.
 
 - [ ] A signs in. The code arrives, has 6 digits, and works.
-- [ ] A finishes a list with a price, leaving it shared.
+- [ ] A finishes a list with a place and a price, leaving it shared.
 - [ ] B signs in and **cannot see** A's receipt.
 - [ ] A browser that is **not signed in** can see A's price, with no name or other items.
-- [ ] A deletes the account. A disappears from **Authentication > Users**, the receipt is gone, and the shared price remains.
+- [ ] A deletes the account. A disappears from **Authentication > Users**, the receipt no longer belongs to anyone, and the shared price remains.
 - [ ] Your own account shows the owner page. B does not.
-- [ ] On the owner page, hide the test prices.
+- [ ] Remove the test prices: B taps **Looks wrong** on each, then you tap **Hide** on the owner page (it lists only reported prices). Hide any test names and places there too.
 
 If any privacy check fails, **stop and do not announce the app**.
 
@@ -206,7 +206,7 @@ If any privacy check fails, **stop and do not announce the app**.
 
 Do this on a **real Android phone and a real iPhone**.
 
-- [ ] Open the link from a **group chat**. The app should explain how to open it in the normal browser.
+- [ ] Open the link from a **Messenger group chat**. The app should explain how to open it in the normal browser.
 - [ ] **Add it to the home screen.** Do you need to sign in again? Are your receipts there?
 - [ ] Make a list, choose a trip, shop, and finish it at the market.
 - [ ] Turn **mobile data and Wi-Fi off**, close and reopen the app, and add a price. Turn them on and check it arrives **once**.

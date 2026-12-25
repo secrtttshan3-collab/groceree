@@ -1,0 +1,7 @@
+{
+  "name": "searchmy",
+  "compatibility_date": "2026-12-25",
+  "assets": { "directory": "./dist" }
+  // The bought web address: add a comma above, then uncomment and change the name.
+  // "routes": [{ "pattern": "yourdomain.com", "custom_domain": true }]
+}
