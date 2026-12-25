@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { finish, lastPaid, mergeOpen, openList, total, weekTotal } from '../../src/core/receipts';
+import { finish, lastPaid, mergeOpen, openList, savedSinceLast, total, weekTotal } from '../../src/core/receipts';
 import type { Line, ShoppingList } from '../../src/types';
 import { line, list, stateWith } from '../make';
 
@@ -81,4 +81,11 @@ test('two open lists from two phones become one', () => {
 test('one open list is left alone', () => {
   const lists = [list()];
   expect(mergeOpen(lists)).toEqual({ lists, removedIds: [] });
+});
+
+test('saved since last time: only things bought before, for the amount bought now', () => {
+  expect(savedSinceLast(history(), designReceipt())).toBeCloseTo(1800); // 1.2 kg at 380, less 438
+  const dearer = receipt('2026-12-25', [bought(500, 20000, { ...belly, unit: 'g' }), bought(1, null, belly)]);
+  expect(savedSinceLast(history(), dearer)).toBeCloseTo(-1000); // a blank price counts for nothing
+  expect(savedSinceLast([], designReceipt())).toBe(0);
 });

@@ -12,7 +12,7 @@ export function InstallHint() {
   if (kind === 'installed' || (kind === 'other' && !install)) return null;
 
   return (
-    <section aria-labelledby="install-title">
+    <section className="card" aria-labelledby="install-title">
       <h2 id="install-title">{t(kind === 'inApp' ? 'inAppTitle' : 'installTitle')}</h2>
       {unsaved && <p className="banner">{t(signedIn ? 'notSavedYet' : 'onlyOnPhone')} <a className="button" href="#account">{t('account')}</a></p>}
       {kind === 'inApp' && <p>{t('inAppSteps')}</p>}

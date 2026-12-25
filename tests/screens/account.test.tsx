@@ -108,6 +108,7 @@ test('asks about sharing earlier receipts, naming how many', async () => {
   await tap('shareYes');
   expect(getState().lists.filter(l => l.shared).map(l => l.id).sort()).toEqual([a.id, b.id].sort());
   expect(screen.queryByText(say('shareTitle'))).toBeNull();
+  await has('sharedEarlier');
 });
 
 test('warns before dropping another person\'s unsent receipts, and can back out', async () => {

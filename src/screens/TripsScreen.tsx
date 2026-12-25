@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Icon } from '../components/Icon';
 import { PricesLoaded } from '../components/PricesLoaded';
 import { today } from '../core/dates';
 import { itemLabel, placeLabel } from '../core/names';
@@ -33,7 +34,7 @@ export function TripsScreen() {
     location.hash = 'shop';
   };
 
-  const back = <a className="button" href="#list">{t('backToList')}</a>;
+  const back = <a className="button" href="#list"><Icon name="back" />{t('backToList')}</a>;
   if (!lines.length) return <><p>{t('nothingToPlan')}</p>{back}</>;
   return (
     <>
@@ -68,7 +69,7 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
         <h2>{t(SIZES[trip.size])}</h2>
         <span>{trip.stops.map(stopName).join(' + ')}</span>
         {trip.metres !== null && <span>{distanceText(t, trip.metres)}</span>}
-        <strong>{t('totalIs', { amount: formatPesos(trip.total) })}</strong>
+        <strong className="tag">{t('totalIs', { amount: formatPesos(trip.total) })}</strong>
         {trip.saves !== null && <strong>{t('saves', { amount: formatPesos(trip.saves) })}</strong>}
         {missing && <span>{t('missing', { names: missing })}</span>}
       </summary>
@@ -94,7 +95,7 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
           </li>
         ))}
       </ol>
-      <button type="button" className="wide" onClick={onStart}>{t('startShopping')}</button>
+      <button type="button" className="wide primary" onClick={onStart}>{t('startShopping')}</button>
     </details>
   );
 }

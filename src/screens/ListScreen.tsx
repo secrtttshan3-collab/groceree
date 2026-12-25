@@ -1,4 +1,6 @@
+import { Icon } from '../components/Icon';
 import { AddLine } from '../components/ItemPicker';
+import { LatestPrices } from '../components/LatestPrices';
 import { KindField, NumberField, readAmount, UnitField } from '../components/LineFields';
 import { itemLabel, placeLabel } from '../core/names';
 import { openList } from '../core/receipts';
@@ -11,14 +13,17 @@ export function ListScreen() {
   const { lines } = openList(useStore(s => s));
   return (
     <>
-      <AddLine />
-      {lines.length === 0 ? <p>{t('emptyList')}</p> : (
+      <div className="hero"><AddLine label="needItem" /></div>
+      {lines.length > 0 && (
         <>
           <ul className="plain">{lines.map(l => <ListLine key={l.id} line={l} />)}</ul>
-          <a className="button wide" href="#trips">{t('seeTrips')}</a>
+          <a className="button wide primary" href="#trips">{t('seeTrips')}</a>
           <p><a className="button wide" href="#shop">{t('startShopping')}</a></p>
         </>
       )}
+      <LatestPrices limit={3} onPick={id => { location.hash = `prices/${id}`; }} />
+      {lines.length === 0 && <p><a className="button wide primary" href="#shop"><Icon name="plus" />{t('addPaid')}</a></p>}
+      <p><a className="button wide" href="#prices">{t('allPrices')}</a></p>
     </>
   );
 }
@@ -42,7 +47,7 @@ function ListLine({ line }: { line: Line }) {
             onChange={wanted => { if (wanted !== null) change({ wanted }); }} />
           <UnitField line={line} onChange={changeWhat} />
           <KindField line={line} onChange={changeWhat} />
-          <button type="button" onClick={() => updateOpenList(l => ({ ...l, lines: l.lines.filter(x => x.id !== line.id) }))}>{t('remove')}</button>
+          <button type="button" className="quiet" onClick={() => updateOpenList(l => ({ ...l, lines: l.lines.filter(x => x.id !== line.id) }))}>{t('remove')}</button>
         </div>
         {line.placeId && <p>{t('buyAt', { place: placeLabel(c.places, line.placeId) })}</p>}
       </fieldset>

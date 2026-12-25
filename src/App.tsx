@@ -1,6 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { FirstLoad } from './components/FirstLoad';
+import { Icon } from './components/Icon';
 import { InstallHint } from './components/InstallHint';
+import { isListEmpty } from './core/receipts';
 import { useT, type Key } from './i18n';
 import { AccountScreen } from './screens/AccountScreen';
 import { ListScreen } from './screens/ListScreen';
@@ -31,44 +33,44 @@ export function App({ remote }: { remote: Remote }) {
   const hasCatalog = useStore(s => s.catalog !== null);
   const unsaved = useStore(saveFailed);
   const hash = useSyncExternalStore(onHash, () => location.hash.slice(1));
-  const page = Object.hasOwn(OTHER_PAGES, hash) ? hash : TABS.find(([id]) => id === hash)?.[0] ?? 'list';
-  const title = OTHER_PAGES[page] ?? TABS.find(([id]) => id === page)![1];
+  const isNew = useStore(isListEmpty);
+  const [name, about] = hash.split('/'); // "prices/<item>", "shop/<line>", "receipts/<receipt>"
+  const page = Object.hasOwn(OTHER_PAGES, name) ? name : TABS.find(([id]) => id === name)?.[0] ?? 'list';
+  const title = page === 'list' && isNew ? 'promise' : OTHER_PAGES[page] ?? TABS.find(([id]) => id === page)![1];
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  // A new page starts at its top, for eyes and for screen readers.
-  useEffect(() => { if (location.hash) heading.current?.focus(); }, [page]);
+  // A new page starts at its top, for eyes and for screen readers, or at the price it was opened for.
+  useEffect(() => { if (location.hash) (document.getElementsByName(`paid-${about}`)[0] ?? heading.current)?.focus(); }, [page]);
 
   return (
     <>
       <header>
         <strong>{t('appName')}</strong>
-        <a className="button" href="#account" aria-current={page === 'account' ? 'page' : undefined}>{t('account')}</a>
-        <div role="group" aria-label={t('language')}>
-          {LANGS.map(([id, key]) => (
-            <button key={id} type="button" lang={id} aria-pressed={lang === id}
-              onClick={() => update(s => ({ ...s, lang: id }))}>{t(key)}</button>
-          ))}
-        </div>
+        <select aria-label={t('language')} value={lang} onChange={e => update(s => ({ ...s, lang: e.target.value as Lang }))}>
+          {LANGS.map(([id, key]) => <option key={id} value={id} lang={id}>{t(key)}</option>)}
+        </select>
+        <a className="button" href="#account" aria-current={page === 'account' ? 'page' : undefined}><Icon name="account" />{t('account')}</a>
       </header>
       {unsaved && <p role="alert" className="banner">{t('saveFailed')}</p>}
       <main>
-        <h1 ref={heading} tabIndex={-1}>{t(title)}</h1>
-        {page === 'list' && <InstallHint />}
+        {/* A new heading for each page: focusing one that already has the focus would not scroll to it. */}
+        <h1 key={page} ref={heading} tabIndex={-1}>{t(title)}</h1>
         {NEEDS_CATALOG.includes(page) && !hasCatalog && <FirstLoad remote={remote} />}
         {page === 'list' && hasCatalog && <ListScreen />}
+        {page === 'list' && <InstallHint />}
         {page === 'trips' && hasCatalog && <TripsScreen />}
         {page === 'shop' && hasCatalog && <ShopScreen />}
-        {page === 'prices' && hasCatalog && <PricesScreen remote={remote} />}
+        {page === 'prices' && hasCatalog && <PricesScreen remote={remote} itemId={about} />}
         {page === 'map' && hasCatalog && <MapScreen remote={remote} />}
-        {page === 'receipts' && hasCatalog && <ReceiptsScreen />}
+        {page === 'receipts' && hasCatalog && <ReceiptsScreen justSaved={about} />}
         {page === 'account' && <AccountScreen remote={remote} />}
         {page === 'privacy' && <PrivacyScreen />}
         {page === 'owner' && <OwnerScreen remote={remote} />}
       </main>
       <nav>
         {TABS.map(([id, key]) => (
-          <a key={id} className="button" href={`#${id}`} aria-current={page === id ? 'page' : undefined}>{t(key)}</a>
+          <a key={id} className="button" href={`#${id}`} aria-current={page === id ? 'page' : undefined}><Icon name={id} />{t(key)}</a>
         ))}
       </nav>
     </>

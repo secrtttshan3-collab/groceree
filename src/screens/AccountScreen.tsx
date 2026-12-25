@@ -97,7 +97,7 @@ function SignIn({ remote, onDone }: { remote: Remote; onDone: () => void }) {
       </>}
       {error && <p role="alert" className="banner">{t(error)}</p>}
       <p className="actions">
-        <button type="submit" disabled={busy}>{t(sent ? 'signIn' : 'sendCode')}</button>
+        <button type="submit" className="primary" disabled={busy}>{t(sent ? 'signIn' : 'sendCode')}</button>
         {sent && <>
           <button type="button" disabled={busy || wait > 0} onClick={send}>{wait ? t('resendWait', { n: wait }) : t('resend')}</button>
           <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(''); setError(null); }}>{t('otherEmail')}</button>
@@ -128,13 +128,14 @@ function ShareQuestion() {
   const t = useT();
   // Some may have been deleted since.
   const n = useStore(s => s.askToShare ? s.lists.filter(l => s.olderReceiptIds?.includes(l.id)).length : 0);
-  if (!n) return null;
+  const [isShared, setIsShared] = useState(false);
+  if (!n) return isShared && <p role="status" className="thanks">{t('sharedEarlier')}</p>;
   return (
     <section>
       <h2>{t('shareTitle')}</h2>
       <p>{t('shareText', { n })}</p>
       <p className="actions">
-        <button type="button" onClick={() => answerShare(true)}>{t('shareYes')}</button>
+        <button type="button" className="primary" onClick={() => { answerShare(true); setIsShared(true); }}>{t('shareYes')}</button>
         <button type="button" onClick={() => answerShare(false)}>{t('shareNo')}</button>
       </p>
     </section>

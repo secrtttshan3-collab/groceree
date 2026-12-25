@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BoughtFields, perUnit, SaveBought, usePerUnit } from '../components/Bought';
 import { stampAfter, today, weekStart } from '../core/dates';
 import { itemLabel, placeLabel, stopLabel } from '../core/names';
-import { hasUnsavedReceipt, lastPaid, total, weekTotal } from '../core/receipts';
+import { hasUnsavedReceipt, lastPaid, savedSinceLast, total, weekTotal } from '../core/receipts';
 import { formatPesos } from '../core/units';
 import { useT } from '../i18n';
 import { amountText } from '../i18n/units';
@@ -16,7 +16,7 @@ const changeReceipt = (id: string, fn: (r: ShoppingList) => ShoppingList) => upd
   ...s, lists: s.lists.map(l => l.id === id ? { ...fn(l), dirty: true, updatedAt: stampAfter(l.updatedAt) } : l),
 }));
 
-export function ReceiptsScreen() {
+export function ReceiptsScreen({ justSaved }: { justSaved?: string }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const held = useStore(s => s.heldCount);
@@ -28,8 +28,10 @@ export function ReceiptsScreen() {
   const weeks = [...new Set(receipts.map(r => weekStart(r.date)))];
   // The one just finished, even if it was given an earlier date.
   const latest = receipts.reduce((a, b) => Date.parse(b.updatedAt) > Date.parse(a.updatedAt) ? b : a);
+  const saved = receipts.find(r => r.id === justSaved);
   return (
     <>
+      {saved && <Thanks receipt={saved} receipts={receipts} />}
       {unsaved && <p className="banner">{t('notSavedYet')} <a className="button" href="#account">{t('account')}</a></p>}
       {held > 0 && <p className="banner">{t('heldPrices', { n: held })}</p>}
       {weeks.map(week => {
@@ -43,6 +45,29 @@ export function ReceiptsScreen() {
         );
       })}
     </>
+  );
+}
+
+/** Right after shopping, when sharing means the most. Without an account nothing is shared until the question after signing in. */
+function Thanks({ receipt: r, receipts }: { receipt: ShoppingList; receipts: ShoppingList[] }) {
+  const t = useT();
+  const signedIn = useStore(s => s.accountId !== null);
+  const n = r.lines.filter(l => l.bought && l.paid && l.placeId).length;
+  const pesos = Math.round(savedSinceLast(receipts, r) / 100);
+  return (
+    <section className="thanks">
+      <h2>{t('thanks')}</h2>
+      {pesos > 0 && <p>{t('paidLess', { amount: formatPesos(pesos * 100) })}</p>}
+      <p role="status">{t(n === 0 ? 'nothingToShare' : r.shared ? 'sharing' : 'canShare', { n })}</p>
+      {n > 0 && !r.shared && (
+        <p className="actions">
+          {signedIn
+            ? <button type="button" className="primary" onClick={() => changeReceipt(r.id, x => ({ ...x, shared: true }))}>{t('shareMine')}</button>
+            : <a className="button primary" href="#account">{t('shareMine')}</a>}
+          <a className="button" href="#receipts">{t('notNow')}</a>
+        </p>
+      )}
+    </section>
   );
 }
 

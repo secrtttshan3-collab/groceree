@@ -17,7 +17,7 @@ export default defineConfig(({ command, mode }) => {
         manifest: {
           name: en.appName,
           short_name: en.appName,
-          theme_color: '#111111',
+          theme_color: '#0b5d3b',
           background_color: '#ffffff',
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
