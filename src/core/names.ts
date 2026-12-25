@@ -63,6 +63,10 @@ export function placeLabel(places: Place[], id: string): string {
   return [p?.section, p?.label].filter(Boolean).join(', ');
 }
 
+/** The market for a stall, the name for a shop. */
+export const stopLabel = (c: Catalog, placeId: string): string =>
+  row(placeId, c.places)?.type === 'stall' ? c.market.name : placeLabel(c.places, placeId);
+
 /** The shared names and places plus the shopper's own unsent ones. */
 export function withOwn(c: Catalog, own: { newItems: Item[]; newKinds: Kind[]; newPlaces: Place[] }): Catalog {
   // Just after sending, a new row can carry the id of one already there.

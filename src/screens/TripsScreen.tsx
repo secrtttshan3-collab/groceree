@@ -37,7 +37,7 @@ export function TripsScreen() {
   };
   const start = (trip: Trip) => {
     updateOpenList(l => applyTrip(l, trip));
-    location.hash = 'list';
+    location.hash = 'shop';
   };
 
   const back = <a className="button" href="#list">{t('backToList')}</a>;

@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { withOwn } from '../core/names';
 import { openList } from '../core/receipts';
 import { detectLang } from '../i18n/detect';
-import type { AppState, Catalog, ShoppingList } from '../types';
+import type { AppState, Catalog, Line, ShoppingList } from '../types';
 
 // shortcut: localStorage holds about 5 MB, move to IndexedDB if the price list outgrows it
 const KEY = 'searchmy';
@@ -64,6 +64,15 @@ export function updateOpenList(fn: (l: ShoppingList) => ShoppingList): void {
     const isSaved = s.lists.some(l => l.id === list.id);
     return { ...s, lists: isSaved ? s.lists.map(l => l.id === list.id ? list : l) : [...s.lists, list] };
   });
+}
+
+/** `itemId` may have been added a moment ago, so the items are read here and not taken from the screen. */
+export function addLine(itemId: string, kindId: string | null, part: Partial<Line> = {}): void {
+  const item = withOwn(state.catalog!, state).items.find(i => i.id === itemId);
+  updateOpenList(l => ({ ...l, lines: [...l.lines, {
+    id: crypto.randomUUID(), itemId, kindId, wanted: 1, unit: item?.usualUnit ?? 'kg',
+    bought: null, paid: null, placeId: null, ticked: false, ...part,
+  }] }));
 }
 
 /** Tests only. */

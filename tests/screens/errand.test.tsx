@@ -1,0 +1,270 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from '../../src/App';
+import { today } from '../../src/core/dates';
+import { fakeRemote } from '../../src/store/fakeRemote';
+import { getState, reset, update } from '../../src/store/local';
+import { sync } from '../../src/store/sync';
+import type { AppState, Catalog, Line, Price } from '../../src/types';
+import { addDays, item, kind, line, list, price, shop, stall } from '../make';
+
+const DAY = today();
+
+const design = (): Catalog => ({
+  market: { lat: 10.3, lng: 123.9, name: 'Public market', sections: ['Meat', 'Dry goods'] },
+  items: [
+    item({ id: 'pork' }), item({ id: 'rice', names: { en: 'Rice', ceb: 'Bugas' }, type: 'packaged' }),
+    item({ id: 'eggs', names: { en: 'Eggs' }, usualUnit: 'piece' }), item({ id: 'tuna', names: { en: 'Tuna' } }),
+    item({ id: 'baboy', names: { fil: 'Baboy' }, mergedInto: 'pork' }),
+  ],
+  kinds: [kind({ id: 'belly', itemId: 'pork' }), kind({ id: 'liempo', itemId: 'pork', names: { fil: 'Liempo' }, mergedInto: 'belly' })],
+  places: [stall({ id: 's1' }), stall({ id: 's2', label: 'Stall 22', section: 'Dry goods' }), stall({ id: 's3', label: 'Stall 8' }), shop({ id: 'A' })],
+  prices: ([{ placeId: 's1' }, { placeId: 's2' }, { placeId: 'A' }] as Partial<Price>[])
+    .map(p => price({ itemId: 'pork', kindId: 'belly', paid: 38000, date: DAY, ...p })),
+});
+const belly = (o: Partial<Line> = {}) => line({ id: 'l1', itemId: 'pork', kindId: 'belly', placeId: 's1', ...o });
+const eggs = (o: Partial<Line> = {}) => line({ id: 'l2', itemId: 'eggs', wanted: 12, unit: 'piece', placeId: 's2', ...o });
+const paidBelly = (o: Partial<Line> = {}) => belly({ id: 'r1', ticked: true, bought: 1.2, paid: 43800, ...o });
+const receipt = (o: object = {}) => list({ id: 'done', finished: true, date: DAY, lines: [paidBelly()], ...o });
+
+async function open(page: string, state: Partial<AppState> = {}) {
+  const remote = fakeRemote(design());
+  await sync(remote);
+  update(s => ({ ...s, lang: 'en', ...state }));
+  location.hash = page;
+  render(<App remote={remote} />);
+  return userEvent.setup();
+}
+const shopping = (...lines: Line[]) => open('shop', { lists: [list({ id: 'open', shared: false, lines })] });
+const group = (name: string) => within(screen.getByRole('group', { name }));
+const openList = () => getState().lists.find(l => !l.finished)!;
+const receipts = () => getState().lists.filter(l => l.finished);
+const tick = (name: RegExp) => screen.getByRole('checkbox', { name });
+const finishButton = () => screen.getByRole('button', { name: 'Finish and save receipt' }) as HTMLButtonElement;
+async function retype(user: ReturnType<typeof userEvent.setup>, box: HTMLElement, text: string) {
+  await user.clear(box);
+  await user.type(box, text);
+}
+
+afterEach(() => { reset(); location.hash = ''; });
+
+test('a full errand: list, trip, tick, pay, receipt', async () => {
+  const user = await open('list');
+  await user.type(screen.getByRole('searchbox'), 'pork belly');
+  await user.click(screen.getByRole('button', { name: 'Pork, Belly' }));
+  await user.click(screen.getByRole('link', { name: 'See trips' }));
+  const card = (await screen.findByRole('heading', { name: 'One stop' })).closest('details')!;
+  await user.click(card.querySelector('summary')!);
+  await user.click(within(card).getByRole('button', { name: 'Start shopping' }));
+  expect(await screen.findByRole('heading', { level: 1, name: 'Shopping' })).toBeTruthy();
+  const planned = openList().lines[0].placeId;
+  expect(planned).toBeTruthy();
+
+  await user.click(tick(/Pork, Belly/));
+  const row = group('Pork, Belly');
+  expect((row.getByRole('combobox', { name: 'Place' }) as HTMLSelectElement).value).toBe(planned);
+  await retype(user, row.getByRole('textbox', { name: 'Amount bought' }), '1.2');
+  await user.type(row.getByRole('textbox', { name: 'Total paid (₱)' }), '438');
+  expect(row.getByText('₱365 per kilo')).toBeTruthy();
+  await user.click(finishButton());
+
+  expect(await screen.findByText('Personal record, not an official receipt')).toBeTruthy();
+  expect(screen.getByText('Total ₱438')).toBeTruthy();
+  expect(receipts()).toMatchObject([{ date: DAY, dirty: true, lines: [{ bought: 1.2, paid: 43800, placeId: planned }] }]);
+  expect(openList().lines).toEqual([]);
+  expect(receipts()[0].id).not.toBe(openList().id);
+});
+
+test('nothing ticked, nothing to finish', async () => {
+  const user = await shopping(belly());
+  expect(finishButton().disabled).toBe(true);
+  await user.click(tick(/Pork/));
+  expect(finishButton().disabled).toBe(false);
+  expect(openList().lines[0].bought).toBe(1); // what was wanted
+});
+
+test('shopping can start from the list, without any trip', async () => {
+  const user = await open('list', { lists: [list({ lines: [eggs()] })] });
+  await user.click(screen.getByRole('link', { name: 'Start shopping' }));
+  expect(await screen.findByRole('checkbox', { name: /Eggs/ })).toBeTruthy();
+});
+
+test('an item not on the list can be added while shopping', async () => {
+  const user = await shopping(belly());
+  await user.type(screen.getByRole('searchbox'), 'bugas');
+  await user.click(screen.getByRole('button', { name: 'Rice' }));
+  expect(group('Rice').getByRole('textbox', { name: 'Total paid (₱)' })).toBeTruthy();
+  expect(openList().lines[1]).toMatchObject({ itemId: 'rice', ticked: true, bought: 1 });
+});
+
+test('a brand new item gets its own unit and is named', async () => {
+  const user = await shopping(belly());
+  await user.type(screen.getByRole('searchbox'), 'Haircut');
+  await user.click(screen.getByRole('button', { name: 'Service' }));
+  expect(openList().lines[1].unit).toBe('visit');
+  expect(screen.getByText('Added to your list: Haircut')).toBeTruthy();
+});
+
+test('an odd price asks before saving, and can be kept', async () => {
+  // Merged ids still find the usual price.
+  const user = await shopping(belly({ itemId: 'baboy', kindId: 'liempo', ticked: true, bought: 1 }));
+  const paid = screen.getByRole('textbox', { name: 'Total paid (₱)' });
+  await user.type(paid, '3800');
+  await user.click(finishButton());
+  expect(screen.getByRole('alert').textContent).toContain('Is that right?');
+  expect(screen.getByRole('alert').textContent).toContain('₱380 per kilo');
+  expect(receipts()).toEqual([]);
+  await user.click(screen.getByRole('button', { name: 'No, fix it' }));
+  expect(document.activeElement).toBe(paid);
+  await user.click(finishButton());
+  await user.click(screen.getByRole('button', { name: 'Yes, save it' }));
+  expect(receipts()[0].lines[0].paid).toBe(380000);
+});
+
+test('unclear money shows a message and saves nothing', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1 }));
+  const paid = screen.getByRole('textbox', { name: 'Total paid (₱)' });
+  await user.type(paid, '1,5');
+  expect(openList().lines[0].paid).toBeNull();
+  await user.click(finishButton());
+  expect(screen.getByText(/like 438/)).toBeTruthy();
+  expect(document.activeElement).toBe(paid);
+  expect(receipts()).toEqual([]);
+});
+
+test('a missing amount blocks finishing', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1 }));
+  await user.clear(screen.getByRole('textbox', { name: 'Amount bought' }));
+  await user.click(finishButton());
+  expect(receipts()).toEqual([]);
+});
+
+test('a blank price stays on the receipt', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1 }));
+  await user.click(finishButton());
+  expect(receipts()[0].lines).toMatchObject([{ itemId: 'pork', paid: null }]);
+  expect((await screen.findAllByText(/no price/)).length).toBe(1);
+});
+
+test('unticked items are on the next list', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1, paid: 38000 }), eggs({ bought: 12, paid: 9000 }));
+  await user.click(finishButton());
+  expect(openList()).toMatchObject({ id: 'open', dirty: true, lines: [{ id: 'l2', bought: null, paid: null, ticked: false }] });
+  expect(receipts()[0].lines).toHaveLength(1);
+});
+
+test('the date can go back but not forward', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1 }));
+  const date = screen.getByLabelText('Date bought') as HTMLInputElement;
+  expect([date.value, date.max]).toEqual([DAY, DAY]);
+  fireEvent.change(date, { target: { value: addDays(DAY, 1) } });
+  await user.click(finishButton());
+  expect(receipts()).toEqual([]);
+  fireEvent.change(date, { target: { value: addDays(DAY, -2) } });
+  await user.click(finishButton());
+  expect(receipts()[0].date).toBe(addDays(DAY, -2));
+});
+
+test('a new stall needs a section and a name, and shows similar ones first', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1, placeId: null }));
+  await user.click(screen.getByRole('button', { name: 'Add a stall' }));
+  const name = screen.getByRole('textbox', { name: 'Name or number' });
+  await user.type(name, 'stall9');
+  expect(screen.queryByRole('button', { name: 'Add this stall' })).toBeNull();
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Section' }), 'Meat');
+  expect(screen.getByRole('button', { name: 'Meat, Stall 9' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Meat, Stall 8' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Add this stall' })).toBeNull(); // the same stall
+  await retype(user, name, 'Aling Nena');
+  await user.click(screen.getByRole('button', { name: 'Add this stall' }));
+  expect(getState().newPlaces).toMatchObject([{ type: 'stall', section: 'Meat', label: 'Aling Nena' }]);
+  expect(openList().lines[0].placeId).toBe(getState().newPlaces[0].id);
+});
+
+test('recent places come first', async () => {
+  await open('shop', { lists: [receipt({ lines: [paidBelly({ placeId: 'A' })] }), list({ lines: [belly({ ticked: true, bought: 1, placeId: null })] })] });
+  const options = within(screen.getByRole('combobox', { name: 'Place' })).getAllByRole('option');
+  expect(options[1].textContent).toBe('Shop A');
+});
+
+test('a new kind shows similar kinds first, then is added', async () => {
+  const user = await open('list');
+  const box = () => screen.getByRole('searchbox');
+  await user.type(box(), 'pork bely');
+  await user.click(screen.getByRole('button', { name: /A kind of/ }));
+  await user.click(screen.getByRole('button', { name: 'Pork' }));
+  expect(screen.getByRole('button', { name: 'Pork, Belly' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(getState().newKinds).toEqual([]);
+
+  await user.type(box(), 'pork cheek');
+  await user.click(screen.getByRole('button', { name: /A kind of/ }));
+  await user.click(screen.getByRole('button', { name: 'Pork' }));
+  expect(getState().newKinds).toMatchObject([{ itemId: 'pork', names: { en: 'cheek' } }]);
+  expect(openList().lines).toMatchObject([{ itemId: 'pork', kindId: getState().newKinds[0].id }]);
+  expect(screen.getByText('Added to your list: Pork, cheek')).toBeTruthy();
+});
+
+test('a kind name used by one item can be added to another', async () => {
+  const user = await open('list');
+  await user.type(screen.getByRole('searchbox'), 'belly');
+  await user.click(screen.getByRole('button', { name: /A kind of/ }));
+  await user.type(screen.getByRole('searchbox'), 'tuna');
+  await user.click(screen.getByRole('button', { name: 'Tuna' }));
+  expect(getState().newKinds).toMatchObject([{ itemId: 'tuna', names: { en: 'belly' } }]);
+});
+
+test('editing or deleting a receipt marks it to send', async () => {
+  const user = await open('receipts', { lists: [receipt()] });
+  await user.click(screen.getByRole('button', { name: 'Fix this receipt' }));
+  await retype(user, screen.getByRole('textbox', { name: 'Total paid (₱)' }), '450');
+  expect(receipts()[0]).toMatchObject({ dirty: false, lines: [{ paid: 43800 }] }); // half-typed prices are never shared
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(receipts()[0]).toMatchObject({ id: 'done', dirty: true, lines: [{ id: 'r1', paid: 45000 }] });
+  expect(receipts()[0].updatedAt > '2026-12-25T00:00:00.000Z').toBe(true);
+
+  await user.click(screen.getByRole('button', { name: 'Delete this receipt' }));
+  expect(receipts()).toHaveLength(1);
+  await user.click(screen.getByRole('button', { name: 'Yes, delete it for good' }));
+  expect(receipts()).toEqual([]);
+  expect(getState().deletedListIds).toEqual(['done']);
+});
+
+test('a receipt shows the last price paid and the week', async () => {
+  const earlier = receipt({ id: 'before', date: addDays(DAY, -14), lines: [paidBelly({ id: 'r0', bought: 1, paid: 38000 })] });
+  await open('receipts', { lists: [earlier, receipt()] });
+  expect(screen.getByText(/last time ₱380 per kilo/)).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'This week: ₱438' })).toBeTruthy();
+});
+
+test('a signed-in shopper can make a receipt private', async () => {
+  const user = await open('receipts', { accountId: 'me', lists: [receipt()] });
+  expect(screen.queryByText(/only on this phone/)).toBeNull();
+  await user.click(screen.getByRole('checkbox', { name: 'Share these prices' }));
+  expect(receipts()[0]).toMatchObject({ shared: false, dirty: true });
+});
+
+test('without an account: "only on this phone", and no share switch', async () => {
+  await open('receipts', { lists: [receipt({ shared: false })] });
+  expect(screen.getByText(/only on this phone/)).toBeTruthy();
+  expect(screen.queryByRole('checkbox')).toBeNull();
+});
+
+test('prices held back by the daily limit are counted', async () => {
+  await open('receipts', { accountId: 'me', lists: [receipt()], heldCount: 7 });
+  expect(screen.getByText(/daily limit/).textContent).toContain('7');
+});
+
+test('what was typed survives closing the page midway', async () => {
+  const user = await shopping(belly());
+  await user.click(tick(/Pork/));
+  await retype(user, screen.getByRole('textbox', { name: 'Amount bought' }), '1.2');
+  await user.type(screen.getByRole('textbox', { name: 'Total paid (₱)' }), '438.5');
+  cleanup();
+  window.dispatchEvent(new StorageEvent('storage', { key: 'searchmy' })); // read back from the phone
+  render(<App remote={fakeRemote(design())} />);
+  await waitFor(() => expect((tick(/Pork/) as HTMLInputElement).checked).toBe(true));
+  expect((screen.getByRole('textbox', { name: 'Amount bought' }) as HTMLInputElement).value).toBe('1.2');
+  expect((screen.getByRole('textbox', { name: 'Total paid (₱)' }) as HTMLInputElement).value).toBe('438.50');
+});
