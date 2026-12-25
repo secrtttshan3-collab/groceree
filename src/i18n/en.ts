@@ -224,6 +224,7 @@ export const en = {
   unit_guhit: 'guhit',
   unit_L: 'L',
   unit_mL: 'mL',
+  unit_lapad: 'lapad',
   unit_piece: 'piece',
   unit_dozen: 'dozen',
   unit_bundle: 'bundle',

@@ -1,6 +1,6 @@
 import { formatPesos, parseAmount, parseMoney, toBase, unitType } from '../../src/core/units';
 
-test.each([[500, 'g', 'kilo', 0.5], [3, 'guhit', 'kilo', 0.3], [750, 'mL', 'litre', 0.75], [2, 'dozen', 'piece', 24],
+test.each([[500, 'g', 'kilo', 0.5], [3, 'guhit', 'kilo', 0.3], [750, 'mL', 'litre', 0.75], [2, 'lapad', 'litre', 0.75], [2, 'dozen', 'piece', 24],
   [1, 'bundle', 'bundle', 1], [1, 'pile', 'pile', 1], [1, 'visit', 'visit', 1]] as const)('%s %s', (n, u, type, amount) => {
   const b = toBase(n, u); expect(b.type).toBe(type); expect(b.amount).toBeCloseTo(amount);
   expect(unitType(u)).toBe(type);

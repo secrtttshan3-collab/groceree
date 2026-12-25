@@ -5,7 +5,7 @@ import type { Key } from './en';
 
 type T = (key: Key, vars?: Record<string, string | number>) => string;
 
-export const UNITS: Unit[] = ['kg', 'g', 'guhit', 'L', 'mL', 'piece', 'dozen', 'bundle', 'pile', 'visit'];
+export const UNITS: Unit[] = ['kg', 'g', 'guhit', 'L', 'mL', 'lapad', 'piece', 'dozen', 'bundle', 'pile', 'visit'];
 
 const SEVERAL: Partial<Record<Unit, Key>> = { piece: 'unitPieces', bundle: 'unitBundles', pile: 'unitPiles', visit: 'unitVisits' };
 

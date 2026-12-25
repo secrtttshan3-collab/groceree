@@ -226,6 +226,7 @@ export const ceb: Record<Key, string> = {
   unit_guhit: 'guhit',
   unit_L: 'L',
   unit_mL: 'mL',
+  unit_lapad: 'lapad',
   unit_piece: 'buok',
   unit_dozen: 'dosena',
   unit_bundle: 'bugkos',

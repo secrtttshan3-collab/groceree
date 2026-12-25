@@ -5,7 +5,7 @@
 
 create function unit_type(u text) returns text
 language sql immutable security definer set search_path = '' as $$
-  select case when u in ('kg', 'g', 'guhit') then 'kilo' when u in ('L', 'mL') then 'litre'
+  select case when u in ('kg', 'g', 'guhit') then 'kilo' when u in ('L', 'mL', 'lapad') then 'litre'
     when u in ('piece', 'dozen') then 'piece' when u in ('bundle', 'pile', 'visit') then u end
 $$;
 

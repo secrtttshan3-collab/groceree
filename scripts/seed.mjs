@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const HEADER = 'item_en,item_fil,item_ceb,kind_en,kind_fil,kind_ceb,type,unit';
 const TYPES = ['fresh', 'packaged', 'service'];
-const UNITS = ['kg', 'g', 'guhit', 'L', 'mL', 'piece', 'dozen', 'bundle', 'pile', 'visit'];
+const UNITS = ['kg', 'g', 'guhit', 'L', 'mL', 'lapad', 'piece', 'dozen', 'bundle', 'pile', 'visit'];
 
 const uuid = key => {
   const h = createHash('sha1').update(key.toLowerCase()).digest('hex');

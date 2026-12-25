@@ -226,6 +226,7 @@ export const fil: Record<Key, string> = {
   unit_guhit: 'guhit',
   unit_L: 'L',
   unit_mL: 'mL',
+  unit_lapad: 'lapad',
   unit_piece: 'piraso',
   unit_dozen: 'dosena',
   unit_bundle: 'tali',

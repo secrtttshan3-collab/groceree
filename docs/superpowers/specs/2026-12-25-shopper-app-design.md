@@ -105,7 +105,7 @@ Past receipts are listed by date with weekly totals. A shopper can fix or delete
 - Items compare by **general name**, with the kind underneath: "pork" covers ribs and belly. Services work the same way: "haircut" covers men's and kids'.
 - All prices are in Philippine pesos (₱).
 - Prices are converted to one kilo, one litre, one piece, one bundle (tali), one pile (tumpok), or one visit. Only prices in the same type of unit are compared. Bundles and piles can't be converted to kilos or to each other, so the app labels them "sizes vary".
-- Shoppers can enter amounts the way the market says them, and the app converts: a guhit is 100 grams, a dozen is 12 pieces **[my call, owner to confirm]**.
+- Shoppers can enter amounts the way the market says them, and the app converts: a guhit is 100 grams, a dozen is 12 pieces **[my call, owner to confirm]**, a lapad is 375 mL **[owner confirmed]**.
 - Each price also shows the size it came from ("5 kg for 240"), because a sack price may not apply to one kilo.
 - A price posted without a kind counts for "any kind" but never for a specific one.
 

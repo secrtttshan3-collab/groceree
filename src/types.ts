@@ -1,7 +1,7 @@
 export type Lang = 'en' | 'fil' | 'ceb';
 export type Names = Partial<Record<Lang, string>>; // at least one is set
 export type UnitType = 'kilo' | 'litre' | 'piece' | 'bundle' | 'pile' | 'visit';
-export type Unit = 'kg' | 'g' | 'guhit' | 'L' | 'mL' | 'piece' | 'dozen' | 'bundle' | 'pile' | 'visit';
+export type Unit = 'kg' | 'g' | 'guhit' | 'L' | 'mL' | 'lapad' | 'piece' | 'dozen' | 'bundle' | 'pile' | 'visit';
 export type ItemType = 'fresh' | 'packaged' | 'service';
 export interface LatLng { lat: number; lng: number }
 interface Shared { id: string; mergedInto: string | null; hidden: boolean }

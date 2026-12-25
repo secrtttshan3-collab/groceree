@@ -1,5 +1,7 @@
 import { today } from '../../src/core/dates';
 import { finish } from '../../src/core/receipts';
+import { unitType } from '../../src/core/units';
+import { UNITS } from '../../src/i18n/units';
 import type { Line, ShoppingList } from '../../src/types';
 import { item, kind, line, list, shop, stall } from '../make';
 import { db, idOf, rpc, user } from './harness';
@@ -87,6 +89,11 @@ test('the newest bought date is the price used, per kind of unit', async () => {
   await rpc(B, 'save_list', { ...receipt(priced({ paid: 200, unit: 'g' }), priced({ paid: 300, unit: 'pile' })), date: '2026-12-25' });
   await rpc(C, 'save_list', { ...receipt(priced({ paid: 400 })), date: '2026-12-23' });
   expect((await prices()).map((p: any) => p.paid).sort()).toEqual([200, 300]);
+});
+
+test.each(UNITS)('the database and the app agree on %s', async unit => {
+  const { rows } = await db.query<{ type: string }>('select unit_type($1) as type', [unit]);
+  expect(rows[0].type).toBe(unitType(unit));
 });
 
 test('a future date becomes today', async () => {

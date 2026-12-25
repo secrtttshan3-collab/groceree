@@ -2,7 +2,7 @@ import type { Unit, UnitType } from '../types';
 
 const BASE: Record<Unit, [UnitType, number]> = {
   kg: ['kilo', 1], g: ['kilo', 0.001], guhit: ['kilo', 0.1], // a guhit is 100 g
-  L: ['litre', 1], mL: ['litre', 0.001],
+  L: ['litre', 1], mL: ['litre', 0.001], lapad: ['litre', 0.375], // a lapad is a 375 mL flat bottle
   piece: ['piece', 1], dozen: ['piece', 12],
   bundle: ['bundle', 1], pile: ['pile', 1], visit: ['visit', 1],
 };
