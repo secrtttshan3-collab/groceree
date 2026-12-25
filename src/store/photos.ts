@@ -1,0 +1,130 @@
+import { useSyncExternalStore } from 'react';
+import { placeKey } from '../core/photos';
+import type { Photo } from '../types';
+import { getState } from './local';
+import { Offline, type Remote } from './remote';
+
+/** Where photos are kept on this phone. The shopper's own are never sent anywhere. */
+export interface PhotoDisk { all(): Promise<Photo[]>; put(p: Photo): Promise<void>; remove(ids: string[]): Promise<void> }
+
+/** Opens a connection for each job, because iPhones drop them while the app is in the background. */
+async function inDatabase<T>(mode: IDBTransactionMode, job: (rows: IDBObjectStore) => IDBRequest<T> | void): Promise<T> {
+  const db = await new Promise<IDBDatabase>((done, failed) => {
+    const opening = indexedDB.open('searchmy-photos', 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore('photos', { keyPath: 'id' });
+    opening.onsuccess = () => done(opening.result);
+    opening.onerror = () => failed(opening.error);
+  });
+  try {
+    return await new Promise<T>((done, failed) => {
+      const work = db.transaction('photos', mode);
+      const request = job(work.objectStore('photos'));
+      work.oncomplete = () => done(request?.result as T);
+      work.onabort = () => failed(work.error); // any failure ends here, also a full phone
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export const indexedDbDisk: PhotoDisk = {
+  all: () => inDatabase('readonly', rows => rows.getAll()),
+  async put(p) { await inDatabase('readwrite', rows => rows.put(p)); },
+  remove: ids => inDatabase('readwrite', rows => ids.forEach(id => rows.delete(id))),
+};
+
+// shortcut: every photo is held in memory, load them one at a time past about 200
+let photos: Photo[] = [];
+let disk = indexedDbDisk;
+let loaded: Promise<void> = Promise.resolve();
+const listeners = new Set<() => void>();
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+const show = (next: Photo[]) => { photos = next; listeners.forEach(l => l()); };
+
+export const getPhotos = () => photos;
+export const usePhotos = () => useSyncExternalStore(subscribe, getPhotos);
+
+async function read(): Promise<void> {
+  try {
+    show(await disk.all());
+  } catch (e) { // blocked storage: the app works without photos
+    console.error('the photos could not be read', e);
+  }
+}
+
+// Another tab may have signed out meanwhile.
+const readAgain = () => { if (document.visibilityState === 'visible') loaded = read(); };
+
+export function loadPhotos(from: PhotoDisk = indexedDbDisk): Promise<void> {
+  disk = from;
+  document.addEventListener('visibilitychange', readAgain);
+  return loaded = read();
+}
+
+// What is shown changes only after the disk has, so a failure loses nothing.
+async function add(p: Photo): Promise<void> {
+  await disk.put(p);
+  show([...photos.filter(x => x.id !== p.id), p]);
+}
+
+async function remove(gone: Photo[]): Promise<void> {
+  if (!gone.length) return;
+  const ids = gone.map(p => p.id);
+  await disk.remove(ids);
+  show(photos.filter(p => !ids.includes(p.id)));
+}
+
+const own = () => photos.filter(p => p.mine);
+const ownAt = (placeId: string) => own().filter(p => placeKey(getState(), p.placeId) === placeKey(getState(), placeId));
+
+export async function ownPhotoCount(): Promise<number> {
+  await loaded;
+  return own().length;
+}
+
+/** Takes the place of an older one. Rejects when the phone is full; the older one is then still there. */
+export async function saveOwnPhoto(placeId: string, jpeg: string): Promise<void> {
+  await loaded;
+  const isFirst = !own().length;
+  const photo: Photo = { id: crypto.randomUUID(), placeId, mine: true, at: new Date().toISOString(), jpeg };
+  await add(photo);
+  if (isFirst) void navigator.storage?.persist?.().catch(() => {}); // so the browser does not clear them to save space
+  await remove(ownAt(placeId).filter(p => p.id !== photo.id))
+    .catch(e => console.error('an older photo was left behind', e)); // the newest is shown, so all is well
+}
+
+export async function removeOwnPhoto(placeId: string): Promise<void> {
+  await loaded;
+  await remove(ownAt(placeId));
+}
+
+export async function clearOwnPhotos(): Promise<void> {
+  await loaded;
+  await remove(own());
+}
+
+const fetching = new Set<string>();
+
+/** Keeps the public photos of these places for when there is no signal, and drops any that are no longer public. Never rejects. */
+export async function fetchStorePhotos(r: Remote, placeIds: string[]): Promise<void> {
+  await loaded;
+  const listed = () => getState().catalog?.photos ?? [];
+  const isPublic = (id: string) => listed().some(p => p.id === id);
+  try {
+    await remove(photos.filter(p => !p.mine && !isPublic(p.id)));
+    const asked = new Set(placeIds.map(id => placeKey(getState(), id)));
+    for (const { id, placeId, date } of listed()) {
+      if (!asked.has(placeKey(getState(), placeId)) || fetching.has(id) || photos.some(p => p.id === id)) continue;
+      fetching.add(id);
+      try {
+        const jpeg = await r.storePhoto(id);
+        // Its store may have been removed meanwhile.
+        if (jpeg && isPublic(id)) await add({ id, placeId, mine: false, at: date, jpeg });
+      } finally {
+        fetching.delete(id);
+      }
+    }
+  } catch (e) { // the next call tries again
+    if (!(e instanceof Offline)) console.error('the photos of stores could not be updated', e);
+  }
+}

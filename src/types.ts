@@ -17,6 +17,8 @@ export interface Price { lineId: string; itemId: string; kindId: string | null; 
 export interface PhotoInfo { id: string; date: string } // of a store's photo; date: the day it was added
 export interface Catalog { market: Market; items: Item[]; kinds: Kind[]; places: Place[]; prices: Price[];
   photos?: (PhotoInfo & { placeId: string })[] } // of approved stores, one for each place at most; missing on a copy saved before there were photos
+/** On this phone. `mine`: taken by the shopper, else the store's. `at`: when it was taken, or the day the store added it. `jpeg`: base64 without the data: prefix. */
+export interface Photo { id: string; placeId: string; mine: boolean; at: string; jpeg: string }
 export interface AppState { lang: Lang; accountId: string | null; catalog: Catalog | null; catalogAt: string | null;
   lists: ShoppingList[]; newItems: Item[]; newKinds: Kind[]; newPlaces: Place[]; deletedListIds: string[];
   askToShare: boolean; olderReceiptIds?: string[]; // receipts made before signing in, which askToShare is about
