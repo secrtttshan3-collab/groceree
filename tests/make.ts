@@ -21,6 +21,9 @@ export const line = (o: Partial<Line> = {}): Line =>
 export const list = (o: Partial<ShoppingList> = {}): ShoppingList =>
   ({ id: id(), date: '2026-12-25', shared: true, finished: false, lines: [], updatedAt: '2026-12-25T00:00:00.000Z', dirty: false, ...o });
 
+/** Enough of a JPEG for the server to take it, as base64. */
+export const jpeg = (fill = 'a', bytes = 12): string => btoa('\xff\xd8\xff' + fill.repeat(bytes - 3));
+
 export const T = '2026-12-25';
 
 export const addDays = (date: string, n: number): string =>

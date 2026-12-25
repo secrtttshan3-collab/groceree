@@ -4,7 +4,9 @@ import { resolve } from '../core/names';
 import { unitType } from '../core/units';
 import type { Catalog, Price, ShoppingList } from '../types';
 import dev from './devCatalog.json';
-import { Offline, type Remote, type Store } from './remote';
+import { Offline, PHOTO_CHANGED, type Remote, type Store } from './remote';
+
+const OWNER = 'owner@example.com';
 
 const devCatalog = () => ({
   ...dev,
@@ -19,7 +21,7 @@ export interface FakeRemote extends Remote {
 }
 
 /**
- * Plain storage without permission rules. The code is always 123456, and owner@example.com is the owner.
+ * Plain storage without permission rules. The code is always 123456, and owner@example.com is the owner. Photos do have rules, except for their size and type.
  * shortcut: everything is forgotten on reload, so `npm run dev` then drops sent receipts; keep it in sessionStorage if that gets in the way
  */
 export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
@@ -27,6 +29,8 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
   const tables = { item: db.items, kind: db.kinds, place: db.places };
   const lists = new Map<string, { owner: string | null; list: ShoppingList }>();
   const stores = new Map<string, Store>(); // by the account that runs them
+  const pictures = new Map<string, string>(); // of stores, by the photo's id
+  const approvals: string[] = []; // photo ids, in the order they were approved
   const reports = new Map<string, Set<string>>();
   const reviewed = new Set([...db.items, ...db.kinds, ...db.places].map(x => x.id));
   const hiddenPrices = new Map<string, boolean>(); // the owner's decisions
@@ -48,6 +52,19 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
     if (!store) throw new Error('no store');
     return store;
   };
+  const holds = (s: Store | undefined, photoId: string) => s?.photo?.id === photoId || s?.waitingPhoto?.id === photoId;
+  // By place, so of two stores whose places were merged the photo approved last is left.
+  const publicPhotos = () => [...new Map([...stores.values()].map(inStore)
+    .filter(s => s.approved && s.photo && !db.places.find(p => p.id === s.placeId)?.hidden)
+    .sort((a, b) => approvals.indexOf(a.photo!.id) - approvals.indexOf(b.photo!.id))
+    .map(s => [s.placeId, { ...s.photo!, placeId: s.placeId }])).values()];
+  function approvePhoto(id: string) {
+    const store = [...stores.values()].find(s => s.waitingPhoto?.id === id);
+    if (!store) throw new Error(PHOTO_CHANGED);
+    store.photo = store.waitingPhoto;
+    store.waitingPhoto = null;
+    approvals.push(id);
+  }
   // Store prices go first, so on the same day a shopper's replaces them.
   const allPrices = (): Price[] => [
     ...[...stores.values()].filter(s => s.approved).flatMap(s => inStore(s).prices),
@@ -88,7 +105,7 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
     async catalog() {
       net();
       const prices = allPrices().filter(p => !isHidden(p.lineId));
-      return structuredClone({ ...db, prices });
+      return structuredClone({ ...db, prices, photos: publicPhotos() });
     },
     async myLists() {
       const owner = me();
@@ -145,7 +162,7 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
     async openStore(placeId) {
       const owner = me();
       if ([...stores].some(([who, s]) => who !== owner && s.approved && inStore(s).placeId === resolve(placeId, db.places))) throw new Error('this place already has a store');
-      if (!stores.has(owner)) stores.set(owner, { id: crypto.randomUUID(), placeId, approved: false, prices: [] });
+      if (!stores.has(owner)) stores.set(owner, { id: crypto.randomUUID(), placeId, approved: false, prices: [], photo: null, waitingPhoto: null });
     },
     async saveStorePrice({ lineId, ...p }) {
       const store = myStore();
@@ -162,6 +179,17 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
       const store = myStore();
       store.prices = store.prices.map(p => ({ ...p, date: today() }));
     },
+    async storePhoto(id) {
+      net();
+      const mayRead = publicPhotos().some(p => p.id === id) || [...stores].some(([who, s]) => holds(s, id) && (user === who || user === OWNER));
+      return mayRead ? pictures.get(id)! : null;
+    },
+    async saveStorePhoto(jpeg) {
+      const store = myStore();
+      store.waitingPhoto = { id: crypto.randomUUID(), date: today() };
+      pictures.set(store.waitingPhoto.id, jpeg);
+    },
+    async removeStorePhoto() { Object.assign(myStore(), { photo: null, waitingPhoto: null }); },
     // Goes by the date bought, not the day it was first shared.
     async myPoints() {
       const mine = me();
@@ -182,7 +210,7 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
     },
     async isOwner() {
       net();
-      return user === 'owner@example.com';
+      return user === OWNER;
     },
     async ownerQueue() {
       me();
@@ -190,7 +218,7 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
       return structuredClone({
         items: db.items.filter(isNew), kinds: db.kinds.filter(isNew), places: db.places.filter(isNew),
         prices: allPrices().filter(p => reportCount(p.lineId) && !hiddenPrices.has(p.lineId)).map(p => ({ ...p, reports: reportCount(p.lineId) })),
-        stores: [...stores.values()].map(inStore).map(({ id, placeId, approved }) => ({ id, placeId, approved })).sort((a, b) => Number(a.approved) - Number(b.approved)),
+        stores: [...stores.values()].map(inStore).map(({ prices: _, ...s }) => s).sort((a, b) => Number(a.approved) - Number(b.approved)),
       });
     },
     async ownerRename(type, id, names) {
@@ -213,12 +241,21 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
       find(type, id).hidden = hidden;
       reviewed.add(id);
     },
-    async ownerSetStore(id, approved) {
+    async ownerSetPhoto(id, approved) {
+      me();
+      if (approved) return approvePhoto(id);
+      const store = [...stores.values()].find(s => holds(s, id));
+      if (!store) throw new Error(PHOTO_CHANGED);
+      store[store.photo?.id === id ? 'photo' : 'waitingPhoto'] = null;
+    },
+    async ownerSetStore(id, approved, photoId = null) {
       me();
       const [owner, store] = [...stores].find(([, s]) => s.id === id) ?? [];
       if (!owner || !store) throw new Error('not found');
-      if (approved) store.approved = true;
-      else stores.delete(owner);
+      if (!approved) { stores.delete(owner); return; }
+      if ((store.waitingPhoto?.id ?? null) !== photoId) throw new Error(PHOTO_CHANGED);
+      if (photoId) approvePhoto(photoId);
+      store.approved = true;
     },
   };
   return fake;

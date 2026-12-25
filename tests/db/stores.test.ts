@@ -28,12 +28,12 @@ test('a store waits for the owner, and only then are its prices public', async (
   const id = await open(SELLER, false);
   await post();
   expect(await prices()).toEqual([]);
-  expect((await rpc(OWNER, 'owner_queue')).stores).toEqual([{ id, placeId, approved: false }]);
+  expect((await rpc(OWNER, 'owner_queue')).stores).toEqual([{ id, placeId, approved: false, photo: null, waitingPhoto: null }]);
   await rpc(OWNER, 'owner_set_store', id, true);
   const [p] = await prices();
   expect(p).toMatchObject({ itemId: pork, kindId: null, placeId, amount: 1, unit: 'kg', paid: 36500, date: DAY, byStore: true });
-  expect(await mine()).toEqual({ id, placeId, approved: true, prices: [p] });
-  expect((await rpc(OWNER, 'owner_queue')).stores).toEqual([{ id, placeId, approved: true }]);
+  expect(await mine()).toEqual({ id, placeId, approved: true, photo: null, waitingPhoto: null, prices: [p] });
+  expect((await rpc(OWNER, 'owner_queue')).stores).toEqual([{ id, placeId, approved: true, photo: null, waitingPhoto: null }]);
 });
 
 test('others cannot approve a store, read it or change its prices', async () => {

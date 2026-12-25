@@ -126,6 +126,16 @@ create table lines (
 );
 create index on lines (list_id);
 
+-- A store's photos. The id is all others get: the list's own id is the store's secret code.
+create table store_photos (
+  id uuid primary key default gen_random_uuid(),
+  list_id uuid not null references lists on delete cascade,
+  jpeg bytea not null check (octet_length(jpeg) <= 153600 and substring(jpeg from 1 for 3) = '\xffd8ff'),
+  added_on date not null default manila_today(),
+  approved_at timestamptz -- null while it waits for the owner
+);
+create unique index on store_photos (list_id, (approved_at is null)); -- one public and one waiting
+
 create table price_reports (
   line_id uuid references lines on delete cascade,
   reporter uuid references auth.users on delete cascade,
@@ -141,6 +151,7 @@ alter table kinds enable row level security;
 alter table places enable row level security;
 alter table lists enable row level security;
 alter table lines enable row level security;
+alter table store_photos enable row level security;
 alter table price_reports enable row level security;
 alter table app_owner enable row level security;
 
@@ -162,6 +173,13 @@ from public_lines
 -- On the same day, what a shopper paid says more than what the store asks.
 order by item_id, kind_id, place_id, unit_type(unit), priced_on desc, posted_on is not null, created_at desc;
 
+-- The photo others may see at each place. Never add a column here that names a person or a list.
+create view public_photos as
+select distinct on (s.store_place) f.id, s.store_place as place_id, f.added_on, f.jpeg
+from store_photos f join lists s on s.id = f.list_id join places p on p.id = s.store_place
+where f.approved_at is not null and s.shared and not p.hidden
+order by s.store_place, f.approved_at desc; -- merged places can have two stores
+
 -- Rows as the JSON in src/types.ts -----------------------------------------
 
 create function item_json(i items) returns jsonb
@@ -179,6 +197,12 @@ create function place_json(p places) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', p.id, 'type', p.type, 'label', p.label, 'section', p.section, 'lat', p.lat, 'lng', p.lng,
     'mergedInto', p.merged_into, 'hidden', p.hidden)
+$$;
+
+-- The public photo of a store, or the one waiting for the owner.
+create function photo_json(p_list uuid, p_waiting boolean) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('id', id, 'date', added_on) from public.store_photos where list_id = p_list and (approved_at is null) = p_waiting
 $$;
 
 -- Who is asking ------------------------------------------------------------
@@ -225,7 +249,15 @@ language sql stable security definer set search_path = '' as $$
     'kinds', (select coalesce(jsonb_agg(public.kind_json(k)), '[]') from public.kinds k),
     'places', (select coalesce(jsonb_agg(public.place_json(p)), '[]') from public.places p),
     'prices', (select coalesce(jsonb_agg(jsonb_build_object('lineId', line_id, 'itemId', item_id, 'kindId', kind_id,
-      'placeId', place_id, 'amount', amount, 'unit', unit, 'paid', paid_centavos, 'date', priced_on, 'byStore', by_store)), '[]') from public.shared_prices))
+      'placeId', place_id, 'amount', amount, 'unit', unit, 'paid', paid_centavos, 'date', priced_on, 'byStore', by_store)), '[]') from public.shared_prices),
+    'photos', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'placeId', place_id, 'date', added_on)), '[]') from public.public_photos))
+$$;
+
+-- Nothing unless it is public, or the store itself or the owner asks.
+create function store_photo(p_id uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select replace(encode(f.jpeg, 'base64'), e'\n', '') from public.store_photos f join public.lists s on s.id = f.list_id
+  where f.id = p_id and (f.id in (select id from public.public_photos) or s.owner = auth.uid() or public.is_owner())
 $$;
 
 -- Signed-in people ---------------------------------------------------------
@@ -424,13 +456,14 @@ begin
       'place', (select count(*) + 1 from this_month where n > mine.month), 'of', (select count(*) from this_month)) from mine);
 end $$;
 
--- A store's own prices ----------------------------------------------------
+-- A store's own prices and photo ------------------------------------------
 
 create function my_store() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare me uuid := public.signed_in();
 begin
   return (select jsonb_build_object('id', s.id, 'placeId', s.store_place, 'approved', s.shared,
+    'photo', public.photo_json(s.id, false), 'waitingPhoto', public.photo_json(s.id, true),
     'prices', (select coalesce(jsonb_agg(jsonb_build_object('lineId', l.id, 'itemId', l.item_id, 'kindId', l.kind_id,
       'placeId', l.place_id, 'amount', l.amount, 'unit', l.unit, 'paid', l.paid_centavos, 'date', l.posted_on, 'byStore', true)), '[]')
       from public.lines l where l.list_id = s.id)
@@ -502,6 +535,27 @@ begin
   where s.id = l.list_id and s.owner = me and s.store_place is not null;
 end $$;
 
+-- Waits for the owner. Takes the place of one already waiting; the public one stays up.
+create function save_store_photo(p_jpeg text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := public.signed_in();
+  store uuid;
+begin
+  perform pg_advisory_xact_lock(hashtextextended(me::text, 0));
+  select id into store from public.lists where owner = me and store_place is not null;
+  if not found then raise exception 'no store'; end if;
+  delete from public.store_photos where list_id = store and approved_at is null;
+  insert into public.store_photos (list_id, jpeg) values (store, decode(p_jpeg, 'base64'));
+end $$;
+
+create function remove_store_photo() returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := public.signed_in();
+begin
+  delete from public.store_photos f using public.lists s where s.id = f.list_id and s.owner = me and s.store_place is not null;
+end $$;
+
 create function delete_account() returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.signed_in();
@@ -525,7 +579,8 @@ begin
     'items', (select coalesce(jsonb_agg(public.item_json(i)), '[]') from public.items i where not reviewed),
     'kinds', (select coalesce(jsonb_agg(public.kind_json(k)), '[]') from public.kinds k where not reviewed),
     'places', (select coalesce(jsonb_agg(public.place_json(p)), '[]') from public.places p where not reviewed),
-    'stores', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'placeId', store_place, 'approved', shared) order by shared, updated_at), '[]')
+    'stores', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'placeId', store_place, 'approved', shared,
+        'photo', public.photo_json(id, false), 'waitingPhoto', public.photo_json(id, true)) order by shared, updated_at), '[]')
       from public.lists where store_place is not null),
     'prices', (select coalesce(jsonb_agg(jsonb_build_object('lineId', l.id, 'itemId', l.item_id, 'kindId', l.kind_id,
         'placeId', l.place_id, 'amount', l.amount, 'unit', l.unit, 'paid', l.paid_centavos,
@@ -604,8 +659,32 @@ begin
   if not found then raise exception 'not found'; end if;
 end $$;
 
+-- Refuses a photo that is no longer the one waiting, so nothing the owner has not seen becomes public.
+create function approve_photo(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_list uuid;
+begin
+  select list_id into v_list from public.store_photos where id = p_id and approved_at is null for update;
+  if not found then raise exception 'the photo changed'; end if;
+  delete from public.store_photos where list_id = v_list and approved_at is not null; -- first, or the index refuses two
+  update public.store_photos set approved_at = now() where id = p_id;
+end $$;
+
+create function owner_set_photo(p_id uuid, p_approved boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.owner_only();
+  if p_approved then
+    perform public.approve_photo(p_id);
+  else
+    delete from public.store_photos where id = p_id;
+    if not found then raise exception 'the photo changed'; end if;
+  end if;
+end $$;
+
 -- Not approving a store removes it, so its person can ask again.
-create function owner_set_store(p_id uuid, p_approved boolean) returns void
+-- p_photo is the waiting photo the owner saw, approved together with the store.
+create function owner_set_store(p_id uuid, p_approved boolean, p_photo uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform public.owner_only();
@@ -615,6 +694,10 @@ begin
   elsif exists (select 1 from public.lists a join public.lists b on b.store_place = a.store_place and b.id <> a.id and b.shared where a.id = p_id) then
     raise exception 'this place already has a store';
   else
+    if (select id from public.store_photos where list_id = p_id and approved_at is null) is distinct from p_photo then
+      raise exception 'the photo changed';
+    end if;
+    if p_photo is not null then perform public.approve_photo(p_photo); end if;
     update public.lists set shared = true where id = p_id and store_place is not null;
   end if;
   if not found then raise exception 'not found'; end if;
@@ -626,7 +709,9 @@ revoke all on all tables in schema public from public, anon, authenticated;
 revoke all on all sequences in schema public from public, anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
 
-grant execute on function catalog() to anon, authenticated;
+grant execute on function catalog(), store_photo(uuid) to anon, authenticated;
 grant execute on function my_lists(), save_list(jsonb), delete_list(uuid), add_item(jsonb, text), add_kind(jsonb), add_place(jsonb),
   report_price(uuid), my_points(), my_store(), open_store(uuid), save_store_price(jsonb), remove_store_price(uuid), confirm_store_prices(),
-  delete_account(), is_owner(), owner_queue(), owner_rename(text, uuid, jsonb), owner_merge(text, uuid, uuid), owner_set_hidden(text, uuid, boolean), owner_set_store(uuid, boolean) to authenticated;
+  save_store_photo(text), remove_store_photo(),
+  delete_account(), is_owner(), owner_queue(), owner_rename(text, uuid, jsonb), owner_merge(text, uuid, uuid), owner_set_hidden(text, uuid, boolean),
+  owner_set_store(uuid, boolean, uuid), owner_set_photo(uuid, boolean) to authenticated;

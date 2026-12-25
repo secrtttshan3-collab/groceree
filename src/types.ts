@@ -14,7 +14,9 @@ export interface Line { id: string; itemId: string; kindId: string | null; wante
 export interface ShoppingList { id: string; date: string; shared: boolean; finished: boolean; lines: Line[]; updatedAt: string; dirty: boolean }
 export interface Price { lineId: string; itemId: string; kindId: string | null; placeId: string; amount: number; unit: Unit; paid: number; date: string;
   byStore?: boolean } // posted by the store itself, on that date; otherwise a shopper paid it
-export interface Catalog { market: Market; items: Item[]; kinds: Kind[]; places: Place[]; prices: Price[] }
+export interface PhotoInfo { id: string; date: string } // of a store's photo; date: the day it was added
+export interface Catalog { market: Market; items: Item[]; kinds: Kind[]; places: Place[]; prices: Price[];
+  photos?: (PhotoInfo & { placeId: string })[] } // of approved stores, one for each place at most; missing on a copy saved before there were photos
 export interface AppState { lang: Lang; accountId: string | null; catalog: Catalog | null; catalogAt: string | null;
   lists: ShoppingList[]; newItems: Item[]; newKinds: Kind[]; newPlaces: Place[]; deletedListIds: string[];
   askToShare: boolean; olderReceiptIds?: string[]; // receipts made before signing in, which askToShare is about

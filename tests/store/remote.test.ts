@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import migration from '../../supabase/migrations/001_init.sql?raw';
 import { Offline, supabaseRemote } from '../../src/store/remote';
-import { item, kind, list, stall } from '../make';
+import { item, jpeg, kind, list, stall } from '../make';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -18,7 +18,10 @@ test('every call matches a function and its argument names in the migration', as
   await r.addItem(item(), 'en'); await r.addKind(kind()); await r.addPlace(stall()); await r.reportPrice('x');
   await r.isOwner(); await r.ownerQueue(); await r.ownerRename('item', 'x', { en: 'A' }); await r.ownerMerge('item', 'x', 'y');
   await r.ownerSetHidden('price', 'x', true); await r.deleteAccount();
-  expect(calls).toHaveLength(14);
+  await r.ownerSetStore('x', true); await r.ownerSetPhoto('x', true); await r.myStore(); await r.openStore('x');
+  await r.saveStorePrice({ lineId: null, itemId: 'x', kindId: null, amount: 1, unit: 'kg', paid: 100 }); await r.removeStorePrice('x'); await r.confirmStorePrices();
+  await r.storePhoto('x'); await r.saveStorePhoto(jpeg()); await r.removeStorePhoto();
+  expect(calls).toHaveLength(24);
   for (const [name, args] of calls) {
     const declared = new RegExp(`create function ${name}\\(([^)]*)\\)`).exec(migration)![1];
     expect([name, args.sort()]).toEqual([name, declared.split(',').map(a => a.trim().split(' ')[0]).filter(Boolean).sort()]);
