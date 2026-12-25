@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState, type FormEvent } from 'react';
 import { useT } from '../i18n';
-import { useStore } from '../store/local';
+import { getState, useStore } from '../store/local';
 import { Offline, type Remote } from '../store/remote';
 import { answerShare, clearPhone, replaceAccount, signIn, signOut, sync } from '../store/sync';
 import { useAction } from '../useAction';
@@ -171,8 +171,10 @@ function DeleteAccount({ remote, onDeleted }: { remote: Remote; onDeleted: () =>
   const { busy, error, run } = useAction();
   const [asked, setAsked] = useState(false);
   const remove = () => run(async () => {
-    // A receipt just made private must reach the server first, or its prices would stay shared.
+    // A receipt just made private or deleted must reach the server first, or its prices would stay shared for good.
     if (await sync(remote) === 'offline') throw new Offline();
+    const { deletedListIds, lists } = getState();
+    if (deletedListIds.length || lists.some(l => l.finished && !l.shared && l.dirty)) throw new Error('the server may still share a private or deleted receipt');
     await remote.deleteAccount();
     onDeleted();
     clearPhone();

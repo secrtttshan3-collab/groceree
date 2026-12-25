@@ -194,6 +194,34 @@ test('a failed deletion keeps everything on the phone', async () => {
   expect(getState().lists).toHaveLength(1);
 });
 
+test.each(['made private', 'deleted'])('the account is not deleted while the server still shares a receipt %s here', async how => {
+  await signIn(fake, 'a@example.com', '123456');
+  const l = seed({ shared: true });
+  await fake.saveList(l);
+  refuseLists();
+  vi.spyOn(fake, 'deleteList').mockRejectedValue(new Error('refused'));
+  update(s => how === 'deleted'
+    ? { ...s, lists: [], deletedListIds: [l.id] }
+    : { ...s, lists: [{ ...l, shared: false, updatedAt: new Date().toISOString() }] });
+  const remove = vi.spyOn(fake, 'deleteAccount');
+  render(<AccountScreen remote={fake} />);
+  await tap('deleteAccount');
+  await tap('deleteYes');
+  await has('deleteFailed');
+  expect(remove).not.toHaveBeenCalled();
+  expect(getState().accountId).toBe('a@example.com');
+});
+
+test('another refused list does not stop the account from being deleted', async () => {
+  await signIn(fake, 'a@example.com', '123456');
+  refuseLists();
+  seed({ finished: false });
+  render(<AccountScreen remote={fake} />);
+  await tap('deleteAccount');
+  await tap('deleteYes');
+  await has('deleted');
+});
+
 test('the privacy notice says how to reach the owner', () => {
   render(<PrivacyScreen />);
   expect(screen.getByRole('link', { name: CONTACT }).getAttribute('href')).toBe(`mailto:${CONTACT}`);
