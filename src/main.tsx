@@ -1,6 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { fakeRemote } from './store/fakeRemote';
+import { supabaseRemote } from './store/remote';
+import { startSync } from './store/sync';
 import './styles.css';
+
+// Read directly, so the made-up market is left out of the real build.
+startSync(import.meta.env.VITE_SUPABASE_URL
+  ? supabaseRemote(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
+  : fakeRemote());
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

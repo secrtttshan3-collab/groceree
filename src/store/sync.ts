@@ -1,0 +1,249 @@
+import { resolve } from '../core/names';
+import { mergeOpen } from '../core/receipts';
+import type { AppState, Catalog, Lang, Line, ShoppingList } from '../types';
+import { getState, subscribe, update } from './local';
+import { Offline, type Remote } from './remote';
+
+export type SyncResult = 'ok' | 'offline' | 'failed';
+
+/** Names everything not yet on the server; empty when all is sent. */
+const unsent = (s: AppState): string => [
+  ...s.lists.filter(l => l.dirty).map(l => l.id + l.updatedAt),
+  ...[...s.newItems, ...s.newKinds, ...s.newPlaces].map(x => x.id),
+  ...s.deletedListIds,
+].join();
+
+// One at a time: a sync must not run while the account is changing.
+let last: Promise<unknown> = Promise.resolve();
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const run = last.then(job);
+  last = run.catch(() => {});
+  return run;
+}
+
+async function isMine(r: Remote): Promise<boolean> {
+  const id = await r.userId();
+  return id !== null && id === getState().accountId;
+}
+
+async function mustBeMine(r: Remote): Promise<void> {
+  if (!await isMine(r)) throw new Error('the account changed during a sync'); // in another tab
+}
+
+const mapLines = (s: AppState, fn: (l: Line) => Line): ShoppingList[] => s.lists.map(l => ({ ...l, lines: l.lines.map(fn) }));
+
+/**
+ * The server never reopens a receipt, so what an open list here added to one moves to a new list.
+ * `sent` holds the open lists the server was just given, and may have ignored.
+ */
+function splitFinished(lists: ShoppingList[], server: ShoppingList[], sent: Set<string>): ShoppingList[] {
+  const receipts = new Map(server.filter(l => l.finished).map(l => [l.id, l]));
+  return lists.flatMap(l => {
+    const receipt = receipts.get(l.id);
+    if (!receipt || l.finished || !(l.dirty || sent.has(l.id))) return [l];
+    const onReceipt = new Set(receipt.lines.map(x => x.id));
+    const added = l.lines.filter(x => !onReceipt.has(x.id)).map(x => ({ ...x, id: crypto.randomUUID() }));
+    return added.length ? [{ ...l, id: crypto.randomUUID(), lines: added, dirty: true }, receipt] : [receipt];
+  });
+}
+
+/** Shows the new prices and follows merged ids everywhere on this phone. */
+function takeCatalog(s: AppState, catalog: Catalog): AppState {
+  const merged = <T extends { mergedInto: string | null }>(rows: T[]) => rows.filter(x => x.mergedInto);
+  const [items, kinds, places] = [merged(catalog.items), merged(catalog.kinds), merged(catalog.places)];
+  const missing = (rows: { id: string }[]) => {
+    const known = new Set(rows.map(x => x.id));
+    return (x: { id: string }) => !known.has(x.id);
+  };
+  return {
+    ...s, catalog, catalogAt: new Date().toISOString(),
+    // Kept until now, so a new name could be read even if the signal dropped after sending it.
+    newItems: s.newItems.filter(missing(catalog.items)),
+    newKinds: s.newKinds.filter(missing(catalog.kinds)).map(k => ({ ...k, itemId: resolve(k.itemId, items) })),
+    newPlaces: s.newPlaces.filter(missing(catalog.places)),
+    lists: mapLines(s, l => ({
+      ...l, itemId: resolve(l.itemId, items), kindId: l.kindId && resolve(l.kindId, kinds), placeId: l.placeId && resolve(l.placeId, places),
+    })),
+  };
+}
+
+async function exchange(r: Remote): Promise<SyncResult> {
+  const refused = new Set<string>();
+  const sent = new Set<string>();
+
+  /** One refused row stays here for next time and does not hold back the rest. */
+  async function attempt(id: string, job: () => Promise<void>) {
+    await mustBeMine(r);
+    try {
+      await job();
+    } catch (e) {
+      if (e instanceof Offline) throw e;
+      console.error('refused by the server', e);
+      refused.add(id);
+    }
+  }
+
+  async function send() {
+    for (const id of getState().deletedListIds) {
+      await attempt(id, async () => {
+        await r.deleteList(id);
+        update(s => ({ ...s, deletedListIds: s.deletedListIds.filter(x => x !== id) }));
+      });
+    }
+
+    const rename = <T extends { id: string }>(rows: T[], from: string, id: string) => rows.map(x => x.id === from ? { ...x, id } : x);
+    for (const i of getState().newItems) {
+      await attempt(i.id, async () => {
+        const id = await r.addItem(i, Object.keys(i.names)[0] as Lang);
+        update(s => ({
+          ...s, newItems: rename(s.newItems, i.id, id), newKinds: s.newKinds.map(k => k.itemId === i.id ? { ...k, itemId: id } : k),
+          lists: mapLines(s, l => l.itemId === i.id ? { ...l, itemId: id } : l),
+        }));
+      });
+    }
+    for (const k of getState().newKinds) {
+      await attempt(k.id, async () => {
+        const id = await r.addKind(k);
+        update(s => ({ ...s, newKinds: rename(s.newKinds, k.id, id), lists: mapLines(s, l => l.kindId === k.id ? { ...l, kindId: id } : l) }));
+      });
+    }
+    for (const p of getState().newPlaces) {
+      await attempt(p.id, async () => {
+        const id = await r.addPlace(p);
+        update(s => ({ ...s, newPlaces: rename(s.newPlaces, p.id, id), lists: mapLines(s, l => l.placeId === p.id ? { ...l, placeId: id } : l) }));
+      });
+    }
+
+    if (getState().lists.some(l => l.dirty && !l.finished)) {
+      const server = await r.myLists();
+      await mustBeMine(r);
+      update(s => ({ ...s, lists: splitFinished(s.lists, server, new Set()) }));
+    }
+    let held: number | null = null;
+    for (const l of getState().lists.filter(x => x.dirty)) {
+      await attempt(l.id, async () => {
+        const reply = await r.saveList(l);
+        if (l.finished && l.shared) held = (held ?? 0) + reply.held;
+        if (!l.finished) sent.add(l.id);
+        update(s => ({
+          ...s, heldCount: held ?? s.heldCount,
+          lists: s.lists.map(x => x.id === l.id && x.updatedAt === l.updatedAt ? { ...x, dirty: false } : x),
+        }));
+      });
+    }
+  }
+
+  /** Takes the server's lists, except where this phone has something newer. True if open lists were merged. */
+  async function receive(): Promise<boolean> {
+    const server = await r.myLists();
+    await mustBeMine(r);
+    let didMerge = false;
+    update(s => {
+      const mine = splitFinished(s.lists, server, sent).filter(l => l.dirty);
+      const skip = new Set([...mine.map(l => l.id), ...s.deletedListIds]);
+      // Merging a refused list would delete the server's copy of the other one for a list it will not take.
+      const stuck = mine.filter(l => refused.has(l.id));
+      const { lists, removedIds } = mergeOpen([...mine.filter(l => !refused.has(l.id)), ...server.filter(l => !skip.has(l.id))]);
+      didMerge = removedIds.length > 0;
+      return { ...s, lists: [...stuck, ...lists], deletedListIds: [...s.deletedListIds, ...removedIds] };
+    });
+    return didMerge;
+  }
+
+  try {
+    const signedIn = await isMine(r);
+    if (signedIn) await send();
+    const catalog = await r.catalog();
+    update(s => takeCatalog(s, catalog));
+    if (signedIn && await receive()) await send();
+    return refused.size ? 'failed' : 'ok';
+  } catch (e) {
+    if (e instanceof Offline) return 'offline';
+    console.error('sync failed', e);
+    return 'failed';
+  }
+}
+
+let waiting: Promise<SyncResult> | null = null;
+
+/** Sends what is new here and fetches what is new there. Visitors, and people whose session ended, only fetch prices. */
+export function sync(r: Remote): Promise<SyncResult> {
+  return waiting ??= inTurn(() => {
+    waiting = null;
+    return exchange(r);
+  });
+}
+
+/** Forgets the person, not the language or the prices. Drops anything unsent, so ask first. */
+export function clearPhone(): void {
+  update(s => ({
+    lang: s.lang, catalog: s.catalog, catalogAt: s.catalogAt, accountId: null,
+    lists: [], newItems: [], newKinds: [], newPlaces: [], deletedListIds: [], askToShare: false, heldCount: 0,
+  }));
+}
+
+/** Rejects when the code is wrong or there is no signal. After 'otherUnsent' nothing is sent until `replaceAccount`. */
+export function signIn(r: Remote, email: string, code: string): Promise<'done' | 'otherUnsent'> {
+  return inTurn(async () => {
+    const id = await r.verifyCode(email, code);
+    const before = getState();
+    if (before.accountId && before.accountId !== id) {
+      if (unsent(before)) return 'otherUnsent';
+      clearPhone();
+    }
+    update(s => {
+      if (s.accountId) return s;
+      const older = s.lists.filter(l => l.finished && !l.shared).map(l => l.id);
+      return { ...s, accountId: id, lists: s.lists.map(l => ({ ...l, dirty: true })), askToShare: older.length > 0, olderReceiptIds: older };
+    });
+    await exchange(r);
+    return 'done';
+  });
+}
+
+/** The shopper agreed to drop the other person's unsent receipts. */
+export function replaceAccount(r: Remote): Promise<void> {
+  return inTurn(async () => {
+    const id = await r.userId();
+    if (!id) throw new Error('sign in first');
+    if (id !== getState().accountId) {
+      clearPhone();
+      update(s => ({ ...s, accountId: id }));
+    }
+    await exchange(r);
+  });
+}
+
+export function signOut(r: Remote): Promise<'done' | 'unsent'> {
+  return inTurn(async () => {
+    if (unsent(getState())) await exchange(r);
+    if (unsent(getState())) return 'unsent';
+    await r.signOut();
+    clearPhone();
+    return 'done';
+  });
+}
+
+/** Whether to share the prices on receipts made before signing in. */
+export function answerShare(yes: boolean): void {
+  update(s => ({
+    ...s, askToShare: false, olderReceiptIds: [],
+    lists: yes ? s.lists.map(l => s.olderReceiptIds?.includes(l.id) ? { ...l, shared: true, dirty: true, updatedAt: new Date().toISOString() } : l) : s.lists,
+  }));
+}
+
+export function startSync(r: Remote): void {
+  const go = () => { void sync(r); };
+  let timer: ReturnType<typeof setTimeout>;
+  let seen = unsent(getState());
+  subscribe(() => {
+    const now = unsent(getState());
+    if (now === seen) return; // so a refused row is not sent again and again
+    seen = now;
+    clearTimeout(timer);
+    if (now && getState().accountId) timer = setTimeout(go, 2000);
+  });
+  window.addEventListener('online', go);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(); });
+  go();
+}

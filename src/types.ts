@@ -16,4 +16,5 @@ export interface Price { lineId: string; itemId: string; kindId: string | null; 
 export interface Catalog { market: Market; items: Item[]; kinds: Kind[]; places: Place[]; prices: Price[] }
 export interface AppState { lang: Lang; accountId: string | null; catalog: Catalog | null; catalogAt: string | null;
   lists: ShoppingList[]; newItems: Item[]; newKinds: Kind[]; newPlaces: Place[]; deletedListIds: string[];
-  askToShare: boolean; heldCount: number } // heldCount: prices kept back by the daily limit
+  askToShare: boolean; olderReceiptIds?: string[]; // receipts made before signing in, which askToShare is about
+  heldCount: number } // heldCount: prices kept back by the daily limit

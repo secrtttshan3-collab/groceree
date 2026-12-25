@@ -1,0 +1,68 @@
+import { createClient, isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js';
+import type { Catalog, Item, Kind, Lang, Names, Place, Price, ShoppingList } from '../types';
+
+export type Named = 'item' | 'kind' | 'place';
+export interface OwnerQueue { items: Item[]; kinds: Kind[]; places: Place[]; prices: (Price & { reports: number })[] }
+
+/** Calls reject with Offline when there is no signal, and with any other error when refused. */
+export interface Remote {
+  userId(): Promise<string | null>; requestCode(email: string): Promise<void>; verifyCode(email: string, code: string): Promise<string>; signOut(): Promise<void>;
+  catalog(): Promise<Catalog>; myLists(): Promise<ShoppingList[]>; saveList(l: ShoppingList): Promise<{ held: number }>; deleteList(id: string): Promise<void>;
+  addItem(i: Item, lang: Lang): Promise<string>; addKind(k: Kind): Promise<string>; addPlace(p: Place): Promise<string>;
+  reportPrice(lineId: string): Promise<void>; deleteAccount(): Promise<void>; isOwner(): Promise<boolean>; ownerQueue(): Promise<OwnerQueue>;
+  ownerRename(type: Named, id: string, names: Names): Promise<void>; ownerMerge(type: Named, from: string, into: string): Promise<void>;
+  ownerSetHidden(type: Named | 'price', id: string, hidden: boolean): Promise<void>;
+}
+
+export class Offline extends Error {}
+
+const GIVE_UP_MS = 60_000; // a stuck request would hold up every later sync
+
+export function supabaseRemote(url: string, key: string): Remote {
+  const db = createClient(url, key, {
+    auth: { detectSessionInUrl: false }, // the part after # is the app's own page name
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout?.(GIVE_UP_MS) }) },
+  });
+
+  const check = (error: AuthError | null) => {
+    if (error) throw isAuthRetryableFetchError(error) ? new Offline(error.message) : error;
+  };
+  async function call<T = void>(name: string, args?: object): Promise<T> {
+    const { data, error, status } = await db.rpc(name, args);
+    if (error) throw status === 0 ? new Offline(error.message) : error;
+    return data as T;
+  }
+
+  return {
+    async userId() {
+      const { data, error } = await db.auth.getSession();
+      if (isAuthRetryableFetchError(error)) check(error); // any other error means the session is over
+      return data.session?.user.id ?? null;
+    },
+    async requestCode(email) { check((await db.auth.signInWithOtp({ email })).error); },
+    async verifyCode(email, token) {
+      const { data, error } = await db.auth.verifyOtp({ email, token, type: 'email' });
+      check(error);
+      return data.user!.id;
+    },
+    // 'local' signs this phone out even when the server cannot be told, so its error does not matter.
+    async signOut() { await db.auth.signOut({ scope: 'local' }); },
+    catalog: () => call('catalog'),
+    myLists: () => call('my_lists'),
+    saveList: p => call('save_list', { p }),
+    deleteList: p_id => call('delete_list', { p_id }),
+    addItem: (p, p_lang) => call('add_item', { p, p_lang }),
+    addKind: p => call('add_kind', { p }),
+    addPlace: p => call('add_place', { p }),
+    reportPrice: p_line => call('report_price', { p_line }),
+    async deleteAccount() {
+      await call('delete_account');
+      await db.auth.signOut({ scope: 'local' });
+    },
+    isOwner: () => call('is_owner'),
+    ownerQueue: () => call('owner_queue'),
+    ownerRename: (p_type, p_id, p_names) => call('owner_rename', { p_type, p_id, p_names }),
+    ownerMerge: (p_type, p_from, p_into) => call('owner_merge', { p_type, p_from, p_into }),
+    ownerSetHidden: (p_type, p_id, p_hidden) => call('owner_set_hidden', { p_type, p_id, p_hidden }),
+  };
+}

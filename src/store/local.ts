@@ -24,7 +24,7 @@ let state = load();
 let failed = false;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(l => l());
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 globalThis.window?.addEventListener('storage', e => {
   if (e.key === KEY || e.key === null) { state = load(); notify(); }
