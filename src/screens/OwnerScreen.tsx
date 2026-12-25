@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { RemotePhoto } from '../components/RemotePhoto';
 import { itemLabel, placeLabel, similar } from '../core/names';
 import { formatPesos } from '../core/units';
 import { useT, type Key } from '../i18n';
 import { amountText } from '../i18n/units';
 import { useStore } from '../store/local';
-import type { Named, OwnerQueue, Remote } from '../store/remote';
+import { PHOTO_CHANGED, type Named, type OwnerQueue, type Remote } from '../store/remote';
 import { sync } from '../store/sync';
 import type { Catalog, Item, Kind, Lang, Names, Place, Price } from '../types';
 import { useAction } from '../useAction';
@@ -127,22 +128,54 @@ function PriceRow({ remote, price: p, catalog, hidden, onSet }: {
 
 function StoreRow({ remote, store, name, onDone }: { remote: Remote; store: OwnerQueue['stores'][number]; name: string; onDone: () => Promise<void> }) {
   const t = useT();
-  const { busy, error, run } = useAction();
+  const { busy, error, setError, run } = useAction();
   const [asked, setAsked] = useState(false);
-  const set = (approved: boolean) => run(async () => {
-    await remote.ownerSetStore(store.id, approved);
+  const [shownId, setShownId] = useState<string | null>(null); // the waiting photo on screen
+  const { photo, waitingPhoto: waiting } = store;
+  const isUnseen = waiting !== null && waiting.id !== shownId; // never approved like this
+  const decide = (job: () => Promise<void>, failed?: Key) => run(async () => {
+    try {
+      await job();
+    } catch (e) {
+      if ((e as Error).message !== PHOTO_CHANGED) throw e;
+      await onDone();
+      return setError('photoChanged');
+    }
     await onDone();
-  }, approved ? 'storeNotOpened' : 'tryAgain');
+  }, failed);
+  const picture = (id: string, onShown?: () => void) =>
+    <RemotePhoto key={id} remote={remote} id={id} alt={t('photoOf', { place: name })} onShown={onShown} onReload={() => void run(onDone)} />;
+  const removal = (id: string) =>
+    <button type="button" disabled={busy} onClick={() => decide(() => remote.ownerSetPhoto(id, false))}>{t('removePhoto')}</button>;
   return (
     <Row name={name} error={error}>
       <p>{store.approved ? t('storeIsApproved') : t('storeCheck', { code: storeCode(store.id) })}</p>
+      {photo && (
+        <fieldset>
+          <legend>{t('photoNow')}</legend>
+          {picture(photo.id)}
+          <p className="actions">{removal(photo.id)}</p>
+        </fieldset>
+      )}
+      {waiting && (
+        <fieldset>
+          <legend>{t('photoNew')}</legend>
+          {picture(waiting.id, () => setShownId(waiting.id))}
+          <p className="actions">
+            {/* Approving the store approves its photo too. */}
+            {store.approved && <button type="button" disabled={busy || isUnseen} onClick={() => decide(() => remote.ownerSetPhoto(waiting.id, true))}>{t('approvePhoto')}</button>}
+            {removal(waiting.id)}
+          </p>
+        </fieldset>
+      )}
       {asked && <p role="alert">{t('removeStoreText')}</p>}
       <p className="actions">
         {asked ? <>
           <button type="button" disabled={busy} onClick={() => setAsked(false)}>{t('cancel')}</button>
-          <button type="button" disabled={busy} onClick={() => set(false)}>{t('deleteYes')}</button>
+          <button type="button" disabled={busy} onClick={() => decide(() => remote.ownerSetStore(store.id, false))}>{t('deleteYes')}</button>
         </> : <>
-          {!store.approved && <button type="button" disabled={busy} onClick={() => set(true)}>{t('approve')}</button>}
+          {!store.approved && <button type="button" disabled={busy || isUnseen}
+            onClick={() => decide(() => remote.ownerSetStore(store.id, true, waiting?.id), 'storeNotOpened')}>{t('approve')}</button>}
           <button type="button" disabled={busy} onClick={() => setAsked(true)}>{t('removeStore')}</button>
         </>}
       </p>

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePerUnit } from '../components/Bought';
 import { ItemPicker } from '../components/ItemPicker';
 import { KindField, NumberField, readAmount, UnitField } from '../components/LineFields';
+import { PhotoInputs } from '../components/PhotoInputs';
 import { PlacePicker } from '../components/PlacePicker';
+import { RemotePhoto } from '../components/RemotePhoto';
 import { today } from '../core/dates';
 import { itemLabel, placeLabel, resolve, withOwn } from '../core/names';
 import { isCurrent, isOdd, knownPrices, unitPrice, usual } from '../core/prices';
@@ -71,15 +73,42 @@ export function StoreScreen({ remote }: { remote: Remote }) {
       <h2>{placeLabel(c.places, store.placeId)}</h2>
       <p className={store.approved ? undefined : 'banner'}>{store.approved ? t('storeApproved') : t('storeWaiting', { code: storeCode(store.id) })}</p>
       {problem}
+      <StorePhotos store={store} remote={remote} busy={busy} act={act} onReload={() => void run(load)} />
       <StorePrices store={store} remote={remote} busy={busy} act={act} />
       <CloseStore busy={busy} onClose={() => act(() => remote.deleteList(store.id))} />
     </>
   );
 }
 
-interface PricesProps { store: Store; remote: Remote; busy: boolean; act: (job: () => Promise<void>) => Promise<void> }
+interface PartProps { store: Store; remote: Remote; busy: boolean; act: (job: () => Promise<void>) => Promise<void> }
 
-function StorePrices({ store, remote, busy, act }: PricesProps) {
+function StorePhotos({ store, remote, busy, act, onReload }: PartProps & { onReload: () => void }) {
+  const t = useT();
+  const c = useCatalog();
+  const photos = [
+    { photo: store.photo, text: t('storePhotoPublic') },
+    { photo: store.waitingPhoto, text: t(store.approved ? 'storePhotoWaiting' : 'storePhotoLater') },
+  ];
+  return (
+    <section>
+      <h2>{t('storePhotoTitle')}</h2>
+      <p>{t('storePhotoHelp')}</p>
+      {photos.map(({ photo, text }) => photo && (
+        <div key={photo.id}>
+          <RemotePhoto remote={remote} id={photo.id} alt={t('photoOf', { place: placeLabel(c.places, store.placeId) })} onReload={onReload} />
+          <p>{text}</p>
+        </div>
+      ))}
+      <div className="actions">
+        <PhotoInputs take="takeStorePhoto" onPick={jpeg => act(() => remote.saveStorePhoto(jpeg))} />
+        {(store.photo || store.waitingPhoto) &&
+          <button type="button" className="quiet" disabled={busy} onClick={() => act(() => remote.removeStorePhoto())}>{t('removePhoto')}</button>}
+      </div>
+    </section>
+  );
+}
+
+function StorePrices({ store, remote, busy, act }: PartProps) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();

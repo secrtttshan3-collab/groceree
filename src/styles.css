@@ -109,7 +109,8 @@ input[type='file'] { position: absolute; width: 1px; height: 1px; min-height: 0;
 dialog { box-sizing: border-box; width: min(100% - 2rem, var(--column)); padding: 1rem; color: var(--ink); background: #fff; border: 0; border-radius: 12px; }
 dialog::backdrop { background: #14211ab3; }
 dialog h2 { margin: 0 0 0.75rem; }
-dialog img { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto; }
+:is(dialog img, .picture) { display: block; max-width: 100%; max-height: 60vh; }
+dialog img { margin: 0 auto; }
 .check { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; margin: 0; }
 .check input { flex: none; width: 32px; min-height: 32px; margin: 0; accent-color: var(--leaf); }
 .check > span:last-child { flex: 1; }

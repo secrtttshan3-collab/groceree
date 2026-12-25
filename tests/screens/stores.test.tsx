@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../src/App';
 import { today } from '../../src/core/dates';
 import { t, type Key } from '../../src/i18n';
+import { pictureUrl } from '../../src/core/photos';
+import { shrink } from '../../src/shrink';
 import { fakeRemote } from '../../src/store/fakeRemote';
 import { getState, reset, update } from '../../src/store/local';
+import { Offline } from '../../src/store/remote';
 import { signIn, sync } from '../../src/store/sync';
 import type { Price } from '../../src/types';
-import { addDays, item, kind, price, stall } from '../make';
+import { addDays, item, jpeg, kind, price, stall } from '../make';
+
+vi.mock('../../src/shrink');
 
 const DAY = today();
 const SELLER = 'seller@example.com', OWNER = 'owner@example.com';
@@ -25,14 +30,15 @@ const code = async () => (await fake.myStore())!.id.slice(0, 4).toUpperCase();
 const go = (page: string) => act(() => { location.hash = page; window.dispatchEvent(new HashChangeEvent('hashchange')); });
 const offer = (o: object = {}) => ({ lineId: null, itemId: 'pork', kindId: null, amount: 1, unit: 'kg' as const, paid: 36500, ...o });
 
-async function start({ as = SELLER, prices = [] as Price[], store = false, approved = false, page = 'store' } = {}) {
+async function start({ as = SELLER, prices = [] as Price[], store = false, approved = false, photo = false, page = 'store' } = {}) {
   fake = fakeRemote({ market: { name: 'Market', lat: 10.3, lng: 123.9, sections: ['Meat'] }, items: [pork], kinds: [belly], places: [nine, ten], prices });
   if (store) {
     await fake.verifyCode(SELLER, '123456');
     await fake.openStore('nine');
     const { id } = (await fake.myStore())!;
     await fake.saveStorePrice(offer());
-    if (approved) await fake.ownerSetStore(id, true);
+    if (photo) await fake.saveStorePhoto(jpeg('first'));
+    if (approved) await fake.ownerSetStore(id, true, (await fake.myStore())!.waitingPhoto?.id);
   }
   await sync(fake);
   if (as) await signIn(fake, as, '123456');
@@ -41,7 +47,10 @@ async function start({ as = SELLER, prices = [] as Price[], store = false, appro
   render(<App remote={fake} />);
 }
 
-beforeEach(() => { user = userEvent.setup(); });
+beforeEach(() => {
+  user = userEvent.setup();
+  vi.mocked(shrink).mockReset().mockResolvedValue(jpeg('new'));
+});
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); reset(); location.hash = ''; });
 
 test('the page is found under Account, and asks a visitor to sign in', async () => {
@@ -202,4 +211,122 @@ test('the owner checks the code, approves the store, and can remove it after a s
   await press('deleteYes');
   await waitFor(() => expect(screen.queryByRole('group')).toBeNull());
   expect(getState().catalog!.prices).toEqual([]);
+});
+
+const FILE = new File(['picture'], 'store.jpg', { type: 'image/jpeg' });
+const pick = async () => user.upload(await screen.findByLabelText(say('takeStorePhoto')), FILE);
+const pictures = () => screen.queryAllByAltText(say('photoOf', { place: 'Meat, Stall 9' })) as HTMLImageElement[];
+const images = () => pictures().map(x => x.src);
+const seen = (...fills: string[]) => fills.map(x => pictureUrl(jpeg(x)));
+
+describe('photos of a store', () => {
+  test('a store that is applying adds a photo, which waits', async () => {
+    await start({ store: true });
+    await has('storePhotoHelp');
+    expect(screen.queryByRole('button', { name: say('removePhoto') })).toBeNull();
+    await pick();
+    await has('storePhotoLater');
+    await waitFor(() => expect(images()).toEqual(seen('new')));
+    expect((await fake.catalog()).photos).toEqual([]);
+  });
+
+  test('an approved store changes its photo, and the old one stays up', async () => {
+    await start({ store: true, approved: true, photo: true });
+    await has('storePhotoPublic');
+    await pick();
+    await has('storePhotoWaiting');
+    await has('storePhotoPublic');
+    await waitFor(() => expect(images()).toEqual(seen('first', 'new')));
+    expect((await fake.catalog()).photos).toMatchObject([{ id: (await fake.myStore())!.photo!.id }]);
+  });
+
+  test('a store removes its photo', async () => {
+    await start({ store: true, approved: true, photo: true });
+    await tap('removePhoto');
+    await waitFor(() => expect(screen.queryByText(say('storePhotoPublic'))).toBeNull());
+    expect(await fake.myStore()).toMatchObject({ approved: true, photo: null });
+    await waitFor(() => expect(getState().catalog!.photos).toEqual([]));
+  });
+
+  test('adding a photo without a signal says so', async () => {
+    await start({ store: true });
+    await has('storePhotoHelp');
+    fake.offline = true;
+    await pick();
+    await has('noSignal');
+    fake.offline = false;
+    expect(await fake.myStore()).toMatchObject({ waitingPhoto: null });
+  });
+});
+
+describe('the owner and photos of stores', () => {
+  const row = async () => within(await screen.findByRole('group', { name: 'Meat, Stall 9' }));
+  const part = async (key: Key) => within(await screen.findByRole('group', { name: say(key) }));
+  const button = async (at: Promise<ReturnType<typeof within>>, key: Key) => (await at).getByRole('button', { name: say(key) }) as HTMLButtonElement;
+  /** The picture has been drawn. */
+  const load = async (fill: string) => fireEvent.load(await waitFor(() => {
+    const found = pictures().find(x => x.src === pictureUrl(jpeg(fill)));
+    if (!found) throw new Error(`no picture ${fill}`);
+    return found;
+  }));
+  const storeSaves = async (fill: string) => {
+    await fake.verifyCode(SELLER, '123456');
+    await fake.saveStorePhoto(jpeg(fill));
+    await fake.verifyCode(OWNER, '123456');
+  };
+
+  test('the owner approves a store together with the photo shown', async () => {
+    await start({ as: OWNER, store: true, photo: true, page: 'owner' });
+    expect((await button(row(), 'approve')).disabled).toBe(true);
+    expect((await part('photoNew')).queryByRole('button', { name: say('approvePhoto') })).toBeNull();
+    await load('first');
+    await user.click(await button(row(), 'approve'));
+    await has('storeIsApproved');
+    expect(getState().catalog!.photos).toMatchObject([{ placeId: 'nine' }]);
+    await part('photoNow');
+  });
+
+  test('a photo that did not arrive cannot be approved, and can be asked for again', async () => {
+    await start({ as: OWNER, store: true, photo: true });
+    vi.spyOn(fake, 'storePhoto').mockRejectedValueOnce(new Offline());
+    go('owner');
+    await has('tryAgain');
+    expect((await button(row(), 'approve')).disabled).toBe(true);
+    await user.click(await button(part('photoNew'), 'reload'));
+    await load('first');
+    expect((await button(row(), 'approve')).disabled).toBe(false);
+  });
+
+  test('a photo that changed meanwhile is not approved, and the new one is shown', async () => {
+    await start({ as: OWNER, store: true, photo: true, page: 'owner' });
+    await load('first');
+    await storeSaves('second');
+    await user.click(await button(row(), 'approve'));
+    await has('photoChanged');
+    await waitFor(() => expect(images()).toEqual(seen('second')));
+    expect((await fake.ownerQueue()).stores).toMatchObject([{ approved: false, photo: null }]);
+    expect((await button(row(), 'approve')).disabled).toBe(true);
+    await load('second');
+    await user.click(await button(row(), 'approve'));
+    await has('storeIsApproved');
+    expect(screen.queryByText(say('photoChanged'))).toBeNull();
+  });
+
+  test('the owner approves or removes a later photo without closing the store', async () => {
+    await start({ as: OWNER, store: true, approved: true, photo: true });
+    await storeSaves('second');
+    go('owner');
+    expect((await button(part('photoNew'), 'approvePhoto')).disabled).toBe(true);
+    await load('second');
+    await user.click(await button(part('photoNew'), 'approvePhoto'));
+    await waitFor(() => expect(images()).toEqual(seen('second')));
+    await storeSaves('third');
+    cleanup();
+    render(<App remote={fake} />);
+    await user.click(await button(part('photoNew'), 'removePhoto'));
+    await waitFor(() => expect(images()).toEqual(seen('second')));
+    await user.click(await button(part('photoNow'), 'removePhoto'));
+    await waitFor(() => expect(images()).toEqual([]));
+    expect((await fake.ownerQueue()).stores).toMatchObject([{ approved: true, photo: null, waitingPhoto: null }]);
+  });
 });
