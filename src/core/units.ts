@@ -1,0 +1,34 @@
+import type { Unit, UnitType } from '../types';
+
+const BASE: Record<Unit, [UnitType, number]> = {
+  kg: ['kilo', 1], g: ['kilo', 0.001], guhit: ['kilo', 0.1], // a guhit is 100 g
+  L: ['litre', 1], mL: ['litre', 0.001],
+  piece: ['piece', 1], dozen: ['piece', 12],
+  bundle: ['bundle', 1], pile: ['pile', 1], visit: ['visit', 1],
+};
+
+export const unitType = (unit: Unit): UnitType => BASE[unit][0];
+
+export const toBase = (amount: number, unit: Unit) => ({ type: unitType(unit), amount: amount * BASE[unit][1] });
+
+// Digits, with commas only as correct thousands separators.
+const NUMBER = /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/;
+
+export function parseAmount(text: string): number | null {
+  const s = text.trim();
+  const n = NUMBER.test(s) ? Number(s.replaceAll(',', '')) : 0;
+  return n > 0 && Number.isFinite(n) ? n : null;
+}
+
+/** Centavos, or null if unclear. Up to ₱1,000,000. */
+export function parseMoney(text: string): number | null {
+  const s = text.trim().replace(/^₱\s*/, '');
+  if (/\.\d{3}/.test(s)) return null;
+  const pesos = parseAmount(s);
+  return pesos !== null && pesos <= 1_000_000 && pesos >= 0.01 ? Math.round(pesos * 100) : null;
+}
+
+export function formatPesos(centavos: number): string {
+  const digits = centavos % 100 ? 2 : 0;
+  return '₱' + (centavos / 100).toLocaleString('en-PH', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
