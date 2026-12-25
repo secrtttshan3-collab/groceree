@@ -1,0 +1,31 @@
+import { nameOf, resolve, searchItems, similar } from '../../src/core/names';
+import { item } from '../make';
+
+const rice = item({ id: 'r', names: { en: 'Rice', fil: 'Bigas', ceb: 'Bugas' } });
+const garlic = item({ id: 'g', names: { en: 'Garlic', fil: 'Bawang', ceb: 'Ahos' } });
+test.each(['rice', 'BIGAS', 'bug'])('%s finds rice', q => expect(searchItems(q, [garlic, rice])[0].id).toBe('r'));
+test('hidden and merged items are not suggested', () =>
+  expect(searchItems('rice', [{ ...rice, hidden: true }, { ...rice, id: 'x', mergedInto: 'r' }])).toEqual([]));
+test('a name starting with the query ranks above one containing it, ignoring accents', () => {
+  const a = item({ id: 'a', names: { en: 'Green pina' } });
+  const b = item({ id: 'b', names: { en: 'Piña' } });
+  expect(searchItems('pina', [a, b]).map(i => i.id)).toEqual(['b', 'a']);
+});
+test('aliases are searched', () =>
+  expect(searchItems('humay', [garlic, { ...rice, aliases: ['Humay'] }]).map(i => i.id)).toEqual(['r']));
+test('similar catches small typos and longer versions', () => {
+  const have = [{ id: 'r', texts: ['Rice', 'Bigas', 'Bugas'] }, { id: 'p', texts: ['Pork'] }];
+  expect(similar('Bigass', have)).toEqual(['r']);
+  expect(similar('Pork meat', have)).toEqual(['p']);
+  expect(similar('Soap', have)).toEqual([]);
+  expect(similar('  ', have)).toEqual([]);
+});
+test('two edits count only from 7 letters', () => {
+  const have = [{ id: 'k', texts: ['Kalabasa'] }, { id: 'g', texts: ['Gabi'] }];
+  expect(similar('Kalbasaa', have)).toEqual(['k']);
+  expect(similar('Gaxx', have)).toEqual([]);
+});
+test('falls back when a language is missing', () => expect(nameOf({ ceb: 'Tupi' }, 'en')).toBe('Tupi'));
+test('follows merges', () => expect(resolve('a', [{ id: 'a', mergedInto: 'b' }, { id: 'b', mergedInto: null }])).toBe('b'));
+test('a merge loop does not hang', () =>
+  expect(['a', 'b']).toContain(resolve('a', [{ id: 'a', mergedInto: 'b' }, { id: 'b', mergedInto: 'a' }])));

@@ -1,0 +1,2188 @@
+{
+ "market": {
+  "name": "Test Public Market",
+  "lat": 10.3,
+  "lng": 123.9,
+  "sections": [
+   "Meat",
+   "Fish",
+   "Vegetables",
+   "Dry goods"
+  ]
+ },
+ "items": [
+  {
+   "id": "6939278d-66e3-5fcf-8231-31504217025e",
+   "names": {
+    "en": "Rice",
+    "fil": "Bigas",
+    "ceb": "Bugas"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "f2506e1b-cfe8-5009-8ff2-16c8adb7d654",
+   "names": {
+    "en": "Corn grits",
+    "fil": "Bigas na mais",
+    "ceb": "Bugas mais"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "2ade5d5a-478a-5163-872a-308b952528dc",
+   "names": {
+    "en": "Garlic",
+    "fil": "Bawang",
+    "ceb": "Ahos"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "names": {
+    "en": "Pork",
+    "fil": "Baboy",
+    "ceb": "Baboy"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "1b57bbec-9e34-54d6-878c-162410d0e4da",
+   "names": {
+    "en": "Beef",
+    "fil": "Baka",
+    "ceb": "Baka"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "cef7e592-18e3-57e1-8aaf-7faa4a23bcd9",
+   "names": {
+    "en": "Chicken",
+    "fil": "Manok",
+    "ceb": "Manok"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "9942e9ae-e66b-517c-8b1a-858c61295130",
+   "names": {
+    "en": "Chicken liver",
+    "fil": "Atay ng manok",
+    "ceb": "Atay sa manok"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "40180aa6-84de-553c-81d4-8abad0ca98a3",
+   "names": {
+    "en": "Goat meat",
+    "fil": "Karne ng kambing",
+    "ceb": "Karne sa kanding"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "5bf82649-c8f5-5017-8570-8119d12ab51d",
+   "names": {
+    "en": "Hotdog",
+    "fil": "Hotdog",
+    "ceb": "Hotdog"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "c6368962-1ebb-5dba-8864-bd34f8e51414",
+   "names": {
+    "en": "Milkfish",
+    "fil": "Bangus",
+    "ceb": "Bangus"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "6fab08f5-1e2a-5e0c-8731-7a6c74e3abc3",
+   "names": {
+    "en": "Tilapia",
+    "fil": "Tilapia",
+    "ceb": "Tilapia"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "55a936c0-d1eb-5248-8461-dfde501930da",
+   "names": {
+    "en": "Round scad",
+    "fil": "Galunggong",
+    "ceb": "Borot"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "af0dbf1c-94b7-5f7e-8fbb-10ae31fdfdf0",
+   "names": {
+    "en": "Yellowfin tuna",
+    "fil": "Tambakol",
+    "ceb": "Bariles"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "c89e0443-05f1-5649-8022-cce71d75ecab",
+   "names": {
+    "en": "Frigate tuna",
+    "fil": "Tulingan",
+    "ceb": "Tulingan"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "8ab0f035-1584-595f-8d37-a99ecc02253c",
+   "names": {
+    "en": "Mackerel",
+    "fil": "Alumahan",
+    "ceb": "Anduhaw"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "8074146c-abb8-5b31-8f1d-87b26302d55d",
+   "names": {
+    "en": "Sardine fish",
+    "fil": "Tamban",
+    "ceb": "Tamban"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "1e2c4a39-0791-5f7a-894e-f873834fe750",
+   "names": {
+    "en": "Anchovy",
+    "fil": "Dilis",
+    "ceb": "Bolinao"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "6fd21efc-3b72-515f-84fa-7d21ab2b3021",
+   "names": {
+    "en": "Squid",
+    "fil": "Pusit",
+    "ceb": "Nukos"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "28ab915b-bc25-5fc9-8c17-71e0eb6a7fcb",
+   "names": {
+    "en": "Shrimp",
+    "fil": "Hipon",
+    "ceb": "Pasayan"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ef8c1504-d4ac-5edd-88a3-fadf96dbfffb",
+   "names": {
+    "en": "Mussels",
+    "fil": "Tahong",
+    "ceb": "Tahong"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "13e87b4d-20c1-5d6d-89f6-85f9cffa88dc",
+   "names": {
+    "en": "Crab",
+    "fil": "Alimango",
+    "ceb": "Alimango"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "a6efae36-88ed-509c-8693-7d450fec78a3",
+   "names": {
+    "en": "Dried fish",
+    "fil": "Tuyo",
+    "ceb": "Buwad"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "321f6b7e-8bf7-529a-8b89-c5e41a555b1b",
+   "names": {
+    "en": "Tomato",
+    "fil": "Kamatis",
+    "ceb": "Kamatis"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "6ac8c09b-23df-5a5c-82b9-075292cb6e50",
+   "names": {
+    "en": "Onion",
+    "fil": "Sibuyas",
+    "ceb": "Sibuyas"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "b6266347-e943-541c-88d5-b6a970b07e07",
+   "names": {
+    "en": "Spring onion",
+    "fil": "Dahon ng sibuyas",
+    "ceb": "Sibuyas dahonan"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "bundle",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "92119e2c-63e9-566a-8fef-e818b50537a8",
+   "names": {
+    "en": "Ginger",
+    "fil": "Luya",
+    "ceb": "Luy-a"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "9f35b486-86fd-51d3-864e-3aab573ce7dd",
+   "names": {
+    "en": "Eggplant",
+    "fil": "Talong",
+    "ceb": "Tarong"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "44e72605-b729-5b96-8428-f006780397e5",
+   "names": {
+    "en": "Bitter gourd",
+    "fil": "Ampalaya",
+    "ceb": "Paliya"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "f77695ae-7ad3-5c2f-86e9-18b510913320",
+   "names": {
+    "en": "Squash",
+    "fil": "Kalabasa",
+    "ceb": "Kalabasa"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "15d1df63-ed1c-5230-840a-53d85c411e63",
+   "names": {
+    "en": "String beans",
+    "fil": "Sitaw",
+    "ceb": "Batong"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "bundle",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ac265af4-ece1-53d6-8d7f-8f3dc90b15c8",
+   "names": {
+    "en": "Water spinach",
+    "fil": "Kangkong",
+    "ceb": "Tangkong"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "bundle",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "7cbd46ed-c933-5ecd-81fd-507c74233711",
+   "names": {
+    "en": "Bok choy",
+    "fil": "Petsay",
+    "ceb": "Petsay"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "bundle",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "05d1ce01-dc52-588b-8612-86994837c82c",
+   "names": {
+    "en": "Cabbage",
+    "fil": "Repolyo",
+    "ceb": "Repolyo"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "d8bfad4b-74d5-5431-8313-bd842f4d0536",
+   "names": {
+    "en": "Carrot",
+    "fil": "Karot",
+    "ceb": "Karot"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "3e2e95f5-ad97-5ead-8a7e-17eaf73da970",
+   "names": {
+    "en": "Potato",
+    "fil": "Patatas",
+    "ceb": "Patatas"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "2bb35ad7-8cc1-51f1-8905-aa17d03c3109",
+   "names": {
+    "en": "Sweet potato",
+    "fil": "Kamote",
+    "ceb": "Kamote"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "bdfc3465-abb7-58b9-8b4b-2f7d65d3fc48",
+   "names": {
+    "en": "Taro",
+    "fil": "Gabi",
+    "ceb": "Gabi"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "306592b9-377a-548a-8a2c-b2ccc7993d30",
+   "names": {
+    "en": "Chayote",
+    "fil": "Sayote",
+    "ceb": "Sayote"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "49eeba68-9ee7-595c-8e51-386bb927eb3d",
+   "names": {
+    "en": "Okra",
+    "fil": "Okra",
+    "ceb": "Okra"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "bundle",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "fe11ab75-aeaf-5a2b-820e-4e9de1ecbb06",
+   "names": {
+    "en": "Bottle gourd",
+    "fil": "Upo",
+    "ceb": "Upo"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "bd7735b7-a1c0-5178-8d17-0f4c0aed2d6e",
+   "names": {
+    "en": "Sponge gourd",
+    "fil": "Patola",
+    "ceb": "Sikwa"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "14d4eef6-ee33-507f-814c-aa3b48d2f0d4",
+   "names": {
+    "en": "Radish",
+    "fil": "Labanos",
+    "ceb": "Labanos"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "29c92707-ef84-5ece-8dc7-5984169ec929",
+   "names": {
+    "en": "Mung beans",
+    "fil": "Munggo",
+    "ceb": "Monggos"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ec692759-3791-5aab-8775-bd2b8ac9a6b2",
+   "names": {
+    "en": "Moringa leaves",
+    "fil": "Malunggay",
+    "ceb": "Kamunggay"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "bundle",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "4c78d012-9444-5a73-8263-d83c90388113",
+   "names": {
+    "en": "Green chili",
+    "fil": "Siling haba",
+    "ceb": "Siling espada"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "pile",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "32752c4e-403a-5c7d-809e-508cc6c00164",
+   "names": {
+    "en": "Bird's eye chili",
+    "fil": "Siling labuyo",
+    "ceb": "Siling kulikot"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "pile",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "7b2cf3f9-dcf3-537b-8804-358744ff4515",
+   "names": {
+    "en": "Bell pepper",
+    "fil": "Atsal",
+    "ceb": "Atsal"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "29b4bd85-ec8a-5c1b-87a1-2bfd106a86c7",
+   "names": {
+    "en": "Banana blossom",
+    "fil": "Puso ng saging",
+    "ceb": "Puso sa saging"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "fda81573-5896-5241-8655-db7d8f4aeae0",
+   "names": {
+    "en": "Bean sprouts",
+    "fil": "Toge",
+    "ceb": "Toge"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "250e77f1-2a5a-5697-8a08-95d290c4792f",
+   "names": {
+    "en": "Banana",
+    "fil": "Saging",
+    "ceb": "Saging"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "934aae49-f648-5d87-8c9c-421829f4cece",
+   "names": {
+    "en": "Mango",
+    "fil": "Mangga",
+    "ceb": "Mangga"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "6538701b-03e6-5f50-89ec-12c99d92e3e5",
+   "names": {
+    "en": "Papaya",
+    "fil": "Papaya",
+    "ceb": "Kapayas"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ff9907a8-0070-5005-88eb-65a213767000",
+   "names": {
+    "en": "Pineapple",
+    "fil": "Pinya",
+    "ceb": "Pinya"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ef1a762d-28ed-540a-8eae-2a85b287051d",
+   "names": {
+    "en": "Watermelon",
+    "fil": "Pakwan",
+    "ceb": "Pakwan"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ac0b8262-e2f0-5266-8539-c4db578f232a",
+   "names": {
+    "en": "Calamansi",
+    "fil": "Kalamansi",
+    "ceb": "Limonsito"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "d0be2dc4-21be-5fcd-8172-e5afceea3970",
+   "names": {
+    "en": "Apple",
+    "fil": "Mansanas",
+    "ceb": "Mansanas"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ef0ebbb7-7298-51fb-881f-756a4efc35b9",
+   "names": {
+    "en": "Orange",
+    "fil": "Dalandan",
+    "ceb": "Kahel"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "fdb73888-28a7-5a72-8ff1-169fee96d47c",
+   "names": {
+    "en": "Avocado",
+    "fil": "Abokado",
+    "ceb": "Abokado"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "211c1140-6ca4-5883-81a5-a089a25191d7",
+   "names": {
+    "en": "Coconut",
+    "fil": "Niyog",
+    "ceb": "Lubi"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "34962f9f-9122-5d27-83b8-6d88d6565c64",
+   "names": {
+    "en": "Grated coconut",
+    "fil": "Kinayod na niyog",
+    "ceb": "Kinagod nga lubi"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "aacd94c2-b238-5447-8c7c-446069a6f223",
+   "names": {
+    "en": "Guava",
+    "fil": "Bayabas",
+    "ceb": "Bayabas"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "746162f2-1e15-5bf2-8249-35606d8b91b0",
+   "names": {
+    "en": "Chicken egg",
+    "fil": "Itlog ng manok",
+    "ceb": "Itlog sa manok"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "37a849a3-3ed8-5c0f-8044-fd7f8b692640",
+   "names": {
+    "en": "Salted egg",
+    "fil": "Itlog na maalat",
+    "ceb": "Itlog nga parat"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "c1a9569a-4173-5114-806f-afff76c7a2a1",
+   "names": {
+    "en": "Duck egg",
+    "fil": "Itlog ng itik",
+    "ceb": "Itlog sa itik"
+   },
+   "aliases": [],
+   "type": "fresh",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "b295d117-135a-5763-8a28-2e7dae73a5ca",
+   "names": {
+    "en": "Salt",
+    "fil": "Asin",
+    "ceb": "Asin"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "30eef85d-fdd3-582c-8738-940920a705d7",
+   "names": {
+    "en": "Sugar",
+    "fil": "Asukal",
+    "ceb": "Asukal"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "70184948-4f3e-5b89-8885-7d579ccfd5b6",
+   "names": {
+    "en": "Cooking oil",
+    "fil": "Mantika",
+    "ceb": "Mantika"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "L",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "b7f621d0-d5fe-5620-8d3b-f5da9f66cee0",
+   "names": {
+    "en": "Vinegar",
+    "fil": "Suka",
+    "ceb": "Suka"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "L",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "731669ee-1d5d-5b52-82f0-30dcb7547f80",
+   "names": {
+    "en": "Soy sauce",
+    "fil": "Toyo",
+    "ceb": "Toyo"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "L",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "3f594d5e-72b1-5677-8625-8ae4a185a3c9",
+   "names": {
+    "en": "Fish sauce",
+    "fil": "Patis",
+    "ceb": "Patis"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "L",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "6c9b8b36-5c65-535c-81dd-11c310229709",
+   "names": {
+    "en": "Shrimp paste",
+    "fil": "Bagoong alamang",
+    "ceb": "Ginamos"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "b32ce3ce-0082-5d41-8a91-a7efd5a237fd",
+   "names": {
+    "en": "Black pepper",
+    "fil": "Paminta",
+    "ceb": "Paminta"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "g",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "3a5d1bb3-8e89-5c91-8eed-21efbeb25fb4",
+   "names": {
+    "en": "Bay leaf",
+    "fil": "Dahon ng laurel",
+    "ceb": "Dahon sa laurel"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "g",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "3bcfa747-d171-5cbd-86ec-33d9f80ee435",
+   "names": {
+    "en": "Flour",
+    "fil": "Harina",
+    "ceb": "Harina"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "5f51a3b0-b1e4-54aa-8d4d-51a4f54be0a6",
+   "names": {
+    "en": "Cornstarch",
+    "fil": "Gawgaw",
+    "ceb": "Gawgaw"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "d103c8b0-a3ad-50b1-80c3-1cd00f1d4bf4",
+   "names": {
+    "en": "Tomato sauce",
+    "fil": "Sarsa ng kamatis",
+    "ceb": "Sarsa sa kamatis"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "58ad96f8-c8b3-5df9-837c-3721158a631b",
+   "names": {
+    "en": "Canned sardines",
+    "fil": "Sardinas",
+    "ceb": "Sardinas"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "fbe6032a-f804-51c2-84d9-e3b13a94da48",
+   "names": {
+    "en": "Instant noodles",
+    "fil": "Instant noodles",
+    "ceb": "Instant noodles"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "44213f9f-4d59-5557-814f-adcd233232ee",
+   "names": {
+    "en": "Coffee",
+    "fil": "Kape",
+    "ceb": "Kape"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "cf5dbf0e-c57d-5f5d-856d-86c45b3bdd11",
+   "names": {
+    "en": "Milk",
+    "fil": "Gatas",
+    "ceb": "Gatas"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "6ff291d8-175b-5d62-8892-cd459444104f",
+   "names": {
+    "en": "Bread",
+    "fil": "Tinapay",
+    "ceb": "Pan"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "d7e5ea43-fd95-597d-8630-3a178b1a2ae9",
+   "names": {
+    "en": "Drinking water",
+    "fil": "Inuming tubig",
+    "ceb": "Tubig nga ilimnon"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "L",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "d9d59387-838f-5ceb-8c5a-a97ea4a3cb9d",
+   "names": {
+    "en": "Bath soap",
+    "fil": "Sabong pampaligo",
+    "ceb": "Sabon pangkaligo"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "a41bd65c-b6da-537a-8d16-23858e3cdcb5",
+   "names": {
+    "en": "Laundry soap",
+    "fil": "Sabong panlaba",
+    "ceb": "Sabon panlaba"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "5e81830a-5104-5f71-83ef-34abd00bb751",
+   "names": {
+    "en": "Laundry detergent",
+    "fil": "Pulbos panlaba",
+    "ceb": "Pulbos nga sabon panlaba"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "g",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "932323d4-f2c9-572b-8f97-fa25c0e4194c",
+   "names": {
+    "en": "Dishwashing liquid",
+    "fil": "Panghugas ng pinggan",
+    "ceb": "Panghugas sa plato"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "mL",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ea1761e9-3aa5-5286-82e6-670d8b0a7010",
+   "names": {
+    "en": "Bleach",
+    "fil": "Pampaputi ng damit",
+    "ceb": "Pampaputi sa sinina"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "L",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "3906b343-97ea-59ca-8a53-0fd8667b952f",
+   "names": {
+    "en": "Shampoo",
+    "fil": "Shampoo",
+    "ceb": "Shampoo"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "22ef5ba4-d44a-5820-8c39-2980e5c722f2",
+   "names": {
+    "en": "Toothpaste",
+    "fil": "Toothpaste",
+    "ceb": "Toothpaste"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "c3cc7c6c-532c-5a0e-88ae-b33e0f9813b3",
+   "names": {
+    "en": "Toothbrush",
+    "fil": "Sipilyo",
+    "ceb": "Sipilyo"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "01bfdd2b-9a21-5059-8932-13cd25a84d9a",
+   "names": {
+    "en": "Toilet paper",
+    "fil": "Tisyu pang-banyo",
+    "ceb": "Tisyu sa kasilyas"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "9f3e9242-c638-5052-8e46-00bc635fca8f",
+   "names": {
+    "en": "Matches",
+    "fil": "Posporo",
+    "ceb": "Posporo"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "7aa020f7-ef6a-59e5-8f28-9a51cf43044e",
+   "names": {
+    "en": "Candle",
+    "fil": "Kandila",
+    "ceb": "Kandila"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "413e7e76-ba52-5c07-8a51-3f1f9d067731",
+   "names": {
+    "en": "Charcoal",
+    "fil": "Uling",
+    "ceb": "Uling"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "dfe528e7-6c73-5b66-8b26-f054dd74fa7d",
+   "names": {
+    "en": "LPG refill",
+    "fil": "Karga ng gasul",
+    "ceb": "Karga sa gasul"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ba669755-911a-5a7e-8634-2060f55f0faa",
+   "names": {
+    "en": "Broom",
+    "fil": "Walis",
+    "ceb": "Silhig"
+   },
+   "aliases": [],
+   "type": "packaged",
+   "usualUnit": "piece",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ff274b1c-2906-597f-8483-7a3aa214b3f6",
+   "names": {
+    "en": "Haircut",
+    "fil": "Gupit",
+    "ceb": "Tupi"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "visit",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "344bce3a-1327-560e-898f-91da0c7473ec",
+   "names": {
+    "en": "Shoe repair",
+    "fil": "Pagawa ng sapatos",
+    "ceb": "Ayo sa sapatos"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "visit",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "cd6683dd-4ad2-5059-8a81-ff2a9502ad21",
+   "names": {
+    "en": "Clothing alteration",
+    "fil": "Pagpapatahi ng damit",
+    "ceb": "Pagpatahi og sinina"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "visit",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "a7d77b10-f469-5d61-82df-438fbd83ad53",
+   "names": {
+    "en": "Laundry service",
+    "fil": "Palaba",
+    "ceb": "Palaba"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "kg",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "c97469ac-597a-50f6-8dc2-2bd092c3df22",
+   "names": {
+    "en": "Key duplication",
+    "fil": "Pagpapagawa ng susi",
+    "ceb": "Pagpakopya og yawi"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "visit",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "4923f5fb-58ea-5361-8674-20a73d952a22",
+   "names": {
+    "en": "Phone repair",
+    "fil": "Pagawa ng cellphone",
+    "ceb": "Ayo sa cellphone"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "visit",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "1517e9ca-4b69-5c39-823f-4ac5e4510f11",
+   "names": {
+    "en": "Manicure",
+    "fil": "Manikyur",
+    "ceb": "Manikyur"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "visit",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "336d0814-7946-55fb-8204-932782300e3e",
+   "names": {
+    "en": "Massage",
+    "fil": "Masahe",
+    "ceb": "Hilot"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "visit",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "1aed086e-67de-5d0e-890e-68582235d4bc",
+   "names": {
+    "en": "Watch repair",
+    "fil": "Pagawa ng relo",
+    "ceb": "Ayo sa relo"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "visit",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "87b8baab-56fc-593c-85ba-df9fdc49662e",
+   "names": {
+    "en": "Coconut grating",
+    "fil": "Pakayod ng niyog",
+    "ceb": "Pakagod og lubi"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "visit",
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "f3a0fbf2-033e-57cb-8b7e-92d8eb67f6e2",
+   "names": {
+    "en": "Meat grinding",
+    "fil": "Pagpapagiling ng karne",
+    "ceb": "Pagpagaling og karne"
+   },
+   "aliases": [],
+   "type": "service",
+   "usualUnit": "visit",
+   "mergedInto": null,
+   "hidden": false
+  }
+ ],
+ "kinds": [
+  {
+   "id": "2acee8a7-9900-5769-8fac-7bfb8453d808",
+   "itemId": "6939278d-66e3-5fcf-8231-31504217025e",
+   "names": {
+    "en": "Well-milled rice",
+    "fil": "Well-milled na bigas",
+    "ceb": "Well-milled nga bugas"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ce32fe59-8edb-5354-85ef-e6f706485ed7",
+   "itemId": "6939278d-66e3-5fcf-8231-31504217025e",
+   "names": {
+    "en": "Regular milled rice",
+    "fil": "Regular milled na bigas",
+    "ceb": "Regular milled nga bugas"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "e1ed656a-b6cf-5b7e-8c60-523066fd3953",
+   "itemId": "6939278d-66e3-5fcf-8231-31504217025e",
+   "names": {
+    "en": "Glutinous rice",
+    "fil": "Malagkit",
+    "ceb": "Pilit"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ac7b1589-370a-5239-814d-c650255ac967",
+   "itemId": "6939278d-66e3-5fcf-8231-31504217025e",
+   "names": {
+    "en": "Brown rice",
+    "fil": "Pulang bigas",
+    "ceb": "Pula nga bugas"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "5f3ae851-a9b6-52f8-8ab1-8134041e47d5",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "names": {
+    "en": "Belly",
+    "fil": "Liempo",
+    "ceb": "Liempo"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "effc06b6-8fd6-52cb-8bde-d3d49db2ea5b",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "names": {
+    "en": "Shoulder",
+    "fil": "Kasim",
+    "ceb": "Kasim"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "fa851eb8-4041-5960-80a5-675432f7aa0b",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "names": {
+    "en": "Ham leg",
+    "fil": "Pigue",
+    "ceb": "Pigue"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "6528a039-7584-51dd-8db1-81b84137bad6",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "names": {
+    "en": "Loin chop",
+    "fil": "Porkchop",
+    "ceb": "Porkchop"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ff4c8bb5-8f76-5a27-89c6-1365f29c9d05",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "names": {
+    "en": "Ribs",
+    "fil": "Tadyang",
+    "ceb": "Gusok"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "86f8b60d-ab2e-5b39-8af6-79fdfa653fc3",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "names": {
+    "en": "Hock",
+    "fil": "Pata",
+    "ceb": "Pata"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "31a1899d-51ad-5d19-8a3a-cce62d08ca53",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "names": {
+    "en": "Ground pork",
+    "fil": "Giniling na baboy",
+    "ceb": "Giniling nga baboy"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "d4eec181-320d-5144-8dfe-e728892b99fb",
+   "itemId": "1b57bbec-9e34-54d6-878c-162410d0e4da",
+   "names": {
+    "en": "Shank",
+    "fil": "Bulalo",
+    "ceb": "Bulalo"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "e00bcf4e-2aa5-56db-8c04-7cb803a445a9",
+   "itemId": "1b57bbec-9e34-54d6-878c-162410d0e4da",
+   "names": {
+    "en": "Brisket",
+    "fil": "Punta y pecho",
+    "ceb": "Punta y pecho"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "f30f9fc0-5f27-51a4-836d-ecbfc0d64f05",
+   "itemId": "1b57bbec-9e34-54d6-878c-162410d0e4da",
+   "names": {
+    "en": "Rump",
+    "fil": "Tapadera",
+    "ceb": "Tapadera"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "524a674f-04eb-5ff8-8a03-f3bb3ad26a95",
+   "itemId": "1b57bbec-9e34-54d6-878c-162410d0e4da",
+   "names": {
+    "en": "Ground beef",
+    "fil": "Giniling na baka",
+    "ceb": "Giniling nga baka"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "8bd914c3-8a74-5371-8038-9aef62384bcf",
+   "itemId": "cef7e592-18e3-57e1-8aaf-7faa4a23bcd9",
+   "names": {
+    "en": "Whole chicken",
+    "fil": "Buong manok",
+    "ceb": "Tibuok manok"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "ec6a03dd-ede1-5ce4-8bdd-26b050bc30d3",
+   "itemId": "cef7e592-18e3-57e1-8aaf-7faa4a23bcd9",
+   "names": {
+    "en": "Breast",
+    "fil": "Pitso",
+    "ceb": "Pitso"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "8dc93c5b-f07a-5ec6-80a3-e3489f4d7e9d",
+   "itemId": "cef7e592-18e3-57e1-8aaf-7faa4a23bcd9",
+   "names": {
+    "en": "Thigh",
+    "fil": "Hita",
+    "ceb": "Paa"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "3fdea470-2ba4-5125-8ff1-45ebf2272ea9",
+   "itemId": "cef7e592-18e3-57e1-8aaf-7faa4a23bcd9",
+   "names": {
+    "en": "Wings",
+    "fil": "Pakpak",
+    "ceb": "Pako"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "b5b88105-c8b6-545b-8df8-6b505815948e",
+   "itemId": "6ac8c09b-23df-5a5c-82b9-075292cb6e50",
+   "names": {
+    "en": "Red onion",
+    "fil": "Pulang sibuyas",
+    "ceb": "Pula nga sibuyas"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "64652285-a0b3-5023-81a4-a316e25a2489",
+   "itemId": "6ac8c09b-23df-5a5c-82b9-075292cb6e50",
+   "names": {
+    "en": "White onion",
+    "fil": "Puting sibuyas",
+    "ceb": "Puti nga sibuyas"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "b953375b-788c-51eb-842b-f835f19998e3",
+   "itemId": "250e77f1-2a5a-5697-8a08-95d290c4792f",
+   "names": {
+    "en": "Lakatan",
+    "fil": "Lakatan",
+    "ceb": "Lakatan"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "3a5f26e5-f20e-5e5f-8106-5d56dd1d532a",
+   "itemId": "250e77f1-2a5a-5697-8a08-95d290c4792f",
+   "names": {
+    "en": "Latundan",
+    "fil": "Latundan",
+    "ceb": "Latundan"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "a03097fb-caee-5dfa-82f4-dc7ea674da40",
+   "itemId": "250e77f1-2a5a-5697-8a08-95d290c4792f",
+   "names": {
+    "en": "Saba",
+    "fil": "Saba",
+    "ceb": "Sab-a"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "965ba197-f209-5059-8027-483802713620",
+   "itemId": "30eef85d-fdd3-582c-8738-940920a705d7",
+   "names": {
+    "en": "White sugar",
+    "fil": "Puting asukal",
+    "ceb": "Puti nga asukal"
+   },
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "3b679f06-c3aa-5e16-8975-e0b912723618",
+   "itemId": "30eef85d-fdd3-582c-8738-940920a705d7",
+   "names": {
+    "en": "Brown sugar",
+    "fil": "Pulang asukal",
+    "ceb": "Pula nga asukal"
+   },
+   "mergedInto": null,
+   "hidden": false
+  }
+ ],
+ "places": [
+  {
+   "id": "bbd5df5c-5efb-5e49-853d-88bd6a400802",
+   "type": "stall",
+   "label": "Stall 1",
+   "section": "Meat",
+   "lat": null,
+   "lng": null,
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "1afb952e-e35d-50ae-8832-a33a22dc7bd5",
+   "type": "stall",
+   "label": "Stall 2",
+   "section": "Meat",
+   "lat": null,
+   "lng": null,
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "e4012d9c-8346-51d2-8406-d30bfbf086cb",
+   "type": "stall",
+   "label": "Stall 3",
+   "section": "Fish",
+   "lat": null,
+   "lng": null,
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "57bcedef-4cf6-525d-8cab-04c21364c103",
+   "type": "stall",
+   "label": "Stall 4",
+   "section": "Vegetables",
+   "lat": null,
+   "lng": null,
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "f4bd2f52-d254-55d0-898b-5a371a06b4df",
+   "type": "stall",
+   "label": "Stall 5",
+   "section": "Vegetables",
+   "lat": null,
+   "lng": null,
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "d844d341-57ca-5a8a-85eb-fdc59778dda1",
+   "type": "stall",
+   "label": "Stall 6",
+   "section": "Dry goods",
+   "lat": null,
+   "lng": null,
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "a825be16-29e4-5123-8eca-d26650c75071",
+   "type": "shop",
+   "label": "Test Grocery",
+   "section": null,
+   "lat": 10.304,
+   "lng": 123.902,
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "d1420677-cb9c-50a2-80fd-72223ab2c5a6",
+   "type": "shop",
+   "label": "Test Sari-sari Store",
+   "section": null,
+   "lat": 10.297,
+   "lng": 123.897,
+   "mergedInto": null,
+   "hidden": false
+  },
+  {
+   "id": "195ddd42-1953-51bd-8b7b-a157adc1e9f3",
+   "type": "shop",
+   "label": "Test Barber",
+   "section": null,
+   "lat": 10.301,
+   "lng": 123.906,
+   "mergedInto": null,
+   "hidden": false
+  }
+ ],
+ "prices": [
+  {
+   "lineId": "a8747d1c-a425-534c-8844-05446576ba46",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "kindId": null,
+   "placeId": "bbd5df5c-5efb-5e49-853d-88bd6a400802",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 36000,
+   "daysAgo": 0
+  },
+  {
+   "lineId": "43adb262-468b-5cc2-81c3-dc2245b04ebe",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "kindId": null,
+   "placeId": "1afb952e-e35d-50ae-8832-a33a22dc7bd5",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 37000,
+   "daysAgo": 1
+  },
+  {
+   "lineId": "8e7fa4ad-9a3a-5f71-83bc-0428261bd2b7",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "kindId": null,
+   "placeId": "a825be16-29e4-5123-8eca-d26650c75071",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 39500,
+   "daysAgo": 2
+  },
+  {
+   "lineId": "3f59c7d2-8db8-5808-886c-5a3d362b39d6",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "kindId": "5f3ae851-a9b6-52f8-8ab1-8134041e47d5",
+   "placeId": "bbd5df5c-5efb-5e49-853d-88bd6a400802",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 39000,
+   "daysAgo": 0
+  },
+  {
+   "lineId": "0b2380f8-fdb5-5371-825a-db403b9aa239",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "kindId": "5f3ae851-a9b6-52f8-8ab1-8134041e47d5",
+   "placeId": "1afb952e-e35d-50ae-8832-a33a22dc7bd5",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 40000,
+   "daysAgo": 2
+  },
+  {
+   "lineId": "4fa65a8b-2584-51fe-83aa-53fb5b78efdd",
+   "itemId": "63aef24e-d732-581a-8995-cb1c97df5909",
+   "kindId": "5f3ae851-a9b6-52f8-8ab1-8134041e47d5",
+   "placeId": "a825be16-29e4-5123-8eca-d26650c75071",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 42000,
+   "daysAgo": 3
+  },
+  {
+   "lineId": "c73ef84d-e938-5747-8bec-23cf94d353d6",
+   "itemId": "cef7e592-18e3-57e1-8aaf-7faa4a23bcd9",
+   "kindId": null,
+   "placeId": "bbd5df5c-5efb-5e49-853d-88bd6a400802",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 20000,
+   "daysAgo": 1
+  },
+  {
+   "lineId": "b6cff7a9-f2d6-5d43-807a-4f977d740526",
+   "itemId": "cef7e592-18e3-57e1-8aaf-7faa4a23bcd9",
+   "kindId": null,
+   "placeId": "1afb952e-e35d-50ae-8832-a33a22dc7bd5",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 21000,
+   "daysAgo": 3
+  },
+  {
+   "lineId": "b35c320a-4774-5cd8-82f9-5b0d4f0f1c6d",
+   "itemId": "cef7e592-18e3-57e1-8aaf-7faa4a23bcd9",
+   "kindId": null,
+   "placeId": "a825be16-29e4-5123-8eca-d26650c75071",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 22500,
+   "daysAgo": 9
+  },
+  {
+   "lineId": "e24662b3-fb65-52c7-8516-ace84252d9a0",
+   "itemId": "1b57bbec-9e34-54d6-878c-162410d0e4da",
+   "kindId": null,
+   "placeId": "1afb952e-e35d-50ae-8832-a33a22dc7bd5",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 45000,
+   "daysAgo": 4
+  },
+  {
+   "lineId": "e011eb58-6c4b-5edf-8188-9c34db20024c",
+   "itemId": "c6368962-1ebb-5dba-8864-bd34f8e51414",
+   "kindId": null,
+   "placeId": "e4012d9c-8346-51d2-8406-d30bfbf086cb",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 22000,
+   "daysAgo": 0
+  },
+  {
+   "lineId": "edac4f8c-0d88-5693-86f2-409a597a8dd6",
+   "itemId": "c6368962-1ebb-5dba-8864-bd34f8e51414",
+   "kindId": null,
+   "placeId": "a825be16-29e4-5123-8eca-d26650c75071",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 25000,
+   "daysAgo": 5
+  },
+  {
+   "lineId": "84410283-4924-56c6-8627-b8301050c422",
+   "itemId": "6fab08f5-1e2a-5e0c-8731-7a6c74e3abc3",
+   "kindId": null,
+   "placeId": "e4012d9c-8346-51d2-8406-d30bfbf086cb",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 14000,
+   "daysAgo": 1
+  },
+  {
+   "lineId": "aca01c21-e300-5502-8166-eca84d3dc0a8",
+   "itemId": "6fab08f5-1e2a-5e0c-8731-7a6c74e3abc3",
+   "kindId": null,
+   "placeId": "a825be16-29e4-5123-8eca-d26650c75071",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 16000,
+   "daysAgo": 4
+  },
+  {
+   "lineId": "bb210340-fc10-50fa-8456-9cc741f0d06d",
+   "itemId": "55a936c0-d1eb-5248-8461-dfde501930da",
+   "kindId": null,
+   "placeId": "e4012d9c-8346-51d2-8406-d30bfbf086cb",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 24000,
+   "daysAgo": 2
+  },
+  {
+   "lineId": "7cfc8fb5-a8b7-5dac-83aa-c1951f22cae2",
+   "itemId": "2ade5d5a-478a-5163-872a-308b952528dc",
+   "kindId": null,
+   "placeId": "57bcedef-4cf6-525d-8cab-04c21364c103",
+   "amount": 0.25,
+   "unit": "kg",
+   "paid": 4000,
+   "daysAgo": 0
+  },
+  {
+   "lineId": "98ea05d4-ed0c-58ea-8d67-13931dced304",
+   "itemId": "2ade5d5a-478a-5163-872a-308b952528dc",
+   "kindId": null,
+   "placeId": "f4bd2f52-d254-55d0-898b-5a371a06b4df",
+   "amount": 0.25,
+   "unit": "kg",
+   "paid": 3800,
+   "daysAgo": 1
+  },
+  {
+   "lineId": "3c4ab768-ba38-5c1b-831c-cc0ad3323306",
+   "itemId": "2ade5d5a-478a-5163-872a-308b952528dc",
+   "kindId": null,
+   "placeId": "d1420677-cb9c-50a2-80fd-72223ab2c5a6",
+   "amount": 0.25,
+   "unit": "kg",
+   "paid": 4500,
+   "daysAgo": 4
+  },
+  {
+   "lineId": "f09f5c22-4eb5-5e91-8681-13c46d9f2359",
+   "itemId": "6ac8c09b-23df-5a5c-82b9-075292cb6e50",
+   "kindId": null,
+   "placeId": "57bcedef-4cf6-525d-8cab-04c21364c103",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 12000,
+   "daysAgo": 0
+  },
+  {
+   "lineId": "3b20ca95-6ec9-50fa-86d5-1f843bc468b8",
+   "itemId": "6ac8c09b-23df-5a5c-82b9-075292cb6e50",
+   "kindId": null,
+   "placeId": "f4bd2f52-d254-55d0-898b-5a371a06b4df",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 13000,
+   "daysAgo": 2
+  },
+  {
+   "lineId": "63787069-5ec4-5695-835e-682f32d1955a",
+   "itemId": "6ac8c09b-23df-5a5c-82b9-075292cb6e50",
+   "kindId": null,
+   "placeId": "a825be16-29e4-5123-8eca-d26650c75071",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 14500,
+   "daysAgo": 6
+  },
+  {
+   "lineId": "298ecb9d-1293-51ba-8c28-107e5cc1bca5",
+   "itemId": "321f6b7e-8bf7-529a-8b89-c5e41a555b1b",
+   "kindId": null,
+   "placeId": "57bcedef-4cf6-525d-8cab-04c21364c103",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 8000,
+   "daysAgo": 1
+  },
+  {
+   "lineId": "b4b73e93-b287-5fdd-8f9d-29f4bc590dea",
+   "itemId": "321f6b7e-8bf7-529a-8b89-c5e41a555b1b",
+   "kindId": null,
+   "placeId": "f4bd2f52-d254-55d0-898b-5a371a06b4df",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 7000,
+   "daysAgo": 3
+  },
+  {
+   "lineId": "0368b4d1-ab87-5051-8163-8c5d07553ad2",
+   "itemId": "9f35b486-86fd-51d3-864e-3aab573ce7dd",
+   "kindId": null,
+   "placeId": "57bcedef-4cf6-525d-8cab-04c21364c103",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 8500,
+   "daysAgo": 1
+  },
+  {
+   "lineId": "5c732db9-ad2e-58f2-84ce-cb82f4f8abc5",
+   "itemId": "9f35b486-86fd-51d3-864e-3aab573ce7dd",
+   "kindId": null,
+   "placeId": "f4bd2f52-d254-55d0-898b-5a371a06b4df",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 9000,
+   "daysAgo": 2
+  },
+  {
+   "lineId": "29610ca5-f0a5-5f2b-851a-be594038829f",
+   "itemId": "05d1ce01-dc52-588b-8612-86994837c82c",
+   "kindId": null,
+   "placeId": "57bcedef-4cf6-525d-8cab-04c21364c103",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 7000,
+   "daysAgo": 0
+  },
+  {
+   "lineId": "71e5ea29-eb3d-56ab-8a83-a6109cbc5259",
+   "itemId": "05d1ce01-dc52-588b-8612-86994837c82c",
+   "kindId": null,
+   "placeId": "f4bd2f52-d254-55d0-898b-5a371a06b4df",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 7500,
+   "daysAgo": 6
+  },
+  {
+   "lineId": "33ab4351-be0c-5ad7-81fe-a0cfbc2c789f",
+   "itemId": "b295d117-135a-5763-8a28-2e7dae73a5ca",
+   "kindId": null,
+   "placeId": "d844d341-57ca-5a8a-85eb-fdc59778dda1",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 2500,
+   "daysAgo": 14
+  },
+  {
+   "lineId": "45c1736d-65ba-56be-8212-4ac46b148d13",
+   "itemId": "15d1df63-ed1c-5230-840a-53d85c411e63",
+   "kindId": null,
+   "placeId": "57bcedef-4cf6-525d-8cab-04c21364c103",
+   "amount": 1,
+   "unit": "bundle",
+   "paid": 2500,
+   "daysAgo": 0
+  },
+  {
+   "lineId": "890aaeae-e9de-5c7c-8436-824163a961bd",
+   "itemId": "250e77f1-2a5a-5697-8a08-95d290c4792f",
+   "kindId": "b953375b-788c-51eb-842b-f835f19998e3",
+   "placeId": "f4bd2f52-d254-55d0-898b-5a371a06b4df",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 10000,
+   "daysAgo": 8
+  },
+  {
+   "lineId": "28a182d8-ccad-5a31-80f1-c8fa017a40ae",
+   "itemId": "6939278d-66e3-5fcf-8231-31504217025e",
+   "kindId": null,
+   "placeId": "d844d341-57ca-5a8a-85eb-fdc59778dda1",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 5200,
+   "daysAgo": 3
+  },
+  {
+   "lineId": "aafa980e-325c-58fb-8be0-b35908336475",
+   "itemId": "6939278d-66e3-5fcf-8231-31504217025e",
+   "kindId": null,
+   "placeId": "a825be16-29e4-5123-8eca-d26650c75071",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 5500,
+   "daysAgo": 12
+  },
+  {
+   "lineId": "426acdf2-7534-5750-8ec0-6fc6f9e165a8",
+   "itemId": "6939278d-66e3-5fcf-8231-31504217025e",
+   "kindId": null,
+   "placeId": "d1420677-cb9c-50a2-80fd-72223ab2c5a6",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 5800,
+   "daysAgo": 20
+  },
+  {
+   "lineId": "92344d67-32a0-5dff-8b2f-09d3bd134293",
+   "itemId": "30eef85d-fdd3-582c-8738-940920a705d7",
+   "kindId": null,
+   "placeId": "d844d341-57ca-5a8a-85eb-fdc59778dda1",
+   "amount": 1,
+   "unit": "kg",
+   "paid": 8500,
+   "daysAgo": 10
+  },
+  {
+   "lineId": "19042dec-d221-54e9-811b-44a49214778f",
+   "itemId": "70184948-4f3e-5b89-8885-7d579ccfd5b6",
+   "kindId": null,
+   "placeId": "d844d341-57ca-5a8a-85eb-fdc59778dda1",
+   "amount": 1,
+   "unit": "L",
+   "paid": 11000,
+   "daysAgo": 5
+  },
+  {
+   "lineId": "1d21498a-0b85-55a2-87a9-117cd40a2144",
+   "itemId": "70184948-4f3e-5b89-8885-7d579ccfd5b6",
+   "kindId": null,
+   "placeId": "a825be16-29e4-5123-8eca-d26650c75071",
+   "amount": 1,
+   "unit": "L",
+   "paid": 12000,
+   "daysAgo": 40
+  },
+  {
+   "lineId": "a487a529-b11d-531a-871a-6c86197cac66",
+   "itemId": "746162f2-1e15-5bf2-8249-35606d8b91b0",
+   "kindId": null,
+   "placeId": "d844d341-57ca-5a8a-85eb-fdc59778dda1",
+   "amount": 12,
+   "unit": "piece",
+   "paid": 10800,
+   "daysAgo": 2
+  },
+  {
+   "lineId": "9121d5a4-020a-55ac-819a-c07c2d2bb53e",
+   "itemId": "746162f2-1e15-5bf2-8249-35606d8b91b0",
+   "kindId": null,
+   "placeId": "d1420677-cb9c-50a2-80fd-72223ab2c5a6",
+   "amount": 12,
+   "unit": "piece",
+   "paid": 11400,
+   "daysAgo": 1
+  },
+  {
+   "lineId": "6940fdd1-40b5-54ea-80dc-31fe061fee41",
+   "itemId": "d9d59387-838f-5ceb-8c5a-a97ea4a3cb9d",
+   "kindId": null,
+   "placeId": "a825be16-29e4-5123-8eca-d26650c75071",
+   "amount": 1,
+   "unit": "piece",
+   "paid": 4200,
+   "daysAgo": 15
+  },
+  {
+   "lineId": "e9fed7de-356d-5d3b-8051-c550065d0db0",
+   "itemId": "ff274b1c-2906-597f-8483-7a3aa214b3f6",
+   "kindId": null,
+   "placeId": "195ddd42-1953-51bd-8b7b-a157adc1e9f3",
+   "amount": 1,
+   "unit": "visit",
+   "paid": 8000,
+   "daysAgo": 30
+  }
+ ]
+}

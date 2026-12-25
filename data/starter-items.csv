@@ -1,0 +1,134 @@
+﻿item_en,item_fil,item_ceb,kind_en,kind_fil,kind_ceb,type,unit
+Rice,Bigas,Bugas,,,,packaged,kg
+Rice,,,Well-milled rice,Well-milled na bigas,Well-milled nga bugas,packaged,kg
+Rice,,,Regular milled rice,Regular milled na bigas,Regular milled nga bugas,packaged,kg
+Rice,,,Glutinous rice,Malagkit,Pilit,packaged,kg
+Rice,,,Brown rice,Pulang bigas,Pula nga bugas,packaged,kg
+Corn grits,Bigas na mais,Bugas mais,,,,packaged,kg
+Garlic,Bawang,Ahos,,,,fresh,kg
+Pork,Baboy,Baboy,,,,fresh,kg
+Pork,,,Belly,Liempo,Liempo,fresh,kg
+Pork,,,Shoulder,Kasim,Kasim,fresh,kg
+Pork,,,Ham leg,Pigue,Pigue,fresh,kg
+Pork,,,Loin chop,Porkchop,Porkchop,fresh,kg
+Pork,,,Ribs,Tadyang,Gusok,fresh,kg
+Pork,,,Hock,Pata,Pata,fresh,kg
+Pork,,,Ground pork,Giniling na baboy,Giniling nga baboy,fresh,kg
+Beef,Baka,Baka,,,,fresh,kg
+Beef,,,Shank,Bulalo,Bulalo,fresh,kg
+Beef,,,Brisket,Punta y pecho,Punta y pecho,fresh,kg
+Beef,,,Rump,Tapadera,Tapadera,fresh,kg
+Beef,,,Ground beef,Giniling na baka,Giniling nga baka,fresh,kg
+Chicken,Manok,Manok,,,,fresh,kg
+Chicken,,,Whole chicken,Buong manok,Tibuok manok,fresh,kg
+Chicken,,,Breast,Pitso,Pitso,fresh,kg
+Chicken,,,Thigh,Hita,Paa,fresh,kg
+Chicken,,,Wings,Pakpak,Pako,fresh,kg
+Chicken liver,Atay ng manok,Atay sa manok,,,,fresh,kg
+Goat meat,Karne ng kambing,Karne sa kanding,,,,fresh,kg
+Hotdog,Hotdog,Hotdog,,,,packaged,kg
+Milkfish,Bangus,Bangus,,,,fresh,kg
+Tilapia,Tilapia,Tilapia,,,,fresh,kg
+Round scad,Galunggong,Borot,,,,fresh,kg
+Yellowfin tuna,Tambakol,Bariles,,,,fresh,kg
+Frigate tuna,Tulingan,Tulingan,,,,fresh,kg
+Mackerel,Alumahan,Anduhaw,,,,fresh,kg
+Sardine fish,Tamban,Tamban,,,,fresh,kg
+Anchovy,Dilis,Bolinao,,,,fresh,kg
+Squid,Pusit,Nukos,,,,fresh,kg
+Shrimp,Hipon,Pasayan,,,,fresh,kg
+Mussels,Tahong,Tahong,,,,fresh,kg
+Crab,Alimango,Alimango,,,,fresh,kg
+Dried fish,Tuyo,Buwad,,,,packaged,kg
+Tomato,Kamatis,Kamatis,,,,fresh,kg
+Onion,Sibuyas,Sibuyas,,,,fresh,kg
+Onion,,,Red onion,Pulang sibuyas,Pula nga sibuyas,fresh,kg
+Onion,,,White onion,Puting sibuyas,Puti nga sibuyas,fresh,kg
+Spring onion,Dahon ng sibuyas,Sibuyas dahonan,,,,fresh,bundle
+Ginger,Luya,Luy-a,,,,fresh,kg
+Eggplant,Talong,Tarong,,,,fresh,kg
+Bitter gourd,Ampalaya,Paliya,,,,fresh,kg
+Squash,Kalabasa,Kalabasa,,,,fresh,kg
+String beans,Sitaw,Batong,,,,fresh,bundle
+Water spinach,Kangkong,Tangkong,,,,fresh,bundle
+Bok choy,Petsay,Petsay,,,,fresh,bundle
+Cabbage,Repolyo,Repolyo,,,,fresh,kg
+Carrot,Karot,Karot,,,,fresh,kg
+Potato,Patatas,Patatas,,,,fresh,kg
+Sweet potato,Kamote,Kamote,,,,fresh,kg
+Taro,Gabi,Gabi,,,,fresh,kg
+Chayote,Sayote,Sayote,,,,fresh,kg
+Okra,Okra,Okra,,,,fresh,bundle
+Bottle gourd,Upo,Upo,,,,fresh,piece
+Sponge gourd,Patola,Sikwa,,,,fresh,kg
+Radish,Labanos,Labanos,,,,fresh,kg
+Mung beans,Munggo,Monggos,,,,packaged,kg
+Moringa leaves,Malunggay,Kamunggay,,,,fresh,bundle
+Green chili,Siling haba,Siling espada,,,,fresh,pile
+Bird's eye chili,Siling labuyo,Siling kulikot,,,,fresh,pile
+Bell pepper,Atsal,Atsal,,,,fresh,kg
+Banana blossom,Puso ng saging,Puso sa saging,,,,fresh,piece
+Bean sprouts,Toge,Toge,,,,fresh,kg
+Banana,Saging,Saging,,,,fresh,kg
+Banana,,,Lakatan,Lakatan,Lakatan,fresh,kg
+Banana,,,Latundan,Latundan,Latundan,fresh,kg
+Banana,,,Saba,Saba,Sab-a,fresh,kg
+Mango,Mangga,Mangga,,,,fresh,kg
+Papaya,Papaya,Kapayas,,,,fresh,kg
+Pineapple,Pinya,Pinya,,,,fresh,piece
+Watermelon,Pakwan,Pakwan,,,,fresh,kg
+Calamansi,Kalamansi,Limonsito,,,,fresh,kg
+Apple,Mansanas,Mansanas,,,,fresh,piece
+Orange,Dalandan,Kahel,,,,fresh,kg
+Avocado,Abokado,Abokado,,,,fresh,kg
+Coconut,Niyog,Lubi,,,,fresh,piece
+Grated coconut,Kinayod na niyog,Kinagod nga lubi,,,,fresh,piece
+Guava,Bayabas,Bayabas,,,,fresh,kg
+Chicken egg,Itlog ng manok,Itlog sa manok,,,,fresh,piece
+Salted egg,Itlog na maalat,Itlog nga parat,,,,packaged,piece
+Duck egg,Itlog ng itik,Itlog sa itik,,,,fresh,piece
+Salt,Asin,Asin,,,,packaged,kg
+Sugar,Asukal,Asukal,,,,packaged,kg
+Sugar,,,White sugar,Puting asukal,Puti nga asukal,packaged,kg
+Sugar,,,Brown sugar,Pulang asukal,Pula nga asukal,packaged,kg
+Cooking oil,Mantika,Mantika,,,,packaged,L
+Vinegar,Suka,Suka,,,,packaged,L
+Soy sauce,Toyo,Toyo,,,,packaged,L
+Fish sauce,Patis,Patis,,,,packaged,L
+Shrimp paste,Bagoong alamang,Ginamos,,,,packaged,kg
+Black pepper,Paminta,Paminta,,,,packaged,g
+Bay leaf,Dahon ng laurel,Dahon sa laurel,,,,packaged,g
+Flour,Harina,Harina,,,,packaged,kg
+Cornstarch,Gawgaw,Gawgaw,,,,packaged,kg
+Tomato sauce,Sarsa ng kamatis,Sarsa sa kamatis,,,,packaged,piece
+Canned sardines,Sardinas,Sardinas,,,,packaged,piece
+Instant noodles,Instant noodles,Instant noodles,,,,packaged,piece
+Coffee,Kape,Kape,,,,packaged,piece
+Milk,Gatas,Gatas,,,,packaged,piece
+Bread,Tinapay,Pan,,,,packaged,piece
+Drinking water,Inuming tubig,Tubig nga ilimnon,,,,packaged,L
+Bath soap,Sabong pampaligo,Sabon pangkaligo,,,,packaged,piece
+Laundry soap,Sabong panlaba,Sabon panlaba,,,,packaged,piece
+Laundry detergent,Pulbos panlaba,Pulbos nga sabon panlaba,,,,packaged,g
+Dishwashing liquid,Panghugas ng pinggan,Panghugas sa plato,,,,packaged,mL
+Bleach,Pampaputi ng damit,Pampaputi sa sinina,,,,packaged,L
+Shampoo,Shampoo,Shampoo,,,,packaged,piece
+Toothpaste,Toothpaste,Toothpaste,,,,packaged,piece
+Toothbrush,Sipilyo,Sipilyo,,,,packaged,piece
+Toilet paper,Tisyu pang-banyo,Tisyu sa kasilyas,,,,packaged,piece
+Matches,Posporo,Posporo,,,,packaged,piece
+Candle,Kandila,Kandila,,,,packaged,piece
+Charcoal,Uling,Uling,,,,packaged,kg
+LPG refill,Karga ng gasul,Karga sa gasul,,,,packaged,piece
+Broom,Walis,Silhig,,,,packaged,piece
+Haircut,Gupit,Tupi,,,,service,visit
+Shoe repair,Pagawa ng sapatos,Ayo sa sapatos,,,,service,visit
+Clothing alteration,Pagpapatahi ng damit,Pagpatahi og sinina,,,,service,visit
+Laundry service,Palaba,Palaba,,,,service,kg
+Key duplication,Pagpapagawa ng susi,Pagpakopya og yawi,,,,service,visit
+Phone repair,Pagawa ng cellphone,Ayo sa cellphone,,,,service,visit
+Manicure,Manikyur,Manikyur,,,,service,visit
+Massage,Masahe,Hilot,,,,service,visit
+Watch repair,Pagawa ng relo,Ayo sa relo,,,,service,visit
+Coconut grating,Pakayod ng niyog,Pakagod og lubi,,,,service,visit
+Meat grinding,Pagpapagiling ng karne,Pagpagaling og karne,,,,service,visit
