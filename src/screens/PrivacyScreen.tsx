@@ -2,8 +2,8 @@ import { CONTACT } from '../config';
 import { useT, type Key } from '../i18n';
 
 const PARTS: [Key, Key[]][] = [
-  ['privacyPhoneTitle', ['privacyPhone', 'privacyLocation']],
-  ['privacyKeptTitle', ['privacyKept', 'privacyKeptNames', 'privacyStore', 'privacyPoints', 'privacyWhy']],
+  ['privacyPhoneTitle', ['privacyPhone', 'privacyPhotos', 'privacyLocation']],
+  ['privacyKeptTitle', ['privacyKept', 'privacyKeptNames', 'privacyStore', 'privacyStorePhoto', 'privacyPoints', 'privacyWhy']],
   ['privacySeenTitle', ['privacySeenAll', 'privacySeenNever', 'privacySeenOwner', 'privacySeenHelpers']],
   ['privacyDeleteTitle', ['privacyDelete', 'privacyDeleteStays', 'privacyDeleteHow']],
 ];

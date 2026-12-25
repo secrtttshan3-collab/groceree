@@ -392,6 +392,14 @@ test('the privacy notice says how to reach the owner', () => {
   expect(screen.getByRole('link', { name: CONTACT }).getAttribute('href')).toBe(`mailto:${CONTACT}`);
 });
 
+test('the privacy notice says what happens to photos', () => {
+  render(<PrivacyScreen />);
+  const texts = (title: Key) => [...screen.getByRole('heading', { name: say(title) }).closest('section')!.querySelectorAll('p')].map(p => p.textContent);
+  expect(texts('privacyPhoneTitle')).toContain(say('privacyPhotos'));
+  const kept = texts('privacyKeptTitle');
+  expect(kept[kept.indexOf(say('privacyStore')) + 1]).toBe(say('privacyStorePhoto'));
+});
+
 test('the owner page is hidden from everyone else', async () => {
   const queue = vi.spyOn(fake, 'ownerQueue');
   const asked = vi.spyOn(fake, 'isOwner');
