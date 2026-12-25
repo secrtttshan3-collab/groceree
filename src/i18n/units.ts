@@ -1,10 +1,32 @@
-import type { Unit } from '../types';
+import { daysBetween } from '../core/dates';
+import { formatPesos, unitType } from '../core/units';
+import type { Price, Unit } from '../types';
 import type { Key } from './en';
+
+type T = (key: Key, vars?: Record<string, string | number>) => string;
 
 export const UNITS: Unit[] = ['kg', 'g', 'guhit', 'L', 'mL', 'piece', 'dozen', 'bundle', 'pile', 'visit'];
 
 const SEVERAL: Partial<Record<Unit, Key>> = { piece: 'unitPieces', bundle: 'unitBundles', pile: 'unitPiles', visit: 'unitVisits' };
 
 /** "5 kg", "1 bundle", "2 bundles" */
-export const amountText = (t: (key: Key) => string, amount: number, unit: Unit): string =>
+export const amountText = (t: T, amount: number, unit: Unit): string =>
   `${amount.toLocaleString('en-PH')} ${t((amount !== 1 && SEVERAL[unit]) || `unit_${unit}`)}`;
+
+/** "about 300 m" */
+export function distanceText(t: T, metres: number): string {
+  const rounded = Math.round(metres / 10) * 10;
+  return rounded < 1000 ? t('aboutMetres', { n: rounded }) : t('aboutKm', { n: (metres / 1000).toFixed(1) });
+}
+
+/** "bought yesterday" */
+export function ageText(t: T, date: string, today: string): string {
+  const days = daysBetween(date, today);
+  return days < 1 ? t('boughtToday') : days === 1 ? t('boughtYesterday') : t('boughtDaysAgo', { n: days });
+}
+
+/** "₱240 for 5 kg" */
+export function sizeText(t: T, p: Price): string {
+  const text = t('priceFor', { paid: formatPesos(p.paid), amount: amountText(t, p.amount, p.unit) });
+  return ['bundle', 'pile'].includes(unitType(p.unit)) ? `${text}, ${t('sizesVary')}` : text;
+}

@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { itemLabel, plain, resolve, searchItems, similar } from '../core/names';
+import { itemLabel, plain, searchable, searchItems, similar } from '../core/names';
 import { useT } from '../i18n';
 import { addLine, update, useCatalog, useStore } from '../store/local';
-import type { Item, ItemType, Kind, Lang, Line, Unit } from '../types';
+import type { Item, ItemType, Kind, Line, Unit } from '../types';
 
-const LANGS: Lang[] = ['en', 'fil', 'ceb'];
 const TYPES: [ItemType, 'typeFresh' | 'typePackaged' | 'typeService', Unit][] =
   [['fresh', 'typeFresh', 'kg'], ['packaged', 'typePackaged', 'piece'], ['service', 'typeService', 'visit']];
 
@@ -47,15 +46,8 @@ export function ItemPicker({ onPick }: { onPick: (itemId: string, kindId: string
     hadKind.current = newKind !== null;
   }, [newKind]);
 
-  const isShown = (x: { hidden: boolean; mergedInto: string | null }) => !x.hidden && !x.mergedInto;
-  const items = c.items.filter(isShown);
-  const choices = [
-    ...items.map(i => ({ ...i, itemId: i.id, kindId: null as string | null })),
-    ...c.kinds.filter(isShown).map(k => ({ ...k, itemId: resolve(k.itemId, c.items), kindId: k.id as string | null }))
-      .filter(k => items.some(i => i.id === k.itemId))
-      // "pork belly" is how people ask for the belly of the pork
-      .map(k => ({ ...k, aliases: LANGS.map(l => itemLabel(c, l, k.itemId, k.kindId).replace(', ', ' ')) })),
-  ];
+  const choices = searchable(c);
+  const items = c.items.filter(x => !x.hidden && !x.mergedInto);
   const typed = plain(query);
   const name = query.trim().replace(/\s+/g, ' ');
 

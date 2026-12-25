@@ -3,6 +3,8 @@ import { FirstLoad } from './components/FirstLoad';
 import { InstallHint } from './components/InstallHint';
 import { useT, type Key } from './i18n';
 import { ListScreen } from './screens/ListScreen';
+import { MapScreen } from './screens/MapScreen';
+import { PricesScreen } from './screens/PricesScreen';
 import { ReceiptsScreen } from './screens/ReceiptsScreen';
 import { ShopScreen } from './screens/ShopScreen';
 import { TripsScreen } from './screens/TripsScreen';
@@ -12,7 +14,7 @@ import type { Lang } from './types';
 
 const TABS = [['list', 'tabList'], ['prices', 'tabPrices'], ['map', 'tabMap'], ['receipts', 'tabReceipts']] as const;
 const OTHER_PAGES: Record<string, Key> = { account: 'account', trips: 'tripsTitle', shop: 'shopTitle' };
-const NEEDS_CATALOG = ['list', 'trips', 'shop', 'receipts'];
+const NEEDS_CATALOG = ['list', 'trips', 'shop', 'prices', 'map', 'receipts'];
 const LANGS: [Lang, Key][] = [['en', 'langEn'], ['fil', 'langFil'], ['ceb', 'langCeb']];
 
 const onHash = (l: () => void) => {
@@ -54,6 +56,8 @@ export function App({ remote }: { remote: Remote }) {
         {page === 'list' && hasCatalog && <ListScreen />}
         {page === 'trips' && hasCatalog && <TripsScreen />}
         {page === 'shop' && hasCatalog && <ShopScreen />}
+        {page === 'prices' && hasCatalog && <PricesScreen remote={remote} />}
+        {page === 'map' && hasCatalog && <MapScreen remote={remote} />}
         {page === 'receipts' && hasCatalog && <ReceiptsScreen />}
       </main>
       <nav>

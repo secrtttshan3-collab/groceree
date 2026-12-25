@@ -36,3 +36,12 @@ button:disabled { border-style: dashed; }
 main .button { padding-block: 0.25rem; }
 .entry { padding: 0.5rem 0; border-top: 2px solid #111; }
 .entry h3 { margin: 0; }
+.old { color: #505050; }
+/* Isolated, or Leaflet's layers would cover the tabs at the bottom. Its own styles load later, so these must outrank them. */
+.map { isolation: isolate; height: 50vh; min-height: 260px; margin: 0.5rem 0; border: 2px solid #111; font: inherit; }
+.map.leaflet-container .leaflet-bar a { box-sizing: border-box; width: 48px; height: 48px; font-size: 1.75rem; line-height: 46px; color: #111; }
+.map .pin { box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 1.125rem; font-weight: 700; color: #111; background: #fff; border: 3px solid #111; border-radius: 50%; }
+.map .pin.chosen { color: #fff; background: #111; text-decoration: underline; }
+/* What gets focus is not left behind the tabs, and a heading brings some of its text along. */
+html { scroll-padding-bottom: 6rem; }
+h2[tabindex] { scroll-margin-bottom: 30vh; }

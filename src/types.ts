@@ -19,4 +19,5 @@ export interface AppState { lang: Lang; accountId: string | null; catalog: Catal
   askToShare: boolean; olderReceiptIds?: string[]; // receipts made before signing in, which askToShare is about
   shopDate?: string; // the date chosen while shopping; not on the open list, because the server's copy would drop it
   movedIds?: Record<string, string>; // kinds and places that turned out to exist: id made here -> id on the server
+  reportedIds?: string[]; // lines of prices this person marked as wrong
   heldCount: number } // heldCount: prices kept back by the daily limit

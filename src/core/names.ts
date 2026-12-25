@@ -57,6 +57,21 @@ export function itemLabel(c: { items: Item[]; kinds: Kind[] }, lang: Lang, itemI
   return [row(itemId, c.items), kindId ? row(kindId, c.kinds) : undefined].flatMap(x => x ? [nameOf(x.names, lang)] : []).join(', ');
 }
 
+const LANGS: Lang[] = ['en', 'fil', 'ceb'];
+
+/** Every item, and every kind of one, as something to search for. */
+export function searchable(c: Pick<Catalog, 'items' | 'kinds'>) {
+  const isShown = (x: { hidden: boolean; mergedInto: string | null }) => !x.hidden && !x.mergedInto;
+  const items = c.items.filter(isShown);
+  return [
+    ...items.map(i => ({ ...i, itemId: i.id, kindId: null as string | null })),
+    ...c.kinds.filter(isShown).map(k => ({ ...k, itemId: resolve(k.itemId, c.items), kindId: k.id as string | null }))
+      .filter(k => items.some(i => i.id === k.itemId))
+      // "pork belly" is how people ask for the belly of the pork
+      .map(k => ({ ...k, aliases: LANGS.map(l => itemLabel(c, l, k.itemId, k.kindId).replace(', ', ' ')) })),
+  ];
+}
+
 /** "Meat, Stall 9" for a stall, the name for a shop. */
 export function placeLabel(places: Place[], id: string): string {
   const p = row(id, places);
