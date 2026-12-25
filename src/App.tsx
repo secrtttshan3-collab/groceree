@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { InstallHint } from './components/InstallHint';
 import { useT, type Key } from './i18n';
 import { saveFailed, update, useStore } from './store/local';
 import type { Lang } from './types';
@@ -36,6 +37,7 @@ export function App() {
       {unsaved && <p role="alert" className="banner">{t('saveFailed')}</p>}
       <main>
         <h1>{t(title)}</h1>
+        {page === 'list' && <InstallHint />}
       </main>
       <nav>
         {TABS.map(([id, key]) => (

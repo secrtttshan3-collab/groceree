@@ -10,5 +10,12 @@ export const en = {
   langFil: 'Filipino',
   langCeb: 'Bisaya',
   saveFailed: 'This phone could not save. Your changes will be lost if you close the app.',
+  installTitle: 'Put SearchMy on your home screen',
+  install: 'Add to home screen',
+  iosShare: 'Tap the Share button (a square with an arrow pointing up).',
+  iosAdd: 'Choose “Add to Home Screen”, then tap “Add”.',
+  inAppTitle: 'Open this page in your browser',
+  inAppSteps: 'Tap the ⋯ or ⋮ menu, then choose “Open in browser”. On iPhone this may say “Open in Safari”.',
+  onlyOnPhone: 'This receipt is only on this phone. Sign in to keep it.',
 };
 export type Key = keyof typeof en;
