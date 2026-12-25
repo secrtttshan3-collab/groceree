@@ -1,7 +1,7 @@
 # Photos of stalls and shops: design
 
 Date: 26 December 2026
-Status: waiting for the owner's approval. The approach and the four screens were approved in conversation on 26 December 2026.
+Status: approved by the owner on 26 December 2026 ("Approve and build"). The approach and the four screens were approved in conversation on 26 December 2026.
 Builds on: [the shopper app](2026-12-25-shopper-app-design.md) and [stores and points](2026-12-25-stores-and-points-design.md), whose rules on privacy, languages and approval all still hold.
 
 **[owner]** marks what the owner decided. Everything else is **[my call]**.
