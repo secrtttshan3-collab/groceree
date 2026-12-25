@@ -2,8 +2,9 @@ import { useEffect, useReducer, useState, type FormEvent } from 'react';
 import { RANKS } from '../config';
 import { useT } from '../i18n';
 import { getState, useStore } from '../store/local';
+import { clearOwnPhotos, ownPhotoCount, useOwnPhotoCount } from '../store/photos';
 import { Offline, type Points, type Remote } from '../store/remote';
-import { answerShare, clearPhone, replaceAccount, signIn, signOut, sync } from '../store/sync';
+import { answerShare, clearPhone, hasUnsent, replaceAccount, signIn, signOut, sync } from '../store/sync';
 import { useAction } from '../useAction';
 
 const RESEND_MS = 60_000; // Supabase refuses a second code sooner
@@ -113,10 +114,15 @@ function SignIn({ remote, onDone }: { remote: Remote; onDone: () => void }) {
 function OtherPerson({ remote, onDone }: { remote: Remote; onDone: () => void }) {
   const t = useT();
   const { busy, error, run } = useAction();
+  const photos = useOwnPhotoCount();
+  const onlyPhotos = !useStore(hasUnsent) && photos > 0;
   return (
     <section>
-      <h2>{t('otherUnsentTitle')}</h2>
-      <p role="alert">{t('otherUnsentText')}</p>
+      <h2>{t(onlyPhotos ? 'otherPhotosTitle' : 'otherUnsentTitle')}</h2>
+      <div role="alert">
+        {!onlyPhotos && <p>{t('otherUnsentText')}</p>}
+        {photos > 0 && <p>{t('otherPhotosText', { n: photos })}</p>}
+      </div>
       {error && <p role="alert" className="banner">{t(error)}</p>}
       <p className="actions">
         {/* Not sync's signOut, which would clear the phone. */}
@@ -178,23 +184,35 @@ function MyPoints({ remote }: { remote: Remote }) {
 function SignOut({ remote, onUnsent }: { remote: Remote; onUnsent: () => void }) {
   const t = useT();
   const { busy, error, run } = useAction();
-  const [warn, setWarn] = useState(false);
-  const leave = () => run(async () => {
+  const photos = useOwnPhotoCount();
+  const [warn, setWarn] = useState<'photos' | 'unsent' | null>(null);
+  const leave = async () => {
     if (await signOut(remote) === 'done') return;
-    setWarn(true);
+    setWarn('unsent');
     onUnsent(); // the session may be over already, and then signing in again is what saves them
-  });
+  };
+  const start = async () => {
+    if (await ownPhotoCount()) setWarn('photos');
+    else await leave();
+  };
+  const leaveAnyway = async () => {
+    await clearOwnPhotos();
+    await remote.signOut();
+    clearPhone();
+  };
   return (
     <section>
       <h2>{t('signOut')}</h2>
       <p>{t('signOutText')}</p>
-      {warn && <p role="alert" className="banner">{t('signOutUnsent')}</p>}
+      {warn && <p role="alert" className="banner">{warn === 'photos' ? t('losePhotos', { n: photos }) : t('signOutUnsent')}</p>}
       {error && <p role="alert" className="banner">{t(error)}</p>}
       <p className="actions">
         {warn ? <>
-          <button type="button" disabled={busy} onClick={() => setWarn(false)}>{t('cancel')}</button>
-          <button type="button" disabled={busy} onClick={() => run(async () => { await remote.signOut(); clearPhone(); })}>{t('signOutAnyway')}</button>
-        </> : <button type="button" disabled={busy} onClick={leave}>{t('signOut')}</button>}
+          <button type="button" disabled={busy} onClick={() => setWarn(null)}>{t('cancel')}</button>
+          {warn === 'photos'
+            ? <button type="button" disabled={busy} onClick={() => run(leave)}>{t('signOutLosePhotos')}</button>
+            : <button type="button" disabled={busy} onClick={() => run(leaveAnyway)}>{t('signOutAnyway')}</button>}
+        </> : <button type="button" disabled={busy} onClick={() => run(start)}>{t('signOut')}</button>}
       </p>
     </section>
   );
@@ -203,6 +221,7 @@ function SignOut({ remote, onUnsent }: { remote: Remote; onUnsent: () => void })
 function DeleteAccount({ remote, onDeleted }: { remote: Remote; onDeleted: () => void }) {
   const t = useT();
   const { busy, error, run } = useAction();
+  const photos = useOwnPhotoCount();
   const [asked, setAsked] = useState(false);
   const remove = () => run(async () => {
     // A receipt just made private or deleted must reach the server first, or its prices would stay shared for good.
@@ -212,11 +231,17 @@ function DeleteAccount({ remote, onDeleted }: { remote: Remote; onDeleted: () =>
     await remote.deleteAccount();
     onDeleted();
     clearPhone();
+    await clearOwnPhotos(); // last, because a refused deletion must keep everything
   }, 'deleteFailed');
   return (
     <section>
       <h2>{t('deleteTitle')}</h2>
-      {asked && <p role="alert">{t('deleteText')}</p>}
+      {asked && (
+        <div role="alert">
+          <p>{t('deleteText')}</p>
+          {photos > 0 && <p>{t('losePhotos', { n: photos })}</p>}
+        </div>
+      )}
       {error && <p role="alert" className="banner">{t(error)}</p>}
       <p className="actions">
         {asked ? <>

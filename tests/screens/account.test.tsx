@@ -9,10 +9,12 @@ import { OwnerScreen } from '../../src/screens/OwnerScreen';
 import { PrivacyScreen } from '../../src/screens/PrivacyScreen';
 import { fakeRemote } from '../../src/store/fakeRemote';
 import { getState, reset, update } from '../../src/store/local';
+import { getPhotos, loadPhotos, saveOwnPhoto } from '../../src/store/photos';
 import { Offline } from '../../src/store/remote';
 import { signIn, sync } from '../../src/store/sync';
 import type { ShoppingList } from '../../src/types';
-import { item, kind, line, list, price, stall } from '../make';
+import { item, jpeg, kind, line, list, price, stall } from '../make';
+import { memoryDisk } from '../photos';
 
 const pork = item();
 const meatStall = stall();
@@ -174,6 +176,131 @@ test('when something was added while signing out, asks to sign in again', async 
   await signInOnScreen();
   await has('signedIn');
   await waitFor(() => expect(getState().lists).toMatchObject([{ dirty: false }]));
+});
+
+describe('with photos of stalls on the phone', () => {
+  let disk: ReturnType<typeof memoryDisk>;
+  beforeEach(async () => { await loadPhotos(disk = memoryDisk()); });
+  afterEach(() => loadPhotos(memoryDisk()));
+  const take = async (n: number) => { for (let i = 0; i < n; i++) await saveOwnPhoto(`stall ${i}`, jpeg()); };
+  const signInA = () => signIn(fake, 'a@example.com', '123456');
+
+  test('signing out says how many photos are lost, and needs a second tap', async () => {
+    await signInA();
+    await take(2);
+    render(<AccountScreen remote={fake} />);
+    await tap('signOut');
+    await has('losePhotos', { n: 2 });
+    expect(await fake.userId()).toBe('a@example.com');
+    await tap('cancel');
+    expect(getPhotos()).toHaveLength(2);
+    await tap('signOut');
+    await has('losePhotos', { n: 2 });
+    await tap('signOutLosePhotos');
+    await screen.findByLabelText(say('email'));
+    expect(await fake.userId()).toBeNull();
+    expect(getState().accountId).toBeNull();
+    expect(getPhotos()).toEqual([]);
+    expect(disk.rows.size).toBe(0);
+  });
+
+  test('signing out with photos and unsent receipts asks about both, one after the other', async () => {
+    await signInA();
+    await take(1);
+    refuseLists();
+    seed();
+    render(<AccountScreen remote={fake} />);
+    await tap('signOut');
+    await has('losePhotos', { n: 1 });
+    await tap('signOutLosePhotos');
+    await has('signOutUnsent');
+    expect(getPhotos()).toHaveLength(1); // so going back now loses nothing
+    await tap('signOutAnyway');
+    await screen.findByLabelText(say('email'));
+    expect(getState()).toMatchObject({ accountId: null, lists: [] });
+    expect(getPhotos()).toEqual([]);
+  });
+
+  test('deleting the account names the photos too, and deletes them', async () => {
+    await signInA();
+    await take(3);
+    render(<AccountScreen remote={fake} />);
+    await tap('deleteAccount');
+    await has('losePhotos', { n: 3 });
+    await tap('deleteYes');
+    await has('deleted');
+    await waitFor(() => expect(getPhotos()).toEqual([]));
+  });
+
+  test('a failed deletion of the account keeps the photos', async () => {
+    await signInA();
+    await take(1);
+    vi.spyOn(fake, 'deleteAccount').mockRejectedValue(new Offline());
+    render(<AccountScreen remote={fake} />);
+    await tap('deleteAccount');
+    await tap('deleteYes');
+    await has('noSignal');
+    expect(getPhotos()).toHaveLength(1);
+  });
+
+  test('another person signing in is asked first when only photos would be lost', async () => {
+    await signInA();
+    await take(1);
+    fake.expireSession();
+    render(<AccountScreen remote={fake} />);
+    await signInOnScreen('b@example.com');
+    await has('otherPhotosTitle');
+    await has('otherPhotosText', { n: 1 });
+    expect(screen.queryByText(say('otherUnsentText'))).toBeNull();
+    await tap('otherUnsentBack');
+    await has('sessionOver');
+    expect(getPhotos()).toHaveLength(1);
+
+    await signInOnScreen('b@example.com');
+    await has('otherPhotosTitle');
+    await tap('otherUnsentGo');
+    await has('signedIn');
+    expect(getState().accountId).toBe('b@example.com');
+    expect(getPhotos()).toEqual([]);
+  });
+
+  test('another person signing in is told about unsent receipts and photos together', async () => {
+    await signInA();
+    await take(1);
+    seed();
+    fake.expireSession();
+    render(<AccountScreen remote={fake} />);
+    await signInOnScreen('b@example.com');
+    await has('otherUnsentTitle');
+    await has('otherUnsentText');
+    await has('otherPhotosText', { n: 1 });
+  });
+
+  test('photos taken without an account are kept when signing in', async () => {
+    await take(1);
+    render(<AccountScreen remote={fake} />);
+    await signInOnScreen();
+    await has('signedIn');
+    expect(getPhotos()).toHaveLength(1);
+  });
+
+  test('when the photos cannot be deleted, nobody is signed out and it can be tried again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await signInA();
+    await take(1);
+    update(s => ({ ...s, lists: [list({ finished: true })] })); // sent already
+    vi.spyOn(disk, 'remove').mockRejectedValueOnce(new Error('blocked'));
+    render(<AccountScreen remote={fake} />);
+    await tap('signOut');
+    await has('losePhotos', { n: 1 });
+    await tap('signOutLosePhotos');
+    await has('tryAgain');
+    expect(await fake.userId()).toBe('a@example.com');
+    expect(getState()).toMatchObject({ accountId: 'a@example.com', lists: [{}] });
+    await tap('signOutLosePhotos');
+    await screen.findByLabelText(say('email'));
+    expect(getPhotos()).toEqual([]);
+  });
 });
 
 test('deleting the account says what stays, needs a second tap, then clears the phone', async () => {

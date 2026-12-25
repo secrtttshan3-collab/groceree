@@ -3,9 +3,11 @@ import { today } from '../../src/core/dates';
 import { finish } from '../../src/core/receipts';
 import { fakeRemote } from '../../src/store/fakeRemote';
 import { getState, reset, update } from '../../src/store/local';
+import { loadPhotos, saveOwnPhoto } from '../../src/store/photos';
 import { answerShare, clearPhone, replaceAccount, signIn, signOut, startSync, sync } from '../../src/store/sync';
 import type { ShoppingList } from '../../src/types';
-import { addDays, item, kind, line, list, stall } from '../make';
+import { addDays, item, jpeg, kind, line, list, stall } from '../make';
+import { memoryDisk } from '../photos';
 
 const pork = item();
 const meatStall = stall();
@@ -433,4 +435,19 @@ test('the made-up market has current dates', async () => {
   const { prices } = await fakeRemote().catalog();
   expect(prices.some(p => p.date === today())).toBe(true);
   expect(prices.every(p => p.date <= today() && p.date >= addDays(today(), -60) && !('daysAgo' in p))).toBe(true);
+});
+
+test("another person's photos that cannot be deleted keep everything of theirs, until it works", async () => {
+  const disk = memoryDisk();
+  await loadPhotos(disk);
+  await signInA();
+  await saveOwnPhoto(meatStall.id, jpeg());
+  const receipt = seedLocalReceipt({ dirty: false });
+  expect(await signIn(fake, 'b@example.com', '123456')).toBe('otherUnsent');
+  vi.spyOn(disk, 'remove').mockRejectedValueOnce(new Error('blocked'));
+  await expect(replaceAccount(fake)).rejects.toThrow('blocked');
+  expect(getState()).toMatchObject({ accountId: 'a@example.com', lists: [{ id: receipt.id }] });
+  await replaceAccount(fake);
+  expect(getState()).toMatchObject({ accountId: 'b@example.com', lists: [] });
+  expect(disk.rows.size).toBe(0);
 });

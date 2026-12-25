@@ -77,6 +77,9 @@ async function remove(gone: Photo[]): Promise<void> {
 const own = () => photos.filter(p => p.mine);
 const ownAt = (placeId: string) => own().filter(p => placeKey(getState(), p.placeId) === placeKey(getState(), placeId));
 
+/** For the screen: 0 until the photos are loaded. */
+export const useOwnPhotoCount = () => usePhotos().filter(p => p.mine).length;
+
 export async function ownPhotoCount(): Promise<number> {
   await loaded;
   return own().length;

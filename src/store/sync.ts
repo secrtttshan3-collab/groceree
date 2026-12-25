@@ -3,6 +3,7 @@ import { resolve } from '../core/names';
 import { mergeOpen } from '../core/receipts';
 import type { AppState, Catalog, Lang, Line, ShoppingList } from '../types';
 import { getState, subscribe, update } from './local';
+import { clearOwnPhotos, ownPhotoCount } from './photos';
 import { Offline, type Remote } from './remote';
 
 export type SyncResult = 'ok' | 'offline' | 'failed';
@@ -13,6 +14,8 @@ const unsent = (s: AppState): string => [
   ...[...s.newItems, ...s.newKinds, ...s.newPlaces].map(x => x.id),
   ...s.deletedListIds,
 ].join();
+
+export const hasUnsent = (s: AppState): boolean => unsent(s) !== '';
 
 // One at a time: a sync must not run while the account is changing.
 let last: Promise<unknown> = Promise.resolve();
@@ -181,7 +184,7 @@ export function sync(r: Remote): Promise<SyncResult> {
   });
 }
 
-/** Forgets the person, not the language or the prices. Drops anything unsent, so ask first. */
+/** Forgets the person, not the language or the prices. Drops anything unsent, so ask first. Photos are not included: see `clearOwnPhotos`. */
 export function clearPhone(): void {
   update(s => ({
     lang: s.lang, catalog: s.catalog, catalogAt: s.catalogAt, accountId: null,
@@ -189,13 +192,14 @@ export function clearPhone(): void {
   }));
 }
 
-/** Rejects when the code is wrong or there is no signal. After 'otherUnsent' nothing is sent until `replaceAccount`. */
+/** Rejects when the code is wrong or there is no signal. After 'otherUnsent', which also stands for photos, nothing is sent until `replaceAccount`. */
 export function signIn(r: Remote, email: string, code: string): Promise<'done' | 'otherUnsent'> {
   return inTurn(async () => {
     const id = await r.verifyCode(email, code);
+    const photos = await ownPhotoCount(); // first, so nothing can change between reading the state and clearing it
     const before = getState();
     if (before.accountId && before.accountId !== id) {
-      if (unsent(before)) return 'otherUnsent';
+      if (unsent(before) || photos) return 'otherUnsent';
       clearPhone();
     }
     update(s => {
@@ -208,12 +212,13 @@ export function signIn(r: Remote, email: string, code: string): Promise<'done' |
   });
 }
 
-/** The shopper agreed to drop the other person's unsent receipts. */
+/** The shopper agreed to drop the other person's unsent receipts and photos. */
 export function replaceAccount(r: Remote): Promise<void> {
   return inTurn(async () => {
     const id = await r.userId();
     if (!id) throw new Error('sign in first');
     if (id !== getState().accountId) {
+      await clearOwnPhotos(); // first: if this fails, nothing has changed and it can be tried again
       clearPhone();
       update(s => ({ ...s, accountId: id }));
     }
@@ -221,10 +226,12 @@ export function replaceAccount(r: Remote): Promise<void> {
   });
 }
 
+/** Deletes the photos too, so ask first. */
 export function signOut(r: Remote): Promise<'done' | 'unsent'> {
   return inTurn(async () => {
     if (unsent(getState())) await exchange(r);
     if (unsent(getState())) return 'unsent';
+    await clearOwnPhotos(); // first, as in replaceAccount
     await r.signOut();
     if (unsent(getState())) return 'unsent'; // something was added meanwhile; it is sent at the next sign-in
     clearPhone();
