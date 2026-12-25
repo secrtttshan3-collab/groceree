@@ -1,5 +1,6 @@
-import type { AppState, Line, ShoppingList } from '../types';
+import type { AppState, Catalog, Line, ShoppingList } from '../types';
 import { today, weekStart } from './dates';
+import { resolve } from './names';
 import { unitPrice } from './prices';
 import { unitType } from './units';
 
@@ -28,6 +29,26 @@ export const total = (l: ShoppingList): number => l.lines.reduce((sum, x) => sum
 
 export const weekTotal = (receipts: ShoppingList[], date: string): number =>
   receipts.filter(r => r.finished && weekStart(r.date) === weekStart(date)).reduce((sum, r) => sum + total(r), 0);
+
+/** By 'YYYY-MM', newest first. This month is always there, even at 0. */
+export function monthTotals(receipts: ShoppingList[], today: string): { month: string; total: number }[] {
+  const totals = new Map([[today.slice(0, 7), 0]]);
+  for (const r of receipts) {
+    const month = r.date.slice(0, 7);
+    totals.set(month, (totals.get(month) ?? 0) + total(r));
+  }
+  return [...totals].map(([month, total]) => ({ month, total })).sort((a, b) => b.month.localeCompare(a.month));
+}
+
+/** Puts what was bought on the open list: no price, because it may have changed, and no tick, because that starts a shopping day. */
+export function buyAgain(open: ShoppingList, receipt: ShoppingList, c: Pick<Catalog, 'items' | 'kinds' | 'places'>): ShoppingList {
+  const what = (l: Line) => JSON.stringify([resolve(l.itemId, c.items), l.kindId && resolve(l.kindId, c.kinds)]);
+  const onList = new Set(open.lines.map(what)); // as it is now, so an item on the receipt twice is added twice
+  const shown = (placeId: string) => c.places.find(p => p.id === resolve(placeId, c.places) && !p.hidden)?.id ?? null;
+  const again = receipt.lines.filter(l => !onList.has(what(l))).map(l => (
+    { ...l, wanted: l.bought ?? l.wanted, bought: null, paid: null, placeId: l.placeId && shown(l.placeId), ticked: false }));
+  return { ...open, lines: [...open.lines, ...moved(again)] };
+}
 
 /** Finished receipts before this one, newest first. On the same day, the one saved first is the earlier one. */
 export function earlierReceipts(receipts: ShoppingList[], before: ShoppingList): ShoppingList[] {

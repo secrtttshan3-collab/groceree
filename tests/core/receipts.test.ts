@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { finish, lastPaid, mergeOpen, openList, total, weekTotal } from '../../src/core/receipts';
+import { buyAgain, finish, lastPaid, mergeOpen, monthTotals, openList, total, weekTotal } from '../../src/core/receipts';
 import type { Line, ShoppingList } from '../../src/types';
-import { line, list, stateWith } from '../make';
+import { line, list, stall, stateWith } from '../make';
 
 const NOW = new Date('2026-12-24T23:00:00Z'); // 7 am on the 25th in Manila
 
@@ -53,7 +53,25 @@ test('matches the design receipt', () => {
   expect(weekTotal([r, earlier, lastWeek, list({ lines: [bought(1, 100)] })], '2026-12-25')).toBe(124000);
 });
 
-test('a blank price adds nothing', () => expect(total(list({ lines: [line({ paid: null })] }))).toBe(0));
+test('months are totalled newest first, and this month is there even when empty', () => {
+  const all = [receipt('2026-11-30', [bought(1, 100)]), receipt('2026-12-01', [bought(1, 200)]), receipt('2026-12-31', [bought(1, 300)])];
+  expect(monthTotals(all, '2027-01-02')).toEqual([{ month: '2027-01', total: 0 }, { month: '2026-12', total: 500 }, { month: '2026-11', total: 100 }]);
+});
+
+test('buying again copies what, how much and where, but no price and no tick', () => {
+  const c = { items: [], kinds: [], places: [stall({ id: 's1' }), stall({ id: 'gone', hidden: true })] };
+  const mid = line({ itemId: 'eggs', ticked: true, bought: 12, paid: 9600, unit: 'piece' });
+  const r = receipt('2026-12-25', [bought(1.2, 43800, { id: 'r1', ...belly, placeId: 's1' }), bought(5, 24000, { itemId: 'rice', placeId: 'gone' }),
+    bought(6, 5000, { itemId: 'eggs', unit: 'piece' })]);
+  const once = buyAgain(list({ lines: [mid] }), r, c);
+  expect(once.lines).toMatchObject([mid,
+    { ...belly, wanted: 1.2, unit: 'kg', bought: null, paid: null, placeId: 's1', ticked: false },
+    { itemId: 'rice', wanted: 5, bought: null, paid: null, placeId: null, ticked: false }]);
+  expect(once.lines[1].id).not.toBe('r1');
+  expect(buyAgain(once, r, c).lines).toEqual(once.lines);
+});
+
+test('a blank price adds nothing',() => expect(total(list({ lines: [line({ paid: null })] }))).toBe(0));
 
 test('last paid skips other kinds and units', () => {
   expect(lastPaid(history(), bellyLine(), designReceipt())).toBeCloseTo(38000);

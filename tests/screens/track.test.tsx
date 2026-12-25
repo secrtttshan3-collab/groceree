@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../src/App';
 import { today } from '../../src/core/dates';
 import { fakeRemote } from '../../src/store/fakeRemote';
-import { reset, update } from '../../src/store/local';
+import { getState, reset, update } from '../../src/store/local';
 import { sync } from '../../src/store/sync';
 import type { AppState, Catalog } from '../../src/types';
 import { addDays, item, kind, line, list, stall } from '../make';
@@ -63,6 +63,20 @@ test('an older receipt is compared after a tap, and a bundle says that sizes var
   expect(screen.queryByText(/per bundle, was/)).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Compare with an earlier receipt', hidden: true }));
   expect(screen.getByText(/^Onions: ₱25 per bundle, was ₱20 per bundle, .*vary/)).toBeTruthy();
+});
+
+test('this month is on top, with earlier months inside', async () => {
+  await open('receipts', { lists: [latest(), list({ finished: true, date: '2025-11-03', lines: [line({ itemId: 'rice', bought: 1, paid: 5000 })] })] });
+  const months = screen.getByText('This month: ₱476').closest('details')!;
+  expect(within(months).getByText(/2025: ₱50$/)).toBeTruthy();
+});
+
+test('buy these again fills the list and opens it', async () => {
+  const user = await open('receipts', { lists: [latest()] });
+  await user.click(screen.getByRole('button', { name: 'Buy these again' }));
+  expect(await screen.findByRole('group', { name: 'Laundry soap' })).toBeTruthy();
+  expect(getState().lists.find(l => !l.finished)!.lines).toMatchObject([{ itemId: 'pork', wanted: 1.2, paid: null }, { itemId: 'soap', paid: null }]);
+  expect(getState().shopDate).toBeUndefined();
 });
 
 test('a first receipt has nothing to compare with', async () => {

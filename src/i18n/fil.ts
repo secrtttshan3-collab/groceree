@@ -108,6 +108,8 @@ export const fil: Record<Key, string> = {
   noReceipts: 'Wala pang resibo. Lalabas dito ang resibo mo kapag natapos kang mamili.',
   thisWeek: 'Ngayong linggo: {amount}',
   weekOf: 'Linggo ng {date}: {amount}',
+  thisMonth: 'Ngayong buwan: {amount}',
+  buyAgain: 'Bilhin ulit ang mga ito',
   compareRuns: 'Ihambing sa naunang resibo',
   compareWith: 'Ihambing sa',
   spentMore: 'Mas malaki ng {amount} ang gastos sa resibong ito.',

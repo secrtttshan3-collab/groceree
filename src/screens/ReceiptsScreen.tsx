@@ -3,11 +3,11 @@ import { BoughtFields, perUnit, SaveBought, usePerUnit } from '../components/Bou
 import { CompareRuns } from '../components/CompareRuns';
 import { stampAfter, today, weekStart } from '../core/dates';
 import { itemLabel, placeLabel, stopLabel } from '../core/names';
-import { earlierReceipts, hasUnsavedReceipt, lastPaid, total, weekTotal } from '../core/receipts';
+import { buyAgain, earlierReceipts, hasUnsavedReceipt, lastPaid, monthTotals, total, weekTotal } from '../core/receipts';
 import { formatPesos } from '../core/units';
 import { useT } from '../i18n';
 import { amountText, dateText } from '../i18n/units';
-import { update, useCatalog, useNewId, useStore } from '../store/local';
+import { update, updateOpenList, useCatalog, useNewId, useStore } from '../store/local';
 import type { Line, ShoppingList } from '../types';
 
 const changeReceipt = (id: string, fn: (r: ShoppingList) => ShoppingList) => update(s => ({
@@ -30,6 +30,7 @@ export function ReceiptsScreen() {
     <>
       {unsaved && <p className="banner">{t('notSavedYet')} <a className="button" href="#account">{t('account')}</a></p>}
       {held > 0 && <p className="banner">{t('heldPrices', { n: held })}</p>}
+      <Months receipts={receipts} />
       {weeks.map(week => {
         const amount = formatPesos(weekTotal(receipts, week));
         return (
@@ -44,6 +45,24 @@ export function ReceiptsScreen() {
   );
 }
 
+function Months({ receipts }: { receipts: ShoppingList[] }) {
+  const t = useT();
+  const lang = useStore(s => s.lang);
+  const day = today();
+  const isNow = (m: { month: string }) => day.startsWith(m.month);
+  const months = monthTotals(receipts, day);
+  const now = <strong>{t('thisMonth', { amount: formatPesos(months.find(isNow)!.total) })}</strong>;
+  const others = months.filter(m => !isNow(m));
+  if (!others.length) return <p>{now}</p>;
+  const name = (month: string) => new Date(month).toLocaleDateString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return (
+    <details>
+      <summary>{now}</summary>
+      <ul className="plain">{others.map(m => <li key={m.month}>{`${name(m.month)}: ${formatPesos(m.total)}`}</li>)}</ul>
+    </details>
+  );
+}
+
 function Receipt({ receipt: r, receipts, startOpen }: { receipt: ShoppingList; receipts: ShoppingList[]; startOpen: boolean }) {
   const t = useT();
   const lang = useStore(s => s.lang);
@@ -54,6 +73,10 @@ function Receipt({ receipt: r, receipts, startOpen }: { receipt: ShoppingList; r
   const earlier = earlierReceipts(receipts, r);
   const [mode, setMode] = useState<'edit' | 'delete' | null>(null);
   const stops = [...new Set(r.lines.flatMap(l => l.placeId ? [stopLabel(c, l.placeId)] : []))].join(', ');
+  const again = () => {
+    updateOpenList(l => buyAgain(l, r, c));
+    location.hash = 'list';
+  };
   const remove = () => update(s => ({ ...s, lists: s.lists.filter(l => l.id !== r.id), deletedListIds: [...s.deletedListIds, r.id] }));
 
   return (
@@ -84,6 +107,7 @@ function Receipt({ receipt: r, receipts, startOpen }: { receipt: ShoppingList; r
               <button type="button" onClick={() => setMode(null)}>{t('cancel')}</button>
               <button type="button" onClick={remove}>{t('deleteYes')}</button>
             </> : <>
+              <button type="button" onClick={again}>{t('buyAgain')}</button>
               <button type="button" onClick={() => setMode('edit')}>{t('fixReceipt')}</button>
               <button type="button" onClick={() => setMode('delete')}>{t('deleteReceipt')}</button>
             </>}

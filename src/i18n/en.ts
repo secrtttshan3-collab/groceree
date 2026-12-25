@@ -106,6 +106,8 @@ export const en = {
   noReceipts: 'No receipts yet. When you finish shopping, your receipt appears here.',
   thisWeek: 'This week: {amount}',
   weekOf: 'Week of {date}: {amount}',
+  thisMonth: 'This month: {amount}',
+  buyAgain: 'Buy these again',
   compareRuns: 'Compare with an earlier receipt',
   compareWith: 'Compare with',
   spentMore: 'This time you spent {amount} more.',

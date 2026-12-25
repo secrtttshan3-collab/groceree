@@ -108,6 +108,8 @@ export const ceb: Record<Key, string> = {
   noReceipts: 'Wala pay resibo. Mogawas dinhi ang imong resibo kon mahuman ka sa pagpamalit.',
   thisWeek: 'Karong semanaha: {amount}',
   weekOf: 'Semana sa {date}: {amount}',
+  thisMonth: 'Karong bulana: {amount}',
+  buyAgain: 'Paliton kini pag-usab',
   compareRuns: 'Itandi sa mas naunang resibo',
   compareWith: 'Itandi sa',
   spentMore: 'Mas dako og {amount} ang gasto niining resibo.',
