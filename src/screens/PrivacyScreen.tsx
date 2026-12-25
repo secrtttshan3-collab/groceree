@@ -3,7 +3,7 @@ import { useT, type Key } from '../i18n';
 
 const PARTS: [Key, Key[]][] = [
   ['privacyPhoneTitle', ['privacyPhone', 'privacyLocation']],
-  ['privacyKeptTitle', ['privacyKept', 'privacyKeptNames', 'privacyWhy']],
+  ['privacyKeptTitle', ['privacyKept', 'privacyKeptNames', 'privacyStore', 'privacyPoints', 'privacyWhy']],
   ['privacySeenTitle', ['privacySeenAll', 'privacySeenNever', 'privacySeenOwner', 'privacySeenHelpers']],
   ['privacyDeleteTitle', ['privacyDelete', 'privacyDeleteStays', 'privacyDeleteHow']],
 ];

@@ -13,7 +13,7 @@ afterEach(() => { vi.restoreAllMocks(); reset(); location.hash = ''; });
 
 test('switching language changes the words and <html lang>', async () => {
   render(<App remote={fakeRemote()} />);
-  await userEvent.click(screen.getByRole('button', { name: 'Filipino' }));
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: en.language }), 'Filipino');
   expect(screen.getByRole('link', { name: fil.tabReceipts })).toBeTruthy();
   expect(document.documentElement.lang).toBe('fil');
 });
@@ -24,13 +24,16 @@ test('a new visitor reads what the app is for, until something is on a list', ()
   expect(screen.getByText(en.pitch)).toBeTruthy();
   act(() => update(s => ({ ...s, lists: [list({ lines: [line()] })] })));
   expect(screen.queryByText(en.pitch)).toBeNull();
+  expect(screen.queryByText(en.pitchMore)).toBeNull();
+  act(() => update(s => ({ ...s, lists: [list({ finished: true, lines: [line()] })] }))); // a receipt, and nothing on the list
+  expect(screen.getByRole('heading', { level: 1, name: en.promise })).toBeTruthy();
 });
 
 test('warns when the phone cannot save', async () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
   render(<App remote={fakeRemote()} />);
   expect(screen.queryByRole('alert')).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'Bisaya' }));
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: en.language }), 'Bisaya');
   expect(screen.getByRole('alert')).toBeTruthy();
 });
 

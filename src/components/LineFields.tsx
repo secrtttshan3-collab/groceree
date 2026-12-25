@@ -50,9 +50,7 @@ export function NumberField({ label, bad, text, read, onChange, optional = false
   );
 }
 
-interface LineProps { line: Line; onChange: (part: Partial<Line>) => void }
-
-export function UnitField({ line, onChange }: LineProps) {
+export function UnitField({ line, onChange }: { line: Pick<Line, 'unit'>; onChange: (part: Pick<Line, 'unit'>) => void }) {
   const t = useT();
   return (
     <label className="field">{t('unit')}
@@ -63,7 +61,7 @@ export function UnitField({ line, onChange }: LineProps) {
   );
 }
 
-export function KindField({ line, onChange }: LineProps) {
+export function KindField({ line, onChange }: { line: Pick<Line, 'itemId' | 'kindId'>; onChange: (part: Pick<Line, 'kindId'>) => void }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();

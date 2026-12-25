@@ -19,10 +19,12 @@ export function distanceText(t: T, metres: number): string {
   return rounded < 1000 ? t('aboutMetres', { n: rounded }) : t('aboutKm', { n: (metres / 1000).toFixed(1) });
 }
 
-/** "bought yesterday" */
-export function ageText(t: T, date: string, today: string): string {
-  const days = daysBetween(date, today);
-  return days < 1 ? t('boughtToday') : days === 1 ? t('boughtYesterday') : t('boughtDaysAgo', { n: days });
+/** "bought yesterday", or "posted by the store yesterday" */
+export function ageText(t: T, p: Pick<Price, 'date' | 'byStore'>, today: string): string {
+  const days = daysBetween(p.date, today);
+  const [now, yesterday, before] = p.byStore
+    ? ['postedToday', 'postedYesterday', 'postedDaysAgo'] as const : ['boughtToday', 'boughtYesterday', 'boughtDaysAgo'] as const;
+  return days < 1 ? t(now) : days === 1 ? t(yesterday) : t(before, { n: days });
 }
 
 /** "₱240 for 5 kg" */

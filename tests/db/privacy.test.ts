@@ -40,8 +40,9 @@ test('visitors can call only catalog', async () => {
 });
 
 test('signed-in people can call only the agreed functions', async () => {
-  expect(await callableBy('authenticated')).toEqual(['add_item', 'add_kind', 'add_place', 'catalog', 'delete_account',
-    'delete_list', 'is_owner', 'my_lists', 'owner_merge', 'owner_queue', 'owner_rename', 'owner_set_hidden', 'report_price', 'save_list']);
+  expect(await callableBy('authenticated')).toEqual(['add_item', 'add_kind', 'add_place', 'catalog', 'confirm_store_prices',
+    'delete_account', 'delete_list', 'is_owner', 'my_lists', 'my_points', 'my_store', 'open_store', 'owner_merge', 'owner_queue', 'owner_rename',
+    'owner_set_hidden', 'owner_set_store', 'remove_store_price', 'report_price', 'save_list', 'save_store_price']);
 });
 
 test("B cannot read, overwrite or delete A's receipt", async () => {
@@ -69,7 +70,7 @@ test('my_lists gives back exactly what was saved', async () => {
 test('shared prices carry only the agreed fields', async () => {
   await rpc(A, 'save_list', receipt);
   const [p] = (await rpc(null, 'catalog')).prices;
-  expect(Object.keys(p).sort()).toEqual(['amount', 'date', 'itemId', 'kindId', 'lineId', 'paid', 'placeId', 'unit']);
+  expect(Object.keys(p).sort()).toEqual(['amount', 'byStore', 'date', 'itemId', 'kindId', 'lineId', 'paid', 'placeId', 'unit']);
   const all = JSON.stringify(await rpc(null, 'catalog'));
   expect(all).not.toContain(A);
   expect(all).not.toContain(receipt.id);

@@ -20,6 +20,15 @@ export function newest(prices: Price[]): Price[] {
   return [...best.values()];
 }
 
+/** The latest price of each item, newest first. On the same day the cheapest one stands for the item. */
+export function latest(prices: Price[]): Price[] {
+  const first = new Map<string, Price>();
+  for (const p of [...prices].sort((a, b) => b.date.localeCompare(a.date) || unitPrice(a) - unitPrice(b))) {
+    if (!first.has(p.itemId)) first.set(p.itemId, p);
+  }
+  return [...first.values()];
+}
+
 /** Shared prices plus the shopper's own receipts, with merged ids followed. */
 export function knownPrices(s: AppState): Price[] {
   const own = s.lists.filter(l => l.finished).flatMap(l => l.lines.flatMap(({ id, itemId, kindId, placeId, bought, unit, paid }) =>

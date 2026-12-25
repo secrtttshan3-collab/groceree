@@ -82,13 +82,23 @@ export function updateOpenList(fn: (l: ShoppingList) => ShoppingList): void {
   });
 }
 
-/** `itemId` may have been added a moment ago, so the items are read here and not taken from the screen. */
-export function addLine(itemId: string, kindId: string | null, part: Partial<Line> = {}): void {
+/** Returns the new line's id. `itemId` may have been added a moment ago, so the items are read here and not taken from the screen. */
+export function addLine(itemId: string, kindId: string | null, part: Partial<Line> = {}): string {
+  const id = crypto.randomUUID();
   const item = withOwn(state.catalog!, state).items.find(i => i.id === itemId);
   updateOpenList(l => ({ ...l, lines: [...l.lines, {
-    id: crypto.randomUUID(), itemId, kindId, wanted: 1, unit: item?.usualUnit ?? 'kg',
+    id, itemId, kindId, wanted: 1, unit: item?.usualUnit ?? 'kg',
     bought: null, paid: null, placeId: null, ticked: false, ...part,
   }] }));
+  return id;
+}
+
+/** Puts it on the open list as bought, or ticks it there if it is still waiting for its price. Returns the line's id. */
+export function addBought(itemId: string, kindId: string | null): string {
+  const waiting = openList(state).lines.find(l => l.itemId === itemId && l.kindId === kindId && l.paid === null);
+  if (!waiting) return addLine(itemId, kindId, { ticked: true });
+  updateOpenList(l => ({ ...l, lines: l.lines.map(x => x.id === waiting.id ? { ...x, ticked: true, bought: x.bought ?? x.wanted } : x) }));
+  return waiting.id;
 }
 
 /** Tests only. */

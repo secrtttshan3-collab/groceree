@@ -24,9 +24,9 @@ Tracking and comparing your own runs is useful from the second receipt, even if 
 
 ## Not in this version
 
-- Store owners adding their own prices. The owner wants this; it is part 2 of the first design and gets a design of its own, because it needs store accounts and a clear label for who gave each price.
+- Store owners adding their own prices. This is part 2 of the first design: see [stores and points](2026-12-25-stores-and-points-design.md). A price tip on a receipt says when the store itself posted the price.
 - Budgets, charts and spending categories. Wait until people ask.
-- Points, ranks and prizes. These stay in part 3.
+- Points, ranks and prizes. These are part 3, in the same document.
 - Comparing with other people's runs. Receipts are private.
 - Counting how many people used someone's price. That would need tracking.
 
@@ -53,7 +53,7 @@ The owner chose A. One piece of B stays: the price tips on a receipt.
 > **Your grocery and errands list that tracks what you spend.**
 > Compare your shopping runs, and see what others paid for similar items.
 
-It appears at the top of the List page until something is on a list or receipt **[my call]**, in link previews, in the home-screen app's description, and on the poster. "Advanced" is left out of the public wording because it can sound like hard work **[my call]**. "Errands" covers the market, shops and services such as a haircut.
+It is the heading of the List page until something is on a list or receipt; after that, an empty list says "Know the price before you go", from the [inviting design](2026-12-25-inviting-design.md) **[my call]**. It is also in link previews, in the home-screen app's description, and on the poster. "Advanced" is left out of the public wording because it can sound like hard work **[my call]**. "Errands" covers the market, shops and services such as a haircut.
 
 ### 2. Compare with an earlier receipt
 

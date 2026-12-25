@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { cheaperPrice, compare, isCurrent, isOdd, knownPrices, newest, unitPrice, usual } from '../../src/core/prices';
+import { cheaperPrice, compare, isCurrent, isOdd, knownPrices, latest, newest, unitPrice, usual } from '../../src/core/prices';
 import type { Line, Price } from '../../src/types';
 import { addDays, item, kind, line, list, price, stall, stateWith, T, target } from '../make';
 
@@ -99,4 +99,10 @@ test('compare lists current prices cheapest first, then old ones', () => {
   const rows = compare('pork', [price({ itemId: 'pork', lineId: 'old', paid: 100, date: '2026-01-01' }),
     price({ itemId: 'pork', lineId: 'dear', paid: 400, placeId: 'b', date: T }), price({ itemId: 'pork', lineId: 'cheap', paid: 300, placeId: 'c', date: T })], 'fresh', T);
   expect(rows.map(r => [r.price.lineId, r.old])).toEqual([['cheap', false], ['dear', false], ['old', true]]);
+});
+
+test('latest: one for each item, newest first, and the cheapest of the same day', () => {
+  const rows = [price({ lineId: 'old', itemId: 'a', paid: 100, date: addDays(T, -1) }), price({ lineId: 'dear', itemId: 'a', paid: 300 }),
+    price({ lineId: 'cheap', itemId: 'a', paid: 500, amount: 2 }), price({ lineId: 'b', itemId: 'b', date: addDays(T, -3) })];
+  expect(latest(rows).map(p => p.lineId)).toEqual(['cheap', 'b']);
 });

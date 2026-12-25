@@ -198,6 +198,8 @@ Use two email addresses you own, and two phones or two different browsers. Call 
 - [ ] A browser that is **not signed in** can see A's price, with no name or other items.
 - [ ] A deletes the account. A disappears from **Authentication > Users**, the receipt no longer belongs to anyone, and the shared price remains.
 - [ ] Your own account shows the owner page. B does not.
+- [ ] B asks for a store (on **Account**, "Do you run a stall or shop?") and types a price. A browser that is not signed in **cannot see** that price. You tap **Approve** on the owner page, and now it can, marked as posted by the store. Then B closes the store, and the price is gone.
+- [ ] B's **Account** page shows B's points, and no names of other people.
 - [ ] Remove the test prices: B taps **Looks wrong** on each, then you tap **Hide** on the owner page (it lists only reported prices). Hide any test names and places there too.
 
 If any privacy check fails, **stop and do not announce the app**.
@@ -222,6 +224,7 @@ Then print the poster with the web address and a **QR code**, and scan the print
 ## After launch
 
 - Accounts must be deleted through the app, not the Supabase dashboard, which would leave private lists behind.
-- Visit the owner page often: merge duplicate names and check reported prices.
+- Visit the owner page often: merge duplicate names, check reported prices, and look for stores waiting for you.
+- **Before you approve a store, visit the stall.** Ask them to open **My store** and compare the 4-character code on their phone with the one on your owner page. Approve only if they are the same. The code is your only proof that the account belongs to that stall. If a stall changes hands, remove the store.
 - Watch the limits: sign-in emails (Resend) and database size (Supabase).
 - Renew the web address, and Pro if you chose it.

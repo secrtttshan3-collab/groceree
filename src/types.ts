@@ -12,7 +12,8 @@ export interface Market extends LatLng { name: string; sections: string[] }
 export interface Line { id: string; itemId: string; kindId: string | null; wanted: number; unit: Unit;
   bought: number | null; paid: number | null; placeId: string | null; ticked: boolean } // unit covers wanted and bought
 export interface ShoppingList { id: string; date: string; shared: boolean; finished: boolean; lines: Line[]; updatedAt: string; dirty: boolean }
-export interface Price { lineId: string; itemId: string; kindId: string | null; placeId: string; amount: number; unit: Unit; paid: number; date: string }
+export interface Price { lineId: string; itemId: string; kindId: string | null; placeId: string; amount: number; unit: Unit; paid: number; date: string;
+  byStore?: boolean } // posted by the store itself, on that date; otherwise a shopper paid it
 export interface Catalog { market: Market; items: Item[]; kinds: Kind[]; places: Place[]; prices: Price[] }
 export interface AppState { lang: Lang; accountId: string | null; catalog: Catalog | null; catalogAt: string | null;
   lists: ShoppingList[]; newItems: Item[]; newKinds: Kind[]; newPlaces: Place[]; deletedListIds: string[];

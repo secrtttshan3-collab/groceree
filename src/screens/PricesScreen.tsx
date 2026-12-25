@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../components/Icon';
+import { LatestPrices } from '../components/LatestPrices';
 import { PriceRow, useShownPrices } from '../components/PriceRow';
 import { PricesLoaded } from '../components/PricesLoaded';
 import { today } from '../core/dates';
@@ -6,15 +8,16 @@ import { itemLabel, resolve, searchable, searchItems, similar } from '../core/na
 import { compare } from '../core/prices';
 import { unitType } from '../core/units';
 import { useT } from '../i18n';
-import { useCatalog, useNewId, useStore } from '../store/local';
+import { addBought, useCatalog, useNewId, useStore } from '../store/local';
 import type { Remote } from '../store/remote';
 
-export function PricesScreen({ remote }: { remote: Remote }) {
+export function PricesScreen({ remote, itemId }: { remote: Remote; itemId?: string }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
   const [query, setQuery] = useState('');
-  const [picked, setPicked] = useState<{ itemId: string; kindId: string | null } | null>(null);
+  const [picked, setPicked] = useState<{ itemId: string; kindId: string | null } | null>(
+    () => itemId && c.items.some(i => i.id === itemId) ? { itemId, kindId: null } : null);
   const name = query.trim();
 
   const choices = searchable(c);
@@ -24,7 +27,6 @@ export function PricesScreen({ remote }: { remote: Remote }) {
 
   return (
     <>
-      <PricesLoaded />
       <label>{t('findPrice')}
         <input type="search" autoComplete="off" maxLength={60} value={query} onChange={e => setQuery(e.target.value)} />
       </label>
@@ -41,7 +43,14 @@ export function PricesScreen({ remote }: { remote: Remote }) {
           ))}
         </ul>
       )}
-      {!name && picked && <ItemPrices key={picked.kindId ?? picked.itemId} {...picked} remote={remote} />}
+      {!name && picked && (
+        <>
+          <button type="button" onClick={() => setPicked(null)}><Icon name="back" />{t('allPrices')}</button>
+          <ItemPrices key={picked.kindId ?? picked.itemId} {...picked} remote={remote} />
+        </>
+      )}
+      {!name && !picked && <LatestPrices onPick={id => setPicked({ itemId: id, kindId: null })} />}
+      <PricesLoaded />
     </>
   );
 }
@@ -76,6 +85,9 @@ function ItemPrices({ itemId: pickedItem, kindId: pickedKind, remote }: { itemId
           </ul>
         </div>
       ))}
+      <button type="button" className={rows.length ? 'wide' : 'wide primary'} onClick={() => { location.hash = `shop/${addBought(itemId, kindId)}`; }}>
+        <Icon name="plus" />{t('addPaid')}
+      </button>
     </section>
   );
 }

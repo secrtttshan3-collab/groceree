@@ -18,7 +18,7 @@ export default defineConfig(({ command, mode }) => {
           name: en.appName,
           short_name: en.appName,
           description: `${en.pitch} ${en.pitchMore}`,
-          theme_color: '#111111',
+          theme_color: '#0b5d3b',
           background_color: '#ffffff',
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

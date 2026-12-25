@@ -54,7 +54,7 @@ test('a full errand: list, trip, tick, pay, receipt', async () => {
   const user = await open('list');
   await user.type(screen.getByRole('searchbox'), 'pork belly');
   await user.click(screen.getByRole('button', { name: 'Pork, Belly' }));
-  await user.click(screen.getByRole('link', { name: 'See trips' }));
+  await user.click(screen.getByRole('link', { name: 'See where to buy' }));
   const card = (await screen.findByRole('heading', { name: 'One stop' })).closest('details')!;
   await user.click(card.querySelector('summary')!);
   await user.click(within(card).getByRole('button', { name: 'Start shopping' }));
@@ -75,6 +75,71 @@ test('a full errand: list, trip, tick, pay, receipt', async () => {
   expect(receipts()).toMatchObject([{ date: DAY, dirty: true, lines: [{ bought: 1.2, paid: 43800, placeId: planned }] }]);
   expect(openList().lines).toEqual([]);
   expect(receipts()[0].id).not.toBe(openList().id);
+});
+
+test('the price comes first, and a known place stays folded away', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1 }), eggs());
+  expect(screen.getByText('1 of 2 bought')).toBeTruthy();
+  const row = screen.getByRole('group', { name: 'Pork, Belly' });
+  expect(within(row).getAllByRole('textbox')[0]).toBe(within(row).getByRole('textbox', { name: 'Total paid (₱)' }));
+  expect(within(row).getByRole('textbox', { name: 'Amount bought' }).closest('details')).toBeNull(); // a wrong amount is a wrong price per kilo
+  expect(row.querySelector('details')!.open).toBe(false);
+  expect(row.querySelector('summary')!.textContent).toContain('Meat, Stall 9');
+  await user.selectOptions(within(row).getByRole('combobox', { name: 'Place' }), '');
+  await user.click(finishButton());
+  expect(receipts()).toHaveLength(1);
+});
+
+test('without a place the details start open, because the price would not be shared', async () => {
+  await shopping(belly({ ticked: true, bought: 1, placeId: null }));
+  expect(screen.getByRole('group', { name: 'Pork, Belly' }).querySelector('details')!.open).toBe(true);
+});
+
+test('details that hold up the receipt are opened', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1 }));
+  const details = screen.getByRole('group', { name: 'Pork, Belly' }).querySelector('details')!;
+  act(() => update(s => ({ ...s, lists: s.lists.map(l => ({ ...l, lines: l.lines.map(x => ({ ...x, placeId: 'gone' })) })) })));
+  expect(details.open).toBe(false);
+  await user.click(finishButton());
+  expect(details.open).toBe(true);
+  expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Place' }));
+});
+
+test('without an account, the thank-you leads to signing in and shares nothing by itself', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1, paid: 38000 }), eggs({ ticked: true, bought: 12 }));
+  await user.click(finishButton());
+  expect(await screen.findByRole('heading', { name: en.thanks })).toBeTruthy();
+  expect(screen.getByText(/^Prices you can share: 1\./)).toBeTruthy(); // the eggs have no price
+  expect(screen.getByRole('link', { name: en.shareMine }).getAttribute('href')).toBe('#account');
+  expect(receipts()[0].shared).toBe(false);
+  await user.click(screen.getByRole('link', { name: en.notNow }));
+  await waitFor(() => expect(screen.queryByRole('heading', { name: en.thanks })).toBeNull());
+});
+
+test('with an account, the thank-you says what is shared, and can share it again', async () => {
+  const user = await open('shop', { accountId: 'me', lists: [list({ lines: [belly({ ticked: true, bought: 1, paid: 38000 })] })] });
+  await user.click(finishButton());
+  expect(await screen.findByText(/^Prices you are sharing: 1\./)).toBeTruthy();
+  expect(screen.getByRole('link', { name: en.seePoints }).getAttribute('href')).toBe('#account');
+  await user.click(screen.getByRole('checkbox', { name: 'Share these prices' }));
+  await user.click(screen.getByRole('button', { name: en.shareMine }));
+  expect(receipts()[0]).toMatchObject({ shared: true, dirty: true });
+});
+
+test('with no price to share, the thank-you says how and does not offer it', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1, paid: 38000, placeId: null }));
+  await user.click(finishButton());
+  expect(await screen.findByText(en.nothingToShare)).toBeTruthy();
+  expect(screen.queryByRole('link', { name: en.shareMine })).toBeNull();
+});
+
+test.each([[35000, true], [38000, false], [40000, false]])('paying %i centavos after 38000: says less was paid? %s', async (paid, less) => {
+  const before = receipt({ date: addDays(DAY, -7), lines: [paidBelly({ bought: 1, paid: 38000 })] });
+  const user = await open('shop', { lists: [before, list({ id: 'open', lines: [belly({ ticked: true, bought: 1, paid })] })] });
+  await user.click(finishButton());
+  await screen.findByRole('heading', { name: en.thanks });
+  expect(screen.queryByText('For the same things, you paid ₱30 less than last time.') !== null).toBe(less);
+  expect(screen.queryByText(/less than last time/) !== null).toBe(less);
 });
 
 test('nothing ticked, nothing to finish', async () => {

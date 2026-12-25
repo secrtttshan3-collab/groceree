@@ -31,6 +31,9 @@ export function parseMoney(text: string): number | null {
   return pesos !== null && pesos <= 1_000_000 && pesos >= 0.01 ? Math.round(pesos * 100) : null;
 }
 
+/** As typed in a price box: "438" or "438.50" */
+export const pesosText = (centavos: number | null): string => centavos === null ? '' : centavos % 100 ? (centavos / 100).toFixed(2) : String(centavos / 100);
+
 export function formatPesos(centavos: number): string {
   const digits = centavos % 100 ? 2 : 0;
   return '₱' + (centavos / 100).toLocaleString('en-PH', { minimumFractionDigits: digits, maximumFractionDigits: digits });

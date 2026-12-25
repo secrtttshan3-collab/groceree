@@ -1,4 +1,4 @@
-// Draws the app icons (a magnifying glass) into public/. Run: node scripts/icons.mjs
+// Draws the app icons (a white magnifying glass on market green) into public/. Run: node scripts/icons.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
@@ -19,19 +19,23 @@ const white = (x, y, scale) => {
   return (r > 0.17 && r < 0.27) || Math.hypot(u - along, v - along) < 0.06;
 };
 
+const GREEN = [0x0b, 0x5d, 0x3b];
+
 function png(size, scale) {
-  const rows = Buffer.alloc(size * (size + 1)); // greyscale, one filter byte per row
+  const width = size * 3 + 1; // red, green, blue, after one filter byte per row
+  const rows = Buffer.alloc(size * width);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       let hits = 0;
       for (const dy of [0.25, 0.75]) for (const dx of [0.25, 0.75]) hits += white((x + dx) / size, (y + dy) / size, scale);
-      rows[y * (size + 1) + 1 + x] = 17 + Math.round((hits / 4) * 238);
+      GREEN.forEach((c, i) => { rows[y * width + 1 + x * 3 + i] = c + Math.round((hits / 4) * (255 - c)); });
     }
   }
   const head = Buffer.alloc(13);
   head.writeUInt32BE(size, 0);
   head.writeUInt32BE(size, 4);
-  head[8] = 8; // bit depth; colour type stays 0, greyscale
+  head[8] = 8; // bit depth
+  head[9] = 2; // colour type: red, green, blue
   return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
 }
 

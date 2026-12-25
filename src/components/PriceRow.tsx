@@ -32,10 +32,10 @@ export function PriceRow({ price: p, remote }: { price: Price; remote: Remote })
   return (
     <li className="entry">
       <div id={id} className={old ? 'old' : undefined}>
-        <strong>{perUnit(unitPrice(p), p.unit)}</strong>{old && <> (<strong>{t('oldPrice')}</strong>)</>}
+        <strong className="tag">{perUnit(unitPrice(p), p.unit)}</strong>{old && <> (<strong>{t('oldPrice')}</strong>)</>}
         <div>{itemLabel(c, lang, p.itemId, p.kindId)}</div>
         <div>{placeLabel(c.places, p.placeId)}</div>
-        <div>{sizeText(t, p)}, {ageText(t, p.date, day)}</div>
+        <div>{sizeText(t, p)}, {ageText(t, p, day)}</div>
       </div>
       <LooksWrong lineId={p.lineId} about={id} remote={remote} />
     </li>
@@ -60,7 +60,7 @@ function LooksWrong({ lineId, about, remote }: { lineId: string; about: string; 
   if (marked) return <p role="status">{t('markedWrong')}</p>;
   return (
     <>
-      <button type="button" disabled={busy} aria-describedby={about} onClick={report}>{t('looksWrong')}</button>
+      <button type="button" className="quiet" disabled={busy} aria-describedby={about} onClick={report}>{t('looksWrong')}</button>
       {refused && <p role="alert" className="banner">{t('signInToReport')} <a className="button" href="#account">{t('account')}</a></p>}
       {error && <p role="alert" className="banner">{t(error)}</p>}
     </>

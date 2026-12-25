@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { SHOP_RADIUS_M } from '../config';
 import { metres } from '../core/geo';
 import { placeLabel, plain, resolve, similar } from '../core/names';
-import { useT } from '../i18n';
+import { useT, type Key } from '../i18n';
 import { distanceText } from '../i18n/units';
 import { update, useCatalog, useStore } from '../store/local';
 import type { LatLng, Market, Place } from '../types';
@@ -20,7 +20,7 @@ function lookAlikes(label: string, places: Place[]): { alike: Place[]; exists: b
   return { alike, exists: alike.some(p => bare(p.label) === bare(label)) };
 }
 
-export function PlacePicker({ value, onPick }: { value: string | null; onPick: (placeId: string | null) => void }) {
+export function PlacePicker({ value, none = 'placeNone', onPick }: { value: string | null; none?: Key; onPick: (placeId: string | null) => void }) {
   const t = useT();
   const c = useCatalog();
   const lists = useStore(s => s.lists);
@@ -57,7 +57,7 @@ export function PlacePicker({ value, onPick }: { value: string | null; onPick: (
           {/* data-unclear: SaveBought must not save an id the server would refuse. */}
           <select ref={box} value={now ?? ''} data-unclear={isUnknown || undefined} onChange={e => onPick(e.target.value || null)}>
             {isUnknown && <option value={now}>{t('placeUnknown')}</option>}
-            <option value="">{t('placeNone')}</option>
+            <option value="">{t(none)}</option>
             {options(t('recentPlaces'), recent)}
             {sections.map(s => options(s, rest.filter(p => p.type === 'stall' && (p.section ?? '') === s).sort(byLabel)))}
             {options(t('shops'), rest.filter(p => p.type === 'shop').sort(byLabel))}

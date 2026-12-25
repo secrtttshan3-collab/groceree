@@ -2,7 +2,10 @@ import { createClient, isAuthRetryableFetchError, type AuthError } from '@supaba
 import type { Catalog, Item, Kind, Lang, Names, Place, Price, ShoppingList } from '../types';
 
 export type Named = 'item' | 'kind' | 'place';
-export interface OwnerQueue { items: Item[]; kinds: Kind[]; places: Place[]; prices: (Price & { reports: number })[] }
+export interface OwnerQueue { items: Item[]; kinds: Kind[]; places: Place[]; prices: (Price & { reports: number })[]; stores: Omit<Store, 'prices'>[] }
+export interface Store { id: string; placeId: string; approved: boolean; prices: Price[] }
+export interface StorePrice extends Pick<Price, 'itemId' | 'kindId' | 'amount' | 'unit' | 'paid'> { lineId: string | null } // lineId: the price this one replaces
+export interface Points { total: number; month: number; place: number; of: number } // of: people with points this month
 
 /** Calls reject with Offline when there is no signal, and with any other error when refused. */
 export interface Remote {
@@ -11,7 +14,10 @@ export interface Remote {
   addItem(i: Item, lang: Lang): Promise<string>; addKind(k: Kind): Promise<string>; addPlace(p: Place): Promise<string>;
   reportPrice(lineId: string): Promise<void>; deleteAccount(): Promise<void>; isOwner(): Promise<boolean>; ownerQueue(): Promise<OwnerQueue>;
   ownerRename(type: Named, id: string, names: Names): Promise<void>; ownerMerge(type: Named, from: string, into: string): Promise<void>;
-  ownerSetHidden(type: Named | 'price', id: string, hidden: boolean): Promise<void>;
+  ownerSetHidden(type: Named | 'price', id: string, hidden: boolean): Promise<void>; ownerSetStore(id: string, approved: boolean): Promise<void>;
+  /** The id of a store is a list id, so `deleteList` closes it. */
+  myStore(): Promise<Store | null>; openStore(placeId: string): Promise<void>; saveStorePrice(p: StorePrice): Promise<void>;
+  removeStorePrice(lineId: string): Promise<void>; confirmStorePrices(): Promise<void>; myPoints(): Promise<Points>;
 }
 
 export class Offline extends Error {}
@@ -64,5 +70,12 @@ export function supabaseRemote(url: string, key: string): Remote {
     ownerRename: (p_type, p_id, p_names) => call('owner_rename', { p_type, p_id, p_names }),
     ownerMerge: (p_type, p_from, p_into) => call('owner_merge', { p_type, p_from, p_into }),
     ownerSetHidden: (p_type, p_id, p_hidden) => call('owner_set_hidden', { p_type, p_id, p_hidden }),
+    ownerSetStore: (p_id, p_approved) => call('owner_set_store', { p_id, p_approved }),
+    myStore: () => call('my_store'),
+    openStore: p_place => call('open_store', { p_place }),
+    saveStorePrice: p => call('save_store_price', { p }),
+    removeStorePrice: p_line => call('remove_store_price', { p_line }),
+    confirmStorePrices: () => call('confirm_store_prices'),
+    myPoints: () => call('my_points'),
   };
 }

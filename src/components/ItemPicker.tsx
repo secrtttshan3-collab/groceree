@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { itemLabel, plain, resolve, searchable, searchItems, similar } from '../core/names';
-import { useT } from '../i18n';
+import { useT, type Key } from '../i18n';
 import { addLine, update, useCatalog, useNewId, useStore } from '../store/local';
 import type { Item, ItemType, Kind, Line, Unit } from '../types';
+import { Icon } from './Icon';
+import { useShownPrices } from './PriceRow';
 
 const TYPES: [ItemType, 'typeFresh' | 'typePackaged' | 'typeService', Unit][] =
   [['fresh', 'typeFresh', 'kg'], ['packaged', 'typePackaged', 'piece'], ['service', 'typeService', 'visit']];
+
+const COMMON = 5;
 
 const focusOnce = (el: HTMLElement | null) => el?.focus(); // outside the component, so React calls it only when the element appears
 
@@ -20,7 +24,7 @@ function withoutItem(name: string, item: Item): string {
 }
 
 /** Puts what is picked on the open list and says so. */
-export function AddLine({ part }: { part?: Partial<Line> }) {
+export function AddLine({ label, part }: { label: Key; part?: Partial<Line> }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
@@ -28,13 +32,37 @@ export function AddLine({ part }: { part?: Partial<Line> }) {
   const [added, setAdded] = useState<[string, string | null] | null>(null);
   return (
     <>
-      <ItemPicker onPick={(itemId, kindId) => { addLine(itemId, kindId, part); setAdded([itemId, kindId]); }} />
+      <ItemPicker label={label} onPick={(itemId, kindId) => { addLine(itemId, kindId, part); setAdded([itemId, kindId]); }} />
       <p role="status">{added && t('itemAdded', { name: itemLabel(c, lang, now(added[0]), added[1] && now(added[1])) })}</p>
     </>
   );
 }
 
-export function ItemPicker({ onPick }: { onPick: (itemId: string, kindId: string | null) => void }) {
+/** The items with the most prices, so a first list needs no typing. A tapped one stays in place, or a second tap would add its neighbour. */
+function CommonItems({ onPick }: { onPick: (itemId: string, kindId: string | null) => void }) {
+  const t = useT();
+  const lang = useStore(s => s.lang);
+  const c = useCatalog();
+  const lines = useStore(s => s.lists).find(l => !l.finished)?.lines ?? [];
+  const listed = new Set(lines.map(l => resolve(l.itemId, c.items)));
+  const count = new Map<string, number>();
+  for (const p of useShownPrices()) count.set(p.itemId, (count.get(p.itemId) ?? 0) + 1);
+  const common = c.items.filter(i => !i.hidden && !i.mergedInto)
+    .sort((a, b) => (count.get(b.id) ?? 0) - (count.get(a.id) ?? 0)).slice(0, COMMON);
+  return (
+    <ul className="plain chips" aria-label={t('commonItems')}>
+      {common.map(({ id }) => (
+        <li key={id}>
+          <button type="button" disabled={listed.has(id)} onClick={() => onPick(id, null)}>
+            <Icon name={listed.has(id) ? 'check' : 'plus'} />{itemLabel(c, lang, id, null)}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ItemPicker({ label, common = true, onPick }: { label: Key; common?: boolean; onPick: (itemId: string, kindId: string | null) => void }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
@@ -139,9 +167,10 @@ export function ItemPicker({ onPick }: { onPick: (itemId: string, kindId: string
   const kindButton = <button type="button" onClick={() => { setNewKind({ name }); setQuery(''); }}>{t('isKind')}</button>;
   return (
     <div>
-      <label className="field">{t('addItem')}
+      <label className="field">{t(label)}
         <input ref={box} type="search" autoComplete="off" maxLength={60} value={query} onChange={e => setQuery(e.target.value)} />
       </label>
+      {!typed && common && <CommonItems onPick={onPick} />}
       {found.length > 0 && buttons(found)}
       {alike.length > 0 && <><p>{t('didYouMean')}</p>{buttons(alike)}</>}
       {typed && !exists && (

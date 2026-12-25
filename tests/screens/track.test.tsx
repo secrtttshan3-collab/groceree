@@ -102,6 +102,14 @@ test('a receipt says where an item costs less', async () => {
   expect(screen.getByText(/Next time: ₱6 less at Dry goods, Stall 22/).textContent).toContain('₱90 for 12 pieces, bought today');
 });
 
+test('a tip from a store says that the store posted it', async () => {
+  const prices = [price({ itemId: 'eggs', placeId: 's2', unit: 'piece', amount: 12, paid: 9000, date: DAY, byStore: true })];
+  await open('receipts', { lists: [eggs()], catalog: { ...catalog(), prices } });
+  const tip = screen.getByText(/Next time: ₱6 less at Dry goods, Stall 22/).textContent;
+  expect(tip).toContain('₱90 for 12 pieces, posted by the store today');
+  expect(tip).not.toContain('bought');
+});
+
 test('a cheaper similar kind is named, with no saving claimed', async () => {
   await open('receipts', { lists: [latest()] });
   expect(screen.getByText(/Similar at Meat, Stall 9: Pork, Ribs, ₱320 per kilo/).textContent).toContain('₱320 for 1 kg, bought today');

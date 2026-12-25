@@ -170,7 +170,7 @@ test('a price from an own receipt at an unsent place counts', async () => {
   const user = await open({ lang: 'en', lines: [line({ itemId: 'new' })] });
   update(s => ({ ...s, newItems: [item({ id: 'new', names: { en: 'Yam' } })], newPlaces: [shop({ id: 'mine', label: 'My shop' })],
     lists: [...s.lists, list({ finished: true, date: DAY, lines: [line({ itemId: 'new', placeId: 'mine', bought: 1, paid: 5000, ticked: true })] })] }));
-  await user.click(screen.getByRole('link', { name: 'See trips' }));
+  await user.click(screen.getByRole('link', { name: 'See where to buy' }));
   expect((await screen.findByRole('heading', { name: 'One stop' })).closest('details')!.textContent).toContain('My shop');
 });
 

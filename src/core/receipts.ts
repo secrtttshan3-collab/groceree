@@ -2,7 +2,7 @@ import type { AppState, Catalog, Line, ShoppingList } from '../types';
 import { today, weekStart } from './dates';
 import { resolve } from './names';
 import { unitPrice } from './prices';
-import { unitType } from './units';
+import { toBase, unitType } from './units';
 
 const emptyList = (shared: boolean, now: Date): ShoppingList =>
   ({ id: crypto.randomUUID(), date: today(now), shared, finished: false, lines: [], updatedAt: now.toISOString(), dirty: true });
@@ -13,6 +13,8 @@ const moved = (lines: Line[]): Line[] => lines.map(l => ({ ...l, id: crypto.rand
 /** A new empty list is not yet in the state: save it with the first change. */
 export const openList = (s: AppState): ShoppingList =>
   s.lists.find(l => !l.finished) ?? emptyList(s.accountId !== null, new Date());
+
+export const isListEmpty = (s: AppState): boolean => !s.lists.some(l => !l.finished && l.lines.length > 0);
 
 /** The receipt gets the new id: another phone may still be changing the open list, and must not replace the receipt. */
 export function finish(l: ShoppingList, signedIn: boolean, now: Date): { receipt: ShoppingList; next: ShoppingList } {
@@ -66,6 +68,12 @@ export function lastPaid(receipts: ShoppingList[], l: Line, before: ShoppingList
   }
   return null;
 }
+
+/** How much less than last time was paid for the things bought before. Below zero: more. */
+export const savedSinceLast = (receipts: ShoppingList[], r: ShoppingList): number => r.lines.reduce((sum, l) => {
+  const last = l.bought && l.paid ? lastPaid(receipts, l, r) : null;
+  return last === null ? sum : sum + last * toBase(l.bought!, l.unit).amount - l.paid!;
+}, 0);
 
 /** The most recently changed open list takes the lines of the others. */
 export function mergeOpen(lists: ShoppingList[]): { lists: ShoppingList[]; removedIds: string[] } {

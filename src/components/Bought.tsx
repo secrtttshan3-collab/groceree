@@ -1,8 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { today } from '../core/dates';
-import { itemLabel, resolve } from '../core/names';
+import { itemLabel, placeLabel, resolve } from '../core/names';
 import { isOdd, knownPrices, unitPrice, usual } from '../core/prices';
-import { formatPesos, parseMoney, unitType } from '../core/units';
+import { formatPesos, parseMoney, pesosText, unitType } from '../core/units';
 import { useT } from '../i18n';
 import { getState, useCatalog, useStore } from '../store/local';
 import type { Line, Unit } from '../types';
@@ -19,24 +19,32 @@ export function usePerUnit() {
   return (centavos: number, unit: Unit) => t(`per_${unitType(unit)}`, { price: formatPesos(Math.round(centavos)) });
 }
 
-/** What was bought, for how much and where. */
+/** What was bought, for how much and where. The amount stays beside the price, because the shared price is one divided by the other. */
 export function BoughtFields({ line, onChange }: { line: Line; onChange: (part: Partial<Line>) => void }) {
   const t = useT();
+  const c = useCatalog();
   const priceText = usePerUnit();
   const price = perUnit(line);
-  const pesos = line.paid === null ? '' : line.paid % 100 ? (line.paid / 100).toFixed(2) : String(line.paid / 100);
+  const isKnown = line.placeId !== null && c.places.some(p => p.id === resolve(line.placeId!, c.places));
+  const [isOpen] = useState(!isKnown); // only at first: after that the shopper opens and closes it
   return (
     <>
-      <div className="actions">
+      <div className="pay">
+        <NumberField label={t('paid')} bad={t('badMoney')} name={`paid-${line.id}`} text={pesosText(line.paid)}
+          read={parseMoney} optional onChange={paid => onChange({ paid })} />
         <NumberField label={t('boughtAmount')} bad={t('badAmount')} text={line.bought === null ? '' : String(line.bought)}
           read={readAmount} onChange={bought => onChange({ bought })} />
         <UnitField line={line} onChange={onChange} />
-        <KindField line={line} onChange={onChange} />
-        <NumberField label={t('paid')} bad={t('badMoney')} name={`paid-${line.id}`} text={pesos}
-          read={parseMoney} optional onChange={paid => onChange({ paid })} />
       </div>
-      {price !== null && <p>{priceText(price, line.unit)}</p>}
-      <PlacePicker value={line.placeId} onPick={placeId => onChange({ placeId })} />
+      {price !== null && <p><strong className="tag">{priceText(price, line.unit)}</strong></p>}
+      <details className="more" open={isOpen}>
+        <summary>
+          {isKnown && <span>{placeLabel(c.places, line.placeId!)}</span>}
+          <strong>{t('changeDetails')}</strong>
+        </summary>
+        <KindField line={line} onChange={onChange} />
+        <PlacePicker value={line.placeId} onPick={placeId => onChange({ placeId })} />
+      </details>
     </>
   );
 }
@@ -84,6 +92,8 @@ export function SaveBought({ lines, date, onDate, label, onSave, children }: Sav
     const unclear = root.current!.querySelector<HTMLElement>('[data-unclear]');
     if (unclear) {
       setProblem('unclear');
+      const details = unclear.closest('details');
+      if (details) details.open = true; // or it could not take the focus
       unclear.focus();
       return;
     }
@@ -120,7 +130,7 @@ export function SaveBought({ lines, date, onDate, label, onSave, children }: Sav
             <button type="button" onClick={fix}>{t('oddFix')}</button>
           </div>
         </div>
-      ) : <button type="button" className="wide" disabled={!lines.length} onClick={() => save(false)}>{label}</button>}
+      ) : <button type="button" className="wide primary" disabled={!lines.length} onClick={() => save(false)}>{label}</button>}
     </div>
   );
 }
