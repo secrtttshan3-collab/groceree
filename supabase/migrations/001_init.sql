@@ -37,6 +37,11 @@ language sql immutable security definer set search_path = '' as $$
   select exists (select 1 from jsonb_each_text(a) x join jsonb_each_text(b) y on public.same(x.value) = public.same(y.value))
 $$;
 
+create function manila_today() returns date
+language sql stable security definer set search_path = '' as $$
+  select (now() at time zone 'Asia/Manila')::date
+$$;
+
 -- Tables -------------------------------------------------------------------
 
 create table market (
@@ -56,7 +61,8 @@ create table items (
   merged_into uuid references items,
   hidden boolean not null default false,
   reviewed boolean not null default false,
-  added_by uuid references auth.users on delete set null
+  added_by uuid references auth.users on delete set null,
+  added_on date not null default manila_today()
 );
 
 create table kinds (
@@ -66,7 +72,8 @@ create table kinds (
   merged_into uuid references kinds,
   hidden boolean not null default false,
   reviewed boolean not null default false,
-  added_by uuid references auth.users on delete set null
+  added_by uuid references auth.users on delete set null,
+  added_on date not null default manila_today()
 );
 
 create table places (
@@ -80,6 +87,7 @@ create table places (
   hidden boolean not null default false,
   reviewed boolean not null default false,
   added_by uuid references auth.users on delete set null,
+  added_on date not null default manila_today(),
   check (case type when 'stall' then section is not null else lat is not null and lng is not null end)
 );
 
@@ -116,6 +124,7 @@ create index on lines (list_id);
 create table price_reports (
   line_id uuid references lines on delete cascade,
   reporter uuid references auth.users on delete cascade,
+  reported_on date not null default manila_today(),
   primary key (line_id, reporter)
 );
 
@@ -181,6 +190,18 @@ begin
   if not public.is_owner() then raise exception 'owner only' using errcode = '42501'; end if;
 end $$;
 
+-- Called with the add lock held, so two adds cannot both take the last place.
+create function check_add_limit(me uuid) returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_owner() and 50 <= (select count(*) from (
+      select added_by, added_on from public.items union all select added_by, added_on from public.kinds
+      union all select added_by, added_on from public.places) a
+    where added_by = me and added_on = public.manila_today()) then
+    raise exception 'daily limit: 50 new names and places';
+  end if;
+end $$;
+
 -- Everyone -----------------------------------------------------------------
 
 -- One JSON value, because Supabase cuts ordinary table reads off at 1,000 rows.
@@ -215,11 +236,14 @@ create function save_list(p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := public.signed_in();
-  today date := (now() at time zone 'Asia/Manila')::date;
+  today date := public.manila_today();
   v_id uuid := p->>'id';
   stored public.lists;
   held int;
 begin
+  if jsonb_array_length(p->'lines') > 300 then raise exception 'too many lines: 300 in one list'; end if;
+  -- A far-off time would block every later edit.
+  if (p->>'updatedAt')::timestamptz > now() + interval '1 day' then raise exception 'updatedAt is in the future'; end if;
   -- No merge may happen midway, and one person's saves take turns so the daily limit holds.
   perform pg_advisory_xact_lock_shared(1);
   perform pg_advisory_xact_lock(hashtextextended(me::text, 0));
@@ -227,6 +251,7 @@ begin
   insert into public.lists (id, owner, bought_on, shared, finished, updated_at)
   values (v_id, me, least((p->>'date')::date, today), (p->>'shared')::boolean, (p->>'finished')::boolean, (p->>'updatedAt')::timestamptz)
   on conflict (id) do nothing;
+  if found and (select count(*) from public.lists where owner = me) > 2000 then raise exception 'too many lists: 2000 for one person'; end if;
   select * into stored from public.lists where id = v_id for update;
   if stored.owner is distinct from me then raise exception 'not your list' using errcode = '42501'; end if;
   -- An older copy, or a phone that still has a finished receipt as its open list.
@@ -294,6 +319,7 @@ begin
       or exists (select 1 from unnest(aliases) a where public.same(a) = public.same(new_names->>p_lang))
     order by id = (p->>'id')::uuid desc nulls last, merged_into is not null, hidden limit 1;
   if found_id is not null then return found_id; end if;
+  perform public.check_add_limit(me);
   insert into public.items (id, names, type, usual_unit, added_by)
   values (coalesce((p->>'id')::uuid, gen_random_uuid()), new_names, p->>'type', p->>'usualUnit', me) returning id into found_id;
   return found_id;
@@ -313,6 +339,7 @@ begin
     where id = (p->>'id')::uuid or (item_id = v_item and public.share_a_name(names, new_names))
     order by id = (p->>'id')::uuid desc nulls last, merged_into is not null, hidden limit 1;
   if found_id is not null then return found_id; end if;
+  perform public.check_add_limit(me);
   insert into public.kinds (id, item_id, names, added_by)
   values (coalesce((p->>'id')::uuid, gen_random_uuid()), v_item, new_names, me) returning id into found_id;
   return found_id;
@@ -340,6 +367,10 @@ begin
       from public.market) is not true then
     raise exception 'too far from the market';
   end if;
+  if is_stall and not exists (select 1 from public.market, jsonb_array_elements_text(sections) s where public.same(s) = public.same(v_section)) then
+    raise exception 'unknown section';
+  end if;
+  perform public.check_add_limit(me);
   insert into public.places (id, type, label, section, lat, lng, added_by)
   values (coalesce((p->>'id')::uuid, gen_random_uuid()), p->>'type', v_label, v_section, v_lat, v_lng, me) returning id into found_id;
   return found_id;
@@ -350,6 +381,11 @@ create function report_price(p_line uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.signed_in();
 begin
+  perform pg_advisory_xact_lock(hashtextextended(me::text, 0)); -- one person's reports take turns so the limit holds
+  if not exists (select 1 from public.price_reports where line_id = p_line and reporter = me)
+    and 30 <= (select count(*) from public.price_reports where reporter = me and reported_on = public.manila_today()) then
+    raise exception 'daily limit: 30 reports';
+  end if;
   insert into public.price_reports (line_id, reporter)
   select l.id, me from public.lines l join public.lists s on s.id = l.list_id
   where l.id = p_line and s.finished and s.shared and l.shared_on is not null
@@ -366,6 +402,7 @@ begin
     and (l.shared_on is null or l.amount is null or l.paid_centavos is null or l.place_id is null);
   delete from public.lists s where s.owner = me and not exists (select 1 from public.lines where list_id = s.id);
   delete from auth.users where id = me; -- clears owner and added_by, and removes their reports
+  if not found then raise exception 'account not found'; end if;
 end $$;
 
 -- The owner ----------------------------------------------------------------

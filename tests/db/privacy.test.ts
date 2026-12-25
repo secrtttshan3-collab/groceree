@@ -47,7 +47,7 @@ test('signed-in people can call only the agreed functions', async () => {
 test("B cannot read, overwrite or delete A's receipt", async () => {
   await rpc(A, 'save_list', receipt);
   expect(await rpc(B, 'my_lists')).toEqual([]);
-  await expect(rpc(B, 'save_list', { ...receipt, updatedAt: '2027-01-01T00:00:00.000Z', lines: [] })).rejects.toThrow('not your list');
+  await expect(rpc(B, 'save_list', { ...receipt, updatedAt: '2026-12-25T01:00:00.000Z', lines: [] })).rejects.toThrow('not your list');
   await rpc(B, 'delete_list', receipt.id);
   const [mine] = await rpc(A, 'my_lists');
   expect(mine.lines).toHaveLength(2);
@@ -73,6 +73,15 @@ test('shared prices carry only the agreed fields', async () => {
   const all = JSON.stringify(await rpc(null, 'catalog'));
   expect(all).not.toContain(A);
   expect(all).not.toContain(receipt.id);
+});
+
+test('deleting an account that is not there undoes everything', async () => {
+  await db.exec('alter table lists drop constraint lists_owner_fkey');
+  const gone = crypto.randomUUID();
+  await rpc(gone, 'save_list', { ...receipt, shared: false });
+  await expect(rpc(gone, 'delete_account')).rejects.toThrow('account not found');
+  expect(await rpc(gone, 'my_lists')).toHaveLength(1);
+  await db.exec('delete from lists; alter table lists add constraint lists_owner_fkey foreign key (owner) references auth.users on delete set null');
 });
 
 test('deleting an account keeps shared prices and nothing else', async () => {

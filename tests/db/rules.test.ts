@@ -143,12 +143,59 @@ test('an added item whose reply was lost keeps one id, even if renamed since', a
   expect(await rpc(A, 'add_item', i, 'en')).toBe(i.id);
 });
 
+test('a list holds at most 300 lines', async () => {
+  const lines = Array.from({ length: 301 }, () => line({ itemId: pork }));
+  await expect(rpc(A, 'save_list', list({ lines }))).rejects.toThrow('too many lines');
+  await rpc(A, 'save_list', list({ lines: lines.slice(1) }));
+});
+
+test('a person keeps at most 2000 lists, and can still edit them', async () => {
+  const l = list();
+  await rpc(A, 'save_list', l);
+  await db.query(`insert into lists select gen_random_uuid(), $1, '2026-12-25', false, false, now() from generate_series(1, 1999)`, [A]);
+  await expect(rpc(A, 'save_list', list())).rejects.toThrow('too many lists');
+  await rpc(A, 'save_list', { ...l, updatedAt: LATER, shared: false });
+  await rpc(B, 'save_list', list());
+});
+
+test('a person adds at most 50 names and places a day; existing ones and the owner do not count', async () => {
+  const D = await user(), OWNER = await user();
+  await db.query('insert into app_owner values ($1)', [OWNER]);
+  const add = (who: string, en: string) => rpc(who, 'add_item', item({ names: { en } }), 'en');
+  const itemId = await add(D, 'Limit item');
+  await rpc(D, 'add_kind', kind({ itemId }));
+  for (let n = 3; n <= 50; n++) await rpc(D, 'add_place', stall({ label: `Limit ${n}` }));
+  await expect(add(D, 'One more')).rejects.toThrow('daily limit');
+  await expect(rpc(D, 'add_kind', kind({ itemId, names: { en: 'More' } }))).rejects.toThrow('daily limit');
+  await expect(rpc(D, 'add_place', stall({ label: 'More' }))).rejects.toThrow('daily limit');
+  expect(await add(D, 'pork')).toBe(pork);
+  await db.query('update app_owner set user_id = $1', [D]);
+  await add(D, 'Owner extra');
+  await db.query('delete from app_owner');
+  await db.query('update places set added_on = added_on - 1 where added_by = $1', [D]);
+  await add(D, 'Next day');
+});
+
+test('a person reports at most 30 prices a day; repeats do not count', async () => {
+  const r = receipt(...Array.from({ length: 31 }, () => priced()));
+  await rpc(A, 'save_list', r);
+  for (const l of r.lines.slice(0, 30)) await rpc(B, 'report_price', l.id);
+  await rpc(B, 'report_price', r.lines[0].id);
+  await expect(rpc(B, 'report_price', r.lines[30].id)).rejects.toThrow('daily limit');
+  await rpc(C, 'report_price', r.lines[30].id);
+  await db.exec('update price_reports set reported_on = reported_on - 1');
+  await rpc(B, 'report_price', r.lines[30].id);
+});
+
 const sugarKind = await idOf('kinds', 'White sugar');
 test.each<[string, string, ...unknown[]]>([
   ['a blank name', 'add_item', item({ names: { en: '  ' } }), 'en'],
   ['a 61-letter name', 'add_item', item({ names: { en: 'x'.repeat(61) } }), 'en'],
   ['an unknown language', 'add_item', item({ names: { xx: 'Thing' } as any }), 'xx'],
   ['a stall without a section', 'add_place', stall({ label: 'New', section: null })],
+  ['a stall in an unknown section', 'add_place', stall({ label: 'New', section: 'Moon' })],
+  ['a time that never comes', 'save_list', { ...receipt(), updatedAt: 'infinity' }],
+  ['a time two days ahead', 'save_list', { ...receipt(), updatedAt: new Date(Date.now() + 2 * 86_400_000).toISOString() }],
   ['an amount that is not a number', 'save_list', receipt(priced({ bought: 'NaN' as any }))],
   ['a date before time', 'save_list', { ...receipt(), date: '-infinity' }],
   ['a pin a full turn away', 'add_place', shop({ label: 'Round', lng: 123.9 + 360 })],
@@ -157,5 +204,5 @@ test.each<[string, string, ...unknown[]]>([
   ['an unknown unit', 'save_list', receipt(priced({ unit: 'sack' as any }))],
   ['a kind of another item', 'save_list', receipt(priced({ kindId: sugarKind }))],
 ])('refuses %s', async (_, fn, ...args) => {
-  await expect(rpc(A, fn, ...args)).rejects.toThrow(/violates|another/);
+  await expect(rpc(A, fn, ...args)).rejects.toThrow(/violates|another|unknown section|in the future/);
 });

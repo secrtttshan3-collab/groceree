@@ -1,0 +1,222 @@
+# Launching SearchMy
+
+This covers Task 14, steps 3 to 8, of the build plan. Web facts were checked on **25 December 2026** by searching the official sites. The pages themselves could not be opened, so glance at each price before you pay, and expect some menu names to differ a little. **[not confirmed]** marks what could not be checked.
+
+The app is not written yet. File and setting names below come from the plan, so check them against the finished code.
+
+**Who does what**
+
+- **OWNER ONLY**: needs your account, money, knowledge or decision. Nobody else should do it for you.
+- **Helper**: a developer or Claude can do it with you. You sign in yourself. Never send anyone your passwords.
+
+Before you start, the app must pass its own checks (`npm run check`, then `npm run build`; this is step 1).
+
+## Step 3. Accounts and purchases (OWNER ONLY)
+
+Use one email address you will keep, a different password for each service, and turn on two-step sign-in.
+
+### 3a. Supabase (holds the shared prices and handles sign-in)
+
+1. Create an account at supabase.com and accept its terms.
+2. Create a **new project**. **Project name:** SearchMy. **Database password:** make a strong one and keep it in a password manager, because it is not shown again. **Region:** Singapore, the usual closest choice to the Philippines. [not confirmed that it is still offered under that name]
+
+### 3b. Web address
+
+The easiest place to buy it is **Cloudflare Registrar** (cloudflare.com), because Cloudflare also publishes the site. Create the Cloudflare account, search for the name, and pay. Cloudflare says it sells at cost, with no markup.
+
+- A **.com** is supported.
+- A **.ph**: an old Cloudflare announcement says it is supported. [not confirmed today] If it is not offered, buy from dot.ph and ask your helper to connect it to Cloudflare.
+- The price of either name [not confirmed]. Check it on screen, including the yearly renewal price.
+- Turn on **automatic renewal** [menu name not confirmed]. If the name lapses, the poster and the sign-in emails stop working.
+
+Choose carefully: it is printed on the poster.
+
+### 3c. Email service (sends the 6-digit sign-in codes)
+
+Suggested: **Resend** (resend.com).
+
+| Plan | Price | Limit |
+|---|---|---|
+| Free | $0 | 3,000 emails a month, **100 a day** |
+| Paid | from $20 a month | no daily limit |
+
+Every sign-in code is one email, so the free plan allows about 100 sign-ins a day. The day resets at 8 am Manila time (midnight UTC).
+
+### 3d. Database plan
+
+| | Free | Pro |
+|---|---|---|
+| Price | $0 | from $25 a month |
+| Database | 500 MB | 8 GB disk |
+| Active users a month | 50,000 | 100,000 |
+| Pauses when quiet | **Yes, after about 1 week of low activity** | No |
+| Daily backups | [not confirmed] | Yes, kept 7 days |
+
+Extra usage or extra projects on Pro cost more.
+
+**Suggestion:** stay free while building and testing. Move to Pro when you put up the poster, because a paused database means the app stops updating and nobody can sign in. It is your money, so it is your decision.
+
+## Step 4. Set up the database and sign-in (Helper)
+
+### 4a. Create the tables
+
+In the Supabase project, open **SQL Editor** [menu name not confirmed].
+
+1. Paste all of `supabase/migrations/001_init.sql` and press **Run**.
+2. Then paste all of `supabase/seed.sql` and press **Run**.
+
+This order matters. The seed adds the starter items and a made-up "Test Public Market", which you replace in step 5.
+
+### 4b. Sign-in code settings
+
+| Where | Setting | Value |
+|---|---|---|
+| Authentication > Sign In / Providers > Email | Email provider | On |
+| same screen | **Email OTP length** (the code length) | **6** [not confirmed that the field is on this screen] |
+| same screen | Email OTP expiration | leave at 1 hour (3600 seconds) |
+| same screen, or nearby | Allow new users to sign up | On [name not confirmed] |
+| Authentication > Email templates > **Magic link** | message body | must include `{{ .Token }}` |
+| Authentication > Email templates > **Confirm sign up** | message body | must include `{{ .Token }}` |
+
+`{{ .Token }}` is where the 6-digit code appears. Both templates need it: first-time shoppers get "Confirm sign up", returning ones get "Magic link". Example body:
+
+> Your SearchMy code is {{ .Token }}. It works for 1 hour.
+
+Remove the clickable link from both templates, so people only type the code.
+
+### 4c. Connect the email service
+
+In **Resend**:
+
+1. Add your web address as a **domain**.
+2. Resend shows some DNS records (SPF and DKIM; they prove the address is yours). Copy them exactly into Cloudflare, under your domain's **DNS** settings.
+3. Wait until Resend says **verified**. Adding the DMARC record it recommends is also a good idea.
+4. Turn **link and open tracking off** [menu name not confirmed].
+5. Create an **API key**. Treat it like a password.
+
+In **Supabase**, under **Authentication > Emails > SMTP Settings** (under "Notifications"):
+
+| Setting | Value |
+|---|---|
+| Enable custom SMTP | On |
+| Sender email | for example `codes@yourdomain` (must be on the verified domain) |
+| Sender name | SearchMy |
+| Host | `smtp.resend.com` |
+| Port number | `465` |
+| Username | `resend` |
+| Password | the Resend API key |
+
+Then open **Authentication > Rate Limits**. With your own email service, Supabase starts at **30 emails an hour**. Raise it before the poster goes up (for example to 100), and remember Resend's daily limit still applies.
+
+Without your own email service, Supabase's built-in one sends only to your own team, 2 an hour, so shoppers could not sign in.
+
+### 4d. Make yourself the owner
+
+This gives your account the private owner page. It needs your **user id**, which exists only after you have signed in once. So do this **after step 6**:
+
+1. Sign in on the live site with your own email.
+2. In Supabase, open **Authentication > Users** and copy your **User UID** [names not confirmed].
+3. In **SQL Editor**, run this, with your id between the quotes:
+
+```sql
+insert into app_owner values ('YOUR-USER-UID');
+```
+
+If it reports an error, check the column names of `app_owner` in `001_init.sql`.
+
+## Step 5. Your market and your checks (OWNER ONLY)
+
+Give your helper:
+
+1. **Market name.**
+2. **Map pin:** in a phone map app, press and hold on the market and copy the two numbers (latitude and longitude). Shops can only be added within 3 km of this pin, so get it right.
+3. **Section names**, for example Meat, Fish, Vegetables, Dry goods.
+4. **A contact email** for the privacy notice (it goes in `src/config.ts`). It will be public.
+
+Your helper puts 1 to 3 into the single row of the `market` table in Supabase (**Table Editor** [menu name not confirmed]). Running the seed again will not change the market.
+
+Then check:
+
+- **Starter items:** open `data/starter-items.csv` in Excel, correct the names in all three languages, kinds and units, and save as **CSV UTF-8**. Your helper runs `node scripts/seed.mjs` and runs the new `supabase/seed.sql` in Supabase. Do this **before launch**: running it later may undo names you changed on the owner page. Changing an item's **English** name creates a second item, so ask your helper to remove the old one.
+- **Filipino and Bisaya wording:** have fluent speakers read `src/i18n/fil.ts` and `src/i18n/ceb.ts`.
+- **Guhit:** the app treats 1 guhit as **100 grams**. Confirm this is what your market means.
+- **Data Privacy Act of 2012:** the app keeps email addresses and shopping records. Ask a lawyer or the National Privacy Commission (privacy.gov.ph) what you must do. Ask about **NPC Circular 2022-04**: it requires registration in some cases (250 or more employees, sensitive information on 1,000 or more people, or processing likely to put people at risk). Otherwise it appears to expect a notarized sworn declaration instead. [not confirmed that this is current or how it applies to you] Also ask whether you need to name a Data Protection Officer, and whether storing data outside the Philippines matters. Read the privacy notice in the app before you approve it.
+
+## Step 6. Publish (OWNER ONLY approves; Helper does)
+
+Nothing goes online until you say yes.
+
+### 6a. Two settings the app is built with
+
+Your helper creates a file called `.env.local` in the project folder:
+
+| Setting | Value | Where to find it in Supabase |
+|---|---|---|
+| `VITE_SUPABASE_URL` | the **Project URL** | the project's **Connect** button or settings [location not confirmed] |
+| `VITE_SUPABASE_ANON_KEY` (check the exact name in `.env.example`) | the **publishable key** (`sb_publishable_...`) | **Settings > API Keys** |
+
+The older "anon" key also works for now, but Supabase plans to retire it in early 2027, so use the publishable key.
+
+**Never** put the **secret** key (`sb_secret_...`) or the old `service_role` key in the app. They open the whole database to anyone.
+
+These two values are built into the site, so after changing them you must build and publish again.
+
+### 6b. Cloudflare settings (`wrangler.jsonc`)
+
+```jsonc
+{
+  "name": "searchmy",
+  "compatibility_date": "2026-12-25",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "yourdomain.com", "custom_domain": true }]
+}
+```
+
+Replace `yourdomain.com`. There is no server code.
+
+### 6c. Publish
+
+1. `npm run build`
+2. `npx wrangler login` (opens a browser; you sign in to Cloudflare yourself) [not confirmed in the search results]
+3. `npx wrangler deploy`
+
+The `routes` line connects your web address. It can also be done by hand: **Workers & Pages** > your project > **Settings > Domains & Routes > Add > Custom Domain**. If it fails, look for an old **CNAME** record on that address under DNS and remove it.
+
+**Cost:** Cloudflare says requests for a plain site like this are free and unlimited. The free plan allows 20,000 files, each up to 25 MiB, far more than this app needs.
+
+**The map:** it uses OpenStreetMap's free map images, which are not meant for heavy use. Keep the credit visible. If the app gets busy, your helper changes `TILE_URL` in `src/config.ts` to a paid map service.
+
+Now do **step 4d**.
+
+## Step 7. Check the live site with two test accounts (Helper, with you)
+
+Use two email addresses you own, and two phones or two different browsers. Call them A and B.
+
+- [ ] A signs in. The code arrives, has 6 digits, and works.
+- [ ] A finishes a list with a price, leaving it shared.
+- [ ] B signs in and **cannot see** A's receipt.
+- [ ] A browser that is **not signed in** can see A's price, with no name or other items.
+- [ ] A deletes the account. A disappears from **Authentication > Users**, the receipt is gone, and the shared price remains.
+- [ ] Your own account shows the owner page. B does not.
+- [ ] On the owner page, hide the test prices.
+
+If any privacy check fails, **stop and do not announce the app**.
+
+## Step 8. A real errand, then the poster (OWNER ONLY, with help)
+
+Do this on a **real Android phone and a real iPhone**.
+
+- [ ] Open the link from a **group chat**. The app should explain how to open it in the normal browser.
+- [ ] **Add it to the home screen.** Do you need to sign in again? Are your receipts there?
+- [ ] Make a list, choose a trip, shop, and finish it at the market.
+- [ ] Turn **mobile data and Wi-Fi off**, close and reopen the app, and add a price. Turn them on and check it arrives **once**.
+- [ ] Try all three languages. Is the text readable outdoors?
+
+Have your helper fix what fails and repeat. Then print the poster with the web address and a **QR code**, and scan the printed QR code yourself before making copies.
+
+## After launch
+
+- Accounts must be deleted through the app, not the Supabase dashboard, which would leave private lists behind.
+- Visit the owner page often: merge duplicate names and check reported prices.
+- Watch the limits: sign-in emails (Resend) and database size (Supabase).
+- Renew the web address, and Pro if you chose it.
