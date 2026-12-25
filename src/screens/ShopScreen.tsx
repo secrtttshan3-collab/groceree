@@ -1,5 +1,6 @@
 import { BoughtFields, SaveBought } from '../components/Bought';
 import { AddLine } from '../components/ItemPicker';
+import { stampAfter, today } from '../core/dates';
 import { itemLabel, placeLabel, stopLabel } from '../core/names';
 import { finish, openList } from '../core/receipts';
 import { useT } from '../i18n';
@@ -12,18 +13,19 @@ export function ShopScreen() {
   const lang = useStore(s => s.lang);
   const c = useCatalog();
   const { lines } = openList(useStore(s => s));
+  const date = useStore(s => s.shopDate) ?? today();
   const stops = lines.map(l => l.placeId && stopLabel(c, l.placeId));
 
   const change = (id: string, part: Partial<Line>) =>
     updateOpenList(l => ({ ...l, lines: l.lines.map(x => x.id === id ? { ...x, ...part } : x) }));
-  const save = (date: string) => {
+  const save = () => {
     update(s => {
       const open = openList(s);
       if (!open.lines.some(l => l.ticked)) return s; // already finished, in another tab
       const { receipt, next } = finish(open, s.accountId !== null, new Date());
       // Something unticked again was not bought after all.
-      const left = { ...next, lines: next.lines.map(l => ({ ...l, bought: null, paid: null })) };
-      return { ...s, lists: [...s.lists.map(l => l.id === left.id ? left : l), { ...receipt, date }] };
+      const left = { ...next, updatedAt: stampAfter(open.updatedAt), lines: next.lines.map(l => ({ ...l, bought: null, paid: null })) };
+      return { ...s, shopDate: undefined, lists: [...s.lists.map(l => l.id === left.id ? left : l), { ...receipt, date }] };
     });
     location.hash = 'receipts';
   };
@@ -32,7 +34,8 @@ export function ShopScreen() {
     <>
       <a className="button" href="#list">{t('backToList')}</a>
       <p>{t('shopHelp')}</p>
-      <SaveBought lines={lines.filter(l => l.ticked)} label={t('finish')} onSave={save}>
+      <SaveBought lines={lines.filter(l => l.ticked)} label={t('finish')} onSave={save}
+        date={date} onDate={text => update(s => ({ ...s, shopDate: text || undefined }))}>
         <ul className="plain">
           {/* One flat list, so a line keeps its place and what is being typed when its stall changes. */}
           {lines.map((l, i) => (
@@ -50,7 +53,7 @@ export function ShopScreen() {
             </li>
           ))}
         </ul>
-        <AddLine part={{ ticked: true, bought: 1 }} />
+        <AddLine part={{ ticked: true }} />
       </SaveBought>
     </>
   );

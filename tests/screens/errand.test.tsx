@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../src/App';
 import { today } from '../../src/core/dates';
@@ -95,7 +95,9 @@ test('an item not on the list can be added while shopping', async () => {
   await user.type(screen.getByRole('searchbox'), 'bugas');
   await user.click(screen.getByRole('button', { name: 'Rice' }));
   expect(group('Rice').getByRole('textbox', { name: 'Total paid (₱)' })).toBeTruthy();
-  expect(openList().lines[1]).toMatchObject({ itemId: 'rice', ticked: true, bought: 1 });
+  expect(openList().lines[1]).toMatchObject({ itemId: 'rice', ticked: true, bought: null }); // 1 would be a guess
+  await user.click(finishButton());
+  expect(receipts()).toEqual([]);
 });
 
 test('a brand new item gets its own unit and is named', async () => {
@@ -267,4 +269,99 @@ test('what was typed survives closing the page midway', async () => {
   await waitFor(() => expect((tick(/Pork/) as HTMLInputElement).checked).toBe(true));
   expect((screen.getByRole('textbox', { name: 'Amount bought' }) as HTMLInputElement).value).toBe('1.2');
   expect((screen.getByRole('textbox', { name: 'Total paid (₱)' }) as HTMLInputElement).value).toBe('438.50');
+});
+
+test('a place can be cleared again', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1 }));
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Place' }), '');
+  expect(openList().lines[0].placeId).toBeNull();
+});
+
+test('an unknown place is never shown as another one', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1, placeId: 'gone' }));
+  const place = screen.getByRole('combobox', { name: 'Place' }) as HTMLSelectElement;
+  expect(place.selectedOptions[0].textContent).toContain('not found');
+  await user.click(finishButton());
+  expect(receipts()).toEqual([]);
+  await user.selectOptions(place, 's1');
+  await user.click(finishButton());
+  expect(receipts()).toHaveLength(1);
+});
+
+test('the picked date survives another page, and is used once', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1 }), eggs());
+  fireEvent.change(screen.getByLabelText('Date bought'), { target: { value: addDays(DAY, -2) } });
+  await user.click(screen.getByRole('link', { name: 'Back to the list' }));
+  await user.click(await screen.findByRole('link', { name: 'Start shopping' }));
+  await screen.findByLabelText('Date bought');
+  await user.click(finishButton());
+  expect(receipts()[0].date).toBe(addDays(DAY, -2));
+  location.hash = 'shop';
+  expect((await screen.findByLabelText('Date bought') as HTMLInputElement).value).toBe(DAY);
+});
+
+test('clearing the date while fixing goes back to the date it had', async () => {
+  const date = addDays(DAY, -5);
+  const user = await open('receipts', { lists: [receipt({ date })] });
+  await user.click(screen.getByRole('button', { name: 'Fix this receipt' }));
+  const box = screen.getByLabelText('Date bought') as HTMLInputElement;
+  fireEvent.change(box, { target: { value: addDays(DAY, -1) } });
+  fireEvent.change(box, { target: { value: '' } });
+  expect(box.value).toBe(date);
+});
+
+test('removing the only line never saves an empty receipt', async () => {
+  const user = await open('receipts', { lists: [receipt({ lines: [paidBelly({ bought: 1, paid: 380000 })] })] });
+  await user.click(screen.getByRole('button', { name: 'Fix this receipt' }));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(screen.getByText('Is that right?')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Remove' }));
+  expect(screen.queryByRole('button', { name: 'Yes, save it' })).toBeNull();
+  expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+async function signedIn(page: string) {
+  const remote = fakeRemote(design());
+  await remote.verifyCode('me', '123456');
+  await sync(remote);
+  update(s => ({ ...s, lang: 'en', accountId: 'me' }));
+  location.hash = page;
+  render(<App remote={remote} />);
+  return { remote, user: userEvent.setup(), syncNow: () => act(() => sync(remote)) };
+}
+const AHEAD = new Date(Date.now() + 600_000).toISOString(); // saved by a phone whose clock is fast
+
+test('a stall that turns out to exist keeps its new id in a receipt being fixed', async () => {
+  const { remote, user, syncNow } = await signedIn('receipts');
+  await remote.saveList(receipt());
+  await syncNow();
+  await remote.addPlace(stall({ id: 'theirs', label: 'Nena' })); // someone else, since the last sync
+  await user.click(screen.getByRole('button', { name: 'Fix this receipt' }));
+  await user.click(screen.getByRole('button', { name: 'Add a stall' }));
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Section' }), 'Meat');
+  await user.type(screen.getByRole('textbox', { name: 'Name or number' }), 'Nena');
+  await user.click(screen.getByRole('button', { name: 'Add this stall' }));
+  await syncNow();
+  expect((screen.getByRole('combobox', { name: 'Place' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('Meat, Nena');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(receipts()[0].lines[0].placeId).toBe('theirs');
+});
+
+test('making a receipt private holds when the server copy has a later time', async () => {
+  const { remote, user, syncNow } = await signedIn('receipts');
+  await remote.saveList(receipt({ updatedAt: AHEAD }));
+  await syncNow();
+  await user.click(screen.getByRole('checkbox', { name: 'Share these prices' }));
+  await syncNow();
+  expect(receipts()[0].shared).toBe(false);
+  expect((await remote.myLists())[0].shared).toBe(false);
+});
+
+test('what was bought does not come back when the server list has a later time', async () => {
+  const { remote, user, syncNow } = await signedIn('shop');
+  await remote.saveList(list({ id: 'open', updatedAt: AHEAD, lines: [belly({ ticked: true, bought: 1 })] }));
+  await syncNow();
+  await user.click(finishButton());
+  await syncNow();
+  expect(openList().lines).toEqual([]);
 });

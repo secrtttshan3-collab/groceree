@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BoughtFields, perUnit, SaveBought, usePerUnit } from '../components/Bought';
-import { today, weekStart } from '../core/dates';
+import { stampAfter, today, weekStart } from '../core/dates';
 import { itemLabel, placeLabel, stopLabel } from '../core/names';
 import { lastPaid, total, weekTotal } from '../core/receipts';
 import { formatPesos } from '../core/units';
@@ -13,7 +13,7 @@ const dateText = (date: string, lang: Lang) =>
   new Date(date).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 const changeReceipt = (id: string, fn: (r: ShoppingList) => ShoppingList) => update(s => ({
-  ...s, lists: s.lists.map(l => l.id === id ? { ...fn(l), dirty: true, updatedAt: new Date().toISOString() } : l),
+  ...s, lists: s.lists.map(l => l.id === id ? { ...fn(l), dirty: true, updatedAt: stampAfter(l.updatedAt) } : l),
 }));
 
 export function ReceiptsScreen() {
@@ -113,14 +113,23 @@ function EditReceipt({ receipt: r, onClose }: { receipt: ShoppingList; onClose: 
   const c = useCatalog();
   // Only what was changed, because a sync can give the rest new ids meanwhile. null: removed.
   const [edits, setEdits] = useState<Record<string, Partial<Line> | null>>({});
-  const apply = (lines: Line[]) => lines.flatMap(l => edits[l.id] === null ? [] : [{ ...l, ...edits[l.id] }]);
+  const [picked, setPicked] = useState('');
+  const date = picked || r.date;
+  // A sync can also give a new id to a stall or kind picked here.
+  const movedIds = useStore(s => s.movedIds);
+  const now = (id: string | null) => id && (movedIds?.[id] ?? id);
+  const apply = (lines: Line[]) => lines.flatMap(l => {
+    if (edits[l.id] === null) return [];
+    const x = { ...l, ...edits[l.id] };
+    return [{ ...x, kindId: now(x.kindId), placeId: now(x.placeId) }];
+  });
   const lines = apply(r.lines);
-  const save = (date: string) => {
+  const save = () => {
     changeReceipt(r.id, x => ({ ...x, date, lines: apply(x.lines) }));
     onClose();
   };
   return (
-    <SaveBought lines={lines} date={r.date} label={t('saveNames')} onSave={save}>
+    <SaveBought lines={lines} date={date} onDate={setPicked} label={t('saveNames')} onSave={save}>
       <ul className="plain">
         {lines.map(l => (
           <li key={l.id}>

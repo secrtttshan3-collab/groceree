@@ -1,3 +1,4 @@
+import { stampAfter } from '../core/dates';
 import { resolve } from '../core/names';
 import { mergeOpen } from '../core/receipts';
 import type { AppState, Catalog, Lang, Line, ShoppingList } from '../types';
@@ -97,6 +98,7 @@ async function exchange(r: Remote): Promise<SyncResult> {
     }
 
     const rename = <T extends { id: string }>(rows: T[], from: string, id: string) => rows.map(x => x.id === from ? { ...x, id } : x);
+    const moved = (s: AppState, from: string, id: string) => from === id ? s.movedIds : { ...s.movedIds, [from]: id };
     for (const i of getState().newItems) {
       await attempt(i.id, async () => {
         const id = await r.addItem(i, Object.keys(i.names)[0] as Lang);
@@ -109,13 +111,13 @@ async function exchange(r: Remote): Promise<SyncResult> {
     for (const k of getState().newKinds) {
       await attempt(k.id, async () => {
         const id = await r.addKind(k);
-        update(s => ({ ...s, newKinds: rename(s.newKinds, k.id, id), lists: mapLines(s, l => l.kindId === k.id ? { ...l, kindId: id } : l) }));
+        update(s => ({ ...s, movedIds: moved(s, k.id, id), newKinds: rename(s.newKinds, k.id, id), lists: mapLines(s, l => l.kindId === k.id ? { ...l, kindId: id } : l) }));
       });
     }
     for (const p of getState().newPlaces) {
       await attempt(p.id, async () => {
         const id = await r.addPlace(p);
-        update(s => ({ ...s, newPlaces: rename(s.newPlaces, p.id, id), lists: mapLines(s, l => l.placeId === p.id ? { ...l, placeId: id } : l) }));
+        update(s => ({ ...s, movedIds: moved(s, p.id, id), newPlaces: rename(s.newPlaces, p.id, id), lists: mapLines(s, l => l.placeId === p.id ? { ...l, placeId: id } : l) }));
       });
     }
 
@@ -234,7 +236,7 @@ export function signOut(r: Remote): Promise<'done' | 'unsent'> {
 export function answerShare(yes: boolean): void {
   update(s => ({
     ...s, askToShare: false, olderReceiptIds: [],
-    lists: yes ? s.lists.map(l => s.olderReceiptIds?.includes(l.id) ? { ...l, shared: true, dirty: true, updatedAt: new Date().toISOString() } : l) : s.lists,
+    lists: yes ? s.lists.map(l => s.olderReceiptIds?.includes(l.id) ? { ...l, shared: true, dirty: true, updatedAt: stampAfter(l.updatedAt) } : l) : s.lists,
   }));
 }
 

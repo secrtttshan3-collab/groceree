@@ -79,6 +79,7 @@ export const ceb: Record<Key, string> = {
   badMoney: 'I-type ang kantidad sa piso, sama sa 438 o 1,250.50',
   place: 'Lugar',
   placeNone: 'Walay lugar (dili ipaambit ang presyo)',
+  placeUnknown: 'Dili makita ang lugar, pagpili pag-usab',
   recentPlaces: 'Bag-o lang',
   shops: 'Mga tindahan',
   newStall: 'Pagdugang og puwesto',

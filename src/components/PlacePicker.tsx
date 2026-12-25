@@ -7,7 +7,7 @@ import type { Place } from '../types';
 const RECENT = 5;
 const digits = (s: string) => s.match(/\d+/g)?.join() ?? '';
 
-export function PlacePicker({ value, onPick }: { value: string | null; onPick: (placeId: string) => void }) {
+export function PlacePicker({ value, onPick }: { value: string | null; onPick: (placeId: string | null) => void }) {
   const t = useT();
   const c = useCatalog();
   const lists = useStore(s => s.lists);
@@ -16,6 +16,7 @@ export function PlacePicker({ value, onPick }: { value: string | null; onPick: (
 
   const now = value && resolve(value, c.places);
   const places = c.places.filter(p => !p.mergedInto && (!p.hidden || p.id === now));
+  const isUnknown = !!now && !places.some(p => p.id === now);
   // This errand's places first, then those on the newest receipts.
   const recent = useMemo(() => {
     const used = [...lists].sort((a, b) => Number(a.finished) - Number(b.finished) || b.date.localeCompare(a.date))
@@ -40,8 +41,10 @@ export function PlacePicker({ value, onPick }: { value: string | null; onPick: (
     <>
       <div className="actions">
         <label className="field">{t('place')}
-          <select ref={box} value={now ?? ''} onChange={e => onPick(e.target.value)}>
-            {!now && <option value="">{t('placeNone')}</option>}
+          {/* data-unclear: SaveBought must not save an id the server would refuse. */}
+          <select ref={box} value={now ?? ''} data-unclear={isUnknown || undefined} onChange={e => onPick(e.target.value || null)}>
+            {isUnknown && <option value={now}>{t('placeUnknown')}</option>}
+            <option value="">{t('placeNone')}</option>
             {options(t('recentPlaces'), recent)}
             {sections.map(s => options(s, rest.filter(p => p.type === 'stall' && (p.section ?? '') === s).sort(byLabel)))}
             {options(t('shops'), rest.filter(p => p.type === 'shop').sort(byLabel))}

@@ -79,6 +79,7 @@ export const fil: Record<Key, string> = {
   badMoney: 'I-type ang halaga sa piso, tulad ng 438 o 1,250.50',
   place: 'Lugar',
   placeNone: 'Walang lugar (hindi ibabahagi ang presyo)',
+  placeUnknown: 'Hindi mahanap ang lugar, pumili ulit',
   recentPlaces: 'Kamakailan',
   shops: 'Mga tindahan',
   newStall: 'Magdagdag ng puwesto',

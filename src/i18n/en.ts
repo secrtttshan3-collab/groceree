@@ -77,6 +77,7 @@ export const en = {
   badMoney: 'Type the amount in pesos, like 438 or 1,250.50',
   place: 'Place',
   placeNone: 'No place (the price is not shared)',
+  placeUnknown: 'Place not found, choose again',
   recentPlaces: 'Recent',
   shops: 'Shops',
   newStall: 'Add a stall',

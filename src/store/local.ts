@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
+import { stampAfter } from '../core/dates';
 import { withOwn } from '../core/names';
 import { openList } from '../core/receipts';
 import { detectLang } from '../i18n/detect';
@@ -60,7 +61,8 @@ export function useCatalog(): Catalog {
 /** Changes the open list, creating it if needed, and marks it to be sent. */
 export function updateOpenList(fn: (l: ShoppingList) => ShoppingList): void {
   update(s => {
-    const list = { ...fn(openList(s)), dirty: true, updatedAt: new Date().toISOString() };
+    const open = openList(s);
+    const list = { ...fn(open), dirty: true, updatedAt: stampAfter(open.updatedAt) };
     const isSaved = s.lists.some(l => l.id === list.id);
     return { ...s, lists: isSaved ? s.lists.map(l => l.id === list.id ? list : l) : [...s.lists, list] };
   });

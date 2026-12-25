@@ -41,45 +41,56 @@ export function BoughtFields({ line, onChange }: { line: Line; onChange: (part: 
   );
 }
 
-interface SaveProps { lines: Line[]; date?: string; label: string; onSave: (date: string) => void; children: ReactNode }
+interface SaveProps {
+  lines: Line[];
+  date: string;
+  onDate: (text: string) => void; // '' when cleared
+  label: string;
+  onSave: () => void;
+  children: ReactNode;
+}
 
 /** Wraps the fields: asks for the date, then saves only when all is clear and any odd price is confirmed. */
-export function SaveBought({ lines, date: before, label, onSave, children }: SaveProps) {
+export function SaveBought({ lines, date, onDate, label, onSave, children }: SaveProps) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
   const priceText = usePerUnit();
   const root = useRef<HTMLDivElement>(null);
-  const [picked, setPicked] = useState(before ?? '');
-  const [problem, setProblem] = useState<'unclear' | Odd[] | null>(null);
+  const [problem, setProblem] = useState<'unclear' | 'odd' | null>(null);
   const day = today();
-  const date = picked || day;
   const badDate = date > day || date < EARLIEST;
 
   const findOdd = (): Odd[] => {
-    const known = knownPrices(getState());
+    // Without these lines themselves: a wrong price saved before must not stand in for the shared one at that place.
+    const s = getState();
+    const ids = new Set(lines.map(l => l.id));
+    const known = knownPrices({
+      ...s, catalog: { ...s.catalog!, prices: s.catalog!.prices.filter(p => !ids.has(p.lineId)) },
+      lists: s.lists.map(l => ({ ...l, lines: l.lines.filter(x => !ids.has(x.id)) })),
+    });
     return lines.flatMap(l => {
       const itemId = resolve(l.itemId, c.items);
       const item = c.items.find(i => i.id === itemId);
       const price = perUnit(l);
       if (!item || price === null) return [];
       const target = { itemId, kindId: l.kindId && resolve(l.kindId, c.kinds), unit: l.unit };
-      const normal = usual(known.filter(p => p.lineId !== l.id), target, item.type, day);
+      const normal = usual(known, target, item.type, day);
       return normal !== null && isOdd(price, normal) ? [{ line: l, price, normal }] : [];
     });
   };
-  const save = () => {
+  const odd = problem === 'odd' ? findOdd() : []; // looked up again, because a line may have been removed since
+  const save = (isConfirmed: boolean) => {
     const unclear = root.current!.querySelector<HTMLElement>('[data-unclear]');
     if (unclear) {
       setProblem('unclear');
       unclear.focus();
       return;
     }
-    const odd = findOdd();
-    if (odd.length) setProblem(odd);
-    else onSave(date);
+    if (!isConfirmed && findOdd().length) setProblem('odd');
+    else onSave();
   };
-  const fix = (odd: Odd[]) => {
+  const fix = () => {
     setProblem(null);
     root.current!.querySelector<HTMLElement>(`[name="paid-${odd[0].line.id}"]`)?.focus();
   };
@@ -90,26 +101,26 @@ export function SaveBought({ lines, date: before, label, onSave, children }: Sav
       {children}
       <label>{t('boughtOn')}
         <input type="date" min={EARLIEST} max={day} value={date} data-unclear={badDate || undefined} aria-invalid={badDate}
-          onChange={e => setPicked(e.target.value)} />
+          onChange={e => onDate(e.target.value)} />
       </label>
       {badDate && <p role="alert">{t('badDate')}</p>}
       {problem === 'unclear' && <p role="alert" className="banner">{t('fixFirst')}</p>}
-      {Array.isArray(problem) ? (
+      {odd.length > 0 ? (
         <div className="banner">
           <div role="alert">
             <p>{t('isThatRight')}</p>
             <ul>
-              {problem.map(({ line: l, price, normal }) => (
+              {odd.map(({ line: l, price, normal }) => (
                 <li key={l.id}>{t('oddPrice', { name: itemLabel(c, lang, l.itemId, l.kindId), price: priceText(price, l.unit), usual: priceText(normal, l.unit) })}</li>
               ))}
             </ul>
           </div>
           <div className="actions">
-            <button type="button" onClick={() => onSave(date)}>{t('oddKeep')}</button>
-            <button type="button" onClick={() => fix(problem)}>{t('oddFix')}</button>
+            <button type="button" onClick={() => save(true)}>{t('oddKeep')}</button>
+            <button type="button" onClick={fix}>{t('oddFix')}</button>
           </div>
         </div>
-      ) : <button type="button" className="wide" disabled={!lines.length} onClick={save}>{label}</button>}
+      ) : <button type="button" className="wide" disabled={!lines.length} onClick={() => save(false)}>{label}</button>}
     </div>
   );
 }
