@@ -83,6 +83,20 @@ test('after ticking, one tap takes a photo, and it is there the next time', asyn
   expect(await findPhoto('photoYours')).toBeTruthy();
 });
 
+test('a photo that is saved while a price is being typed does not take the focus', async () => {
+  let finishShrinking!: (jpeg: string) => void;
+  vi.mocked(shrink).mockReturnValue(new Promise(done => { finishShrinking = done; }));
+  const user = await open('shop', pork(bought));
+  await user.upload(offer()!, FILE);
+  const box = row('Pork').getByLabelText(en.paid);
+  await user.type(box, '12');
+  await act(async () => finishShrinking(jpeg('new')));
+  await findPhoto('photoYours');
+  await user.keyboard('5');
+  expect(document.activeElement).toBe(box);
+  expect((box as HTMLInputElement).value).toBe('125');
+});
+
 test('two things from one stall are asked about once, and both show the photo', async () => {
   const user = await open('shop', pork(bought), beef(bought));
   expect(screen.getAllByLabelText(en.takeStallPhoto)).toHaveLength(1);

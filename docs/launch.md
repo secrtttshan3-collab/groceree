@@ -199,7 +199,7 @@ Use two email addresses you own, and two phones or two different browsers. Call 
 - [ ] A deletes the account. A disappears from **Authentication > Users**, the receipt no longer belongs to anyone, and the shared price remains.
 - [ ] Your own account shows the owner page. B does not.
 - [ ] B asks for a store (on **Account**, "Do you run a stall or shop?") and types a price. A browser that is not signed in **cannot see** that price. You tap **Approve** on the owner page, and now it can, marked as posted by the store. Then B closes the store, and the price is gone.
-- [ ] B asks for a store again and adds a photo of it. A browser that is not signed in **cannot see** it until you approve it: put something sold there on a list, and choose that store under **Ways to buy your list**. B changes the photo, and the old one stays until you approve the new one. When B closes the store, the photo is gone.
+- [ ] B asks for a store again, types a price and adds a photo of the store. A browser that is not signed in **cannot see** it until you approve it: put the thing with that price on a list, and choose that store under **Ways to buy your list**. B changes the photo, and the old one stays until you approve the new one. When B closes the store, the photo is gone.
 - [ ] A takes a photo of a stall. B, and A on another phone, **cannot see** it.
 - [ ] B's **Account** page shows B's points, and no names of other people.
 - [ ] Remove the test prices: B taps **Looks wrong** on each, then you tap **Hide** on the owner page (it lists only reported prices). Hide any test names and places there too.

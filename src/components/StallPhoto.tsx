@@ -20,10 +20,10 @@ export function StallPhoto({ placeId, offer = false }: { placeId: string; offer?
   const place = c.places.find(p => p.id === resolve(placeId, c.places));
   if (!place || !(photo || offer)) return null;
 
-  // What was tapped is gone after a change, so the focus goes to what took its place.
+  // What was tapped is gone after a change, so the focus goes to what took its place, unless it is on something else by now.
   const change = async (job: Promise<void>) => {
     await job;
-    root.current?.querySelector<HTMLElement>('button, input')?.focus();
+    if (document.activeElement === document.body) root.current?.querySelector<HTMLElement>('button, input')?.focus();
   };
   const save = (jpeg: string) => change(saveOwnPhoto(placeId, jpeg));
   return (
