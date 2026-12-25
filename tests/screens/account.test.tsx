@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CONTACT } from '../../src/config';
+import { today } from '../../src/core/dates';
 import { t, type Key } from '../../src/i18n';
 import { AccountScreen } from '../../src/screens/AccountScreen';
 import { OwnerScreen } from '../../src/screens/OwnerScreen';
@@ -9,7 +10,7 @@ import { PrivacyScreen } from '../../src/screens/PrivacyScreen';
 import { fakeRemote } from '../../src/store/fakeRemote';
 import { getState, reset, update } from '../../src/store/local';
 import { Offline } from '../../src/store/remote';
-import { signIn } from '../../src/store/sync';
+import { signIn, sync } from '../../src/store/sync';
 import type { ShoppingList } from '../../src/types';
 import { item, kind, line, list, price, stall } from '../make';
 
@@ -35,6 +36,11 @@ const seed = (o: Partial<ShoppingList> = {}) => {
   update(s => ({ ...s, lists: [...s.lists, l] }));
   return l;
 };
+/** A shared receipt of n different things, so for n points. */
+const receiptOf = (n: number) => list({
+  finished: true, dirty: true, date: today(),
+  lines: Array.from({ length: n }, () => line({ itemId: crypto.randomUUID(), placeId: meatStall.id, bought: 1, paid: 5000, ticked: true })),
+});
 /** A list the server refuses, so it stays unsent. */
 const refuseLists = () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -221,6 +227,37 @@ test('another refused list does not stop the account from being deleted', async 
   await tap('deleteAccount');
   await tap('deleteYes');
   await has('deleted');
+});
+
+test('signed-in people see their own points, title and place this month', async () => {
+  const other = await fake.verifyCode('b@example.com', '123456');
+  expect(other).toBe('b@example.com');
+  await fake.saveList(receiptOf(3));
+  await signIn(fake, 'a@example.com', '123456');
+  render(<AccountScreen remote={fake} />);
+  await has('pointsNone');
+  await has('rankNew');
+  await has('pointsNext', { rank: say('rankSpotter'), n: 10 });
+  // Sending a receipt changes them without leaving the page.
+  act(() => { update(s => ({ ...s, lists: [receiptOf(11)] })); });
+  await act(async () => { await sync(fake); });
+  await has('pointsMonth', { n: 11, place: 1, of: 2 });
+  await has('rankSpotter');
+  await has('pointsNext', { rank: say('rankSuki'), n: 39 });
+  await has('pointsTotal', { n: 11 });
+});
+
+test('points wait for a signal, and visitors see none', async () => {
+  const asked = vi.spyOn(fake, 'myPoints');
+  render(<AccountScreen remote={fake} />);
+  await screen.findByLabelText(say('email'));
+  cleanup();
+  expect(asked).not.toHaveBeenCalled();
+  await signIn(fake, 'a@example.com', '123456');
+  fake.offline = true;
+  render(<AccountScreen remote={fake} />);
+  await screen.findByRole('heading', { name: say('pointsTitle') });
+  await has('noSignal');
 });
 
 test('the privacy notice says how to reach the owner', () => {

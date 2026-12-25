@@ -12,14 +12,15 @@ import { PricesScreen } from './screens/PricesScreen';
 import { PrivacyScreen } from './screens/PrivacyScreen';
 import { ReceiptsScreen } from './screens/ReceiptsScreen';
 import { ShopScreen } from './screens/ShopScreen';
+import { StoreScreen } from './screens/StoreScreen';
 import { TripsScreen } from './screens/TripsScreen';
 import { saveFailed, update, useStore } from './store/local';
 import type { Remote } from './store/remote';
 import type { Lang } from './types';
 
 const TABS = [['list', 'tabList'], ['prices', 'tabPrices'], ['map', 'tabMap'], ['receipts', 'tabReceipts']] as const;
-const OTHER_PAGES: Record<string, Key> = { account: 'account', trips: 'tripsTitle', shop: 'shopTitle', privacy: 'privacyTitle', owner: 'ownerTitle' };
-const NEEDS_CATALOG = ['list', 'trips', 'shop', 'prices', 'map', 'receipts'];
+const OTHER_PAGES: Record<string, Key> = { account: 'account', trips: 'tripsTitle', shop: 'shopTitle', privacy: 'privacyTitle', owner: 'ownerTitle', store: 'storeTitle' };
+const NEEDS_CATALOG = ['list', 'trips', 'shop', 'prices', 'map', 'receipts', 'store'];
 const LANGS: [Lang, Key][] = [['en', 'langEn'], ['fil', 'langFil'], ['ceb', 'langCeb']];
 
 const onHash = (l: () => void) => {
@@ -64,6 +65,7 @@ export function App({ remote }: { remote: Remote }) {
         {page === 'prices' && hasCatalog && <PricesScreen remote={remote} itemId={about} />}
         {page === 'map' && hasCatalog && <MapScreen remote={remote} />}
         {page === 'receipts' && hasCatalog && <ReceiptsScreen justSaved={about} />}
+        {page === 'store' && hasCatalog && <StoreScreen remote={remote} />}
         {page === 'account' && <AccountScreen remote={remote} />}
         {page === 'privacy' && <PrivacyScreen />}
         {page === 'owner' && <OwnerScreen remote={remote} />}

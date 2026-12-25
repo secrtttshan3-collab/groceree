@@ -62,7 +62,7 @@ function CommonItems({ onPick }: { onPick: (itemId: string, kindId: string | nul
   );
 }
 
-export function ItemPicker({ label, onPick }: { label: Key; onPick: (itemId: string, kindId: string | null) => void }) {
+export function ItemPicker({ label, common = true, onPick }: { label: Key; common?: boolean; onPick: (itemId: string, kindId: string | null) => void }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
@@ -170,7 +170,7 @@ export function ItemPicker({ label, onPick }: { label: Key; onPick: (itemId: str
       <label className="field">{t(label)}
         <input ref={box} type="search" autoComplete="off" maxLength={60} value={query} onChange={e => setQuery(e.target.value)} />
       </label>
-      {!typed && <CommonItems onPick={onPick} />}
+      {!typed && common && <CommonItems onPick={onPick} />}
       {found.length > 0 && buttons(found)}
       {alike.length > 0 && <><p>{t('didYouMean')}</p>{buttons(alike)}</>}
       {typed && !exists && (

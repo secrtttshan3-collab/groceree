@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { today } from '../core/dates';
 import { itemLabel, placeLabel, resolve } from '../core/names';
 import { isOdd, knownPrices, unitPrice, usual } from '../core/prices';
-import { formatPesos, parseMoney, unitType } from '../core/units';
+import { formatPesos, parseMoney, pesosText, unitType } from '../core/units';
 import { useT } from '../i18n';
 import { getState, useCatalog, useStore } from '../store/local';
 import type { Line, Unit } from '../types';
@@ -27,11 +27,10 @@ export function BoughtFields({ line, onChange }: { line: Line; onChange: (part: 
   const price = perUnit(line);
   const isKnown = line.placeId !== null && c.places.some(p => p.id === resolve(line.placeId!, c.places));
   const [isOpen] = useState(!isKnown); // only at first: after that the shopper opens and closes it
-  const pesos = line.paid === null ? '' : line.paid % 100 ? (line.paid / 100).toFixed(2) : String(line.paid / 100);
   return (
     <>
       <div className="pay">
-        <NumberField label={t('paid')} bad={t('badMoney')} name={`paid-${line.id}`} text={pesos}
+        <NumberField label={t('paid')} bad={t('badMoney')} name={`paid-${line.id}`} text={pesosText(line.paid)}
           read={parseMoney} optional onChange={paid => onChange({ paid })} />
         <NumberField label={t('boughtAmount')} bad={t('badAmount')} text={line.bought === null ? '' : String(line.bought)}
           read={readAmount} onChange={bought => onChange({ bought })} />

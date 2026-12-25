@@ -8,6 +8,7 @@ import type { Named, OwnerQueue, Remote } from '../store/remote';
 import { sync } from '../store/sync';
 import type { Catalog, Item, Kind, Lang, Names, Place, Price } from '../types';
 import { useAction } from '../useAction';
+import { storeCode } from './StoreScreen';
 
 const LANGS: [Lang, Key][] = [['en', 'langEn'], ['fil', 'langFil'], ['ceb', 'langCeb']];
 type Entry = { type: 'item'; row: Item } | { type: 'kind'; row: Kind } | { type: 'place'; row: Place };
@@ -74,6 +75,11 @@ export function OwnerScreen({ remote }: { remote: Remote }) {
             }} />
         ))}
       </section>
+      <section>
+        <h2>{t('stores')}</h2>
+        {!queue.stores.length && <p>{t('nothingToCheck')}</p>}
+        {queue.stores.map(s => <StoreRow key={s.id} remote={remote} store={s} name={placeLabel(catalog.places, s.placeId)} onDone={load} />)}
+      </section>
       {parts.map(([title, rows]) => (
         <section key={title}>
           <h2>{t(title)}</h2>
@@ -114,6 +120,31 @@ function PriceRow({ remote, price: p, catalog, hidden, onSet }: {
       <p className="actions">
         {!hidden && <button type="button" disabled={busy} onClick={() => set(true)}>{t('hide')}</button>}
         <button type="button" disabled={busy} onClick={() => set(false)}>{t(hidden ? 'restore' : 'priceIsRight')}</button>
+      </p>
+    </Row>
+  );
+}
+
+function StoreRow({ remote, store, name, onDone }: { remote: Remote; store: OwnerQueue['stores'][number]; name: string; onDone: () => Promise<void> }) {
+  const t = useT();
+  const { busy, error, run } = useAction();
+  const [asked, setAsked] = useState(false);
+  const set = (approved: boolean) => run(async () => {
+    await remote.ownerSetStore(store.id, approved);
+    await onDone();
+  }, approved ? 'storeNotOpened' : 'tryAgain');
+  return (
+    <Row name={name} error={error}>
+      <p>{store.approved ? t('storeIsApproved') : t('storeCheck', { code: storeCode(store.id) })}</p>
+      {asked && <p role="alert">{t('removeStoreText')}</p>}
+      <p className="actions">
+        {asked ? <>
+          <button type="button" disabled={busy} onClick={() => setAsked(false)}>{t('cancel')}</button>
+          <button type="button" disabled={busy} onClick={() => set(false)}>{t('deleteYes')}</button>
+        </> : <>
+          {!store.approved && <button type="button" disabled={busy} onClick={() => set(true)}>{t('approve')}</button>}
+          <button type="button" disabled={busy} onClick={() => setAsked(true)}>{t('removeStore')}</button>
+        </>}
       </p>
     </Row>
   );

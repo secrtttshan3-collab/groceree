@@ -1,9 +1,10 @@
 import { REPORTERS_TO_HIDE } from '../config';
 import { today } from '../core/dates';
 import { resolve } from '../core/names';
+import { unitType } from '../core/units';
 import type { Catalog, Price, ShoppingList } from '../types';
 import dev from './devCatalog.json';
-import { Offline, type Remote } from './remote';
+import { Offline, type Remote, type Store } from './remote';
 
 const devCatalog = () => ({
   ...dev,
@@ -25,6 +26,7 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
   const db = structuredClone(start);
   const tables = { item: db.items, kind: db.kinds, place: db.places };
   const lists = new Map<string, { owner: string | null; list: ShoppingList }>();
+  const stores = new Map<string, Store>(); // by the account that runs them
   const reports = new Map<string, Set<string>>();
   const reviewed = new Set([...db.items, ...db.kinds, ...db.places].map(x => x.id));
   const hiddenPrices = new Map<string, boolean>(); // the owner's decisions
@@ -40,13 +42,22 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
   const current = <T extends { itemId: string; kindId: string | null; placeId: string | null }>(x: T): T => ({
     ...x, itemId: resolve(x.itemId, db.items), kindId: x.kindId && resolve(x.kindId, db.kinds), placeId: x.placeId && resolve(x.placeId, db.places),
   });
+  const inStore = (s: Store): Store => ({ ...s, placeId: resolve(s.placeId, db.places), prices: s.prices.map(p => current({ ...p, placeId: s.placeId })) });
+  const myStore = () => {
+    const store = stores.get(me());
+    if (!store) throw new Error('no store');
+    return store;
+  };
+  // Store prices go first, so on the same day a shopper's replaces them.
   const allPrices = (): Price[] => [
+    ...[...stores.values()].filter(s => s.approved).flatMap(s => inStore(s).prices),
     ...db.prices,
     ...[...lists.values()].filter(({ list: l }) => l.finished && l.shared).flatMap(({ list: l }) =>
       l.lines.flatMap(({ id, itemId, kindId, placeId, bought, unit, paid }) =>
         bought && paid && placeId ? [{ lineId: id, itemId, kindId, placeId, amount: bought, unit, paid, date: l.date }] : [])),
   ].map(current);
   const reportCount = (lineId: string) => reports.get(lineId)?.size ?? 0;
+  const isHidden = (lineId: string) => hiddenPrices.get(lineId) ?? reportCount(lineId) >= REPORTERS_TO_HIDE;
   const find = (type: keyof typeof tables, id: string) => {
     const row = tables[type].find(x => x.id === id);
     if (!row) throw new Error('not found');
@@ -76,7 +87,7 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
     async signOut() { user = null; },
     async catalog() {
       net();
-      const prices = allPrices().filter(p => !(hiddenPrices.get(p.lineId) ?? reportCount(p.lineId) >= REPORTERS_TO_HIDE));
+      const prices = allPrices().filter(p => !isHidden(p.lineId));
       return structuredClone({ ...db, prices });
     },
     async myLists() {
@@ -98,7 +109,11 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
       }
       return { held: 0 };
     },
-    async deleteList(id) { if (lists.get(id)?.owner === me()) lists.delete(id); },
+    async deleteList(id) {
+      const owner = me();
+      if (lists.get(id)?.owner === owner) lists.delete(id);
+      if (stores.get(owner)?.id === id) stores.delete(owner);
+    },
     async addItem(i) {
       me();
       return add(db.items, i, x => shareAName(x.names, i.names) || shareAName(x.aliases, i.names));
@@ -120,7 +135,50 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
         if (x.list.finished && x.list.shared) x.owner = null;
         else lists.delete(id);
       }
+      stores.delete(owner);
       user = null;
+    },
+    async myStore() {
+      const store = stores.get(me());
+      return store ? structuredClone(inStore(store)) : null;
+    },
+    async openStore(placeId) {
+      const owner = me();
+      if ([...stores].some(([who, s]) => who !== owner && s.approved && inStore(s).placeId === resolve(placeId, db.places))) throw new Error('this place already has a store');
+      if (!stores.has(owner)) stores.set(owner, { id: crypto.randomUUID(), placeId, approved: false, prices: [] });
+    },
+    async saveStorePrice({ lineId, ...p }) {
+      const store = myStore();
+      const isSame = (x: Price) => x.itemId === p.itemId && x.kindId === p.kindId && x.amount === p.amount && x.unit === p.unit && x.paid === p.paid;
+      const isReplaced = (x: Price) => x.lineId === lineId || (x.itemId === p.itemId && x.kindId === p.kindId && unitType(x.unit) === unitType(p.unit));
+      const id = store.prices.find(isSame)?.lineId ?? crypto.randomUUID();
+      store.prices = [...store.prices.filter(x => !isSame(x) && !isReplaced(x)), { ...p, lineId: id, placeId: store.placeId, date: today(), byStore: true }];
+    },
+    async removeStorePrice(lineId) {
+      const store = myStore();
+      store.prices = store.prices.filter(p => p.lineId !== lineId);
+    },
+    async confirmStorePrices() {
+      const store = myStore();
+      store.prices = store.prices.map(p => ({ ...p, date: today() }));
+    },
+    // Goes by the date bought, not the day it was first shared.
+    async myPoints() {
+      const mine = me();
+      const count = (from: string) => {
+        const earned = new Map<string, Set<string>>();
+        for (const { owner, list: l } of lists.values()) {
+          if (!owner || !l.finished || !l.shared || l.date < from) continue;
+          for (const { id, itemId, kindId, placeId, unit, bought, paid } of l.lines) {
+            if (!bought || !paid || !placeId || isHidden(id)) continue;
+            earned.set(owner, (earned.get(owner) ?? new Set()).add([itemId, kindId, placeId, unitType(unit), l.date].join()));
+          }
+        }
+        return new Map([...earned].map(([who, x]) => [who, x.size]));
+      };
+      const thisMonth = count(`${today().slice(0, 7)}-01`);
+      const month = thisMonth.get(mine) ?? 0;
+      return { total: count('').get(mine) ?? 0, month, place: 1 + [...thisMonth.values()].filter(n => n > month).length, of: thisMonth.size };
     },
     async isOwner() {
       net();
@@ -132,6 +190,7 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
       return structuredClone({
         items: db.items.filter(isNew), kinds: db.kinds.filter(isNew), places: db.places.filter(isNew),
         prices: allPrices().filter(p => reportCount(p.lineId) && !hiddenPrices.has(p.lineId)).map(p => ({ ...p, reports: reportCount(p.lineId) })),
+        stores: [...stores.values()].map(inStore).map(({ id, placeId, approved }) => ({ id, placeId, approved })).sort((a, b) => Number(a.approved) - Number(b.approved)),
       });
     },
     async ownerRename(type, id, names) {
@@ -153,6 +212,13 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
       if (type === 'price') { hiddenPrices.set(id, hidden); return; }
       find(type, id).hidden = hidden;
       reviewed.add(id);
+    },
+    async ownerSetStore(id, approved) {
+      me();
+      const [owner, store] = [...stores].find(([, s]) => s.id === id) ?? [];
+      if (!owner || !store) throw new Error('not found');
+      if (approved) store.approved = true;
+      else stores.delete(owner);
     },
   };
   return fake;

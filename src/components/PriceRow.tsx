@@ -35,7 +35,7 @@ export function PriceRow({ price: p, remote }: { price: Price; remote: Remote })
         <strong className="tag">{perUnit(unitPrice(p), p.unit)}</strong>{old && <> (<strong>{t('oldPrice')}</strong>)</>}
         <div>{itemLabel(c, lang, p.itemId, p.kindId)}</div>
         <div>{placeLabel(c.places, p.placeId)}</div>
-        <div>{sizeText(t, p)}, {ageText(t, p.date, day)}</div>
+        <div>{sizeText(t, p)}, {ageText(t, p, day)}</div>
       </div>
       <LooksWrong lineId={p.lineId} about={id} remote={remote} />
     </li>

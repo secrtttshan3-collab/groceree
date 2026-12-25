@@ -26,7 +26,7 @@ export function LatestPrices({ limit, onPick }: { limit?: number; onPick: (itemI
               <button type="button" className="row" onClick={() => onPick(p.itemId)}>
                 <span>
                   <strong>{itemLabel(c, lang, p.itemId, p.kindId)}</strong>
-                  <span className="small">{placeLabel(c.places, p.placeId)}, {ageText(t, p.date, day)}</span>
+                  <span className="small">{placeLabel(c.places, p.placeId)}, {ageText(t, p, day)}</span>
                 </span>
                 <strong className="tag">{perUnit(unitPrice(p), p.unit)}</strong>
               </button>

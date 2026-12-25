@@ -5,6 +5,7 @@ export const SHOP_RADIUS_M = 3000;
 export const DAILY_PRICE_LIMIT = 100;
 export const REPORTERS_TO_HIDE = 2;
 export const USUAL_PRICE_MIN = 3;
+export const RANKS = [[200, 'rankExpert'], [50, 'rankSuki'], [10, 'rankSpotter'], [0, 'rankNew']] as const; // points needed, highest first
 // Free map pictures, not for heavy use: change both lines to switch supplier, and the privacy notice with them.
 export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const TILE_CREDIT = '© OpenStreetMap contributors';

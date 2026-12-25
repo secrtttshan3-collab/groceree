@@ -59,6 +59,7 @@ function Thanks({ receipt: r, receipts }: { receipt: ShoppingList; receipts: Sho
       <h2>{t('thanks')}</h2>
       {pesos > 0 && <p>{t('paidLess', { amount: formatPesos(pesos * 100) })}</p>}
       <p role="status">{t(n === 0 ? 'nothingToShare' : r.shared ? 'sharing' : 'canShare', { n })}</p>
+      {n > 0 && r.shared && <p className="actions"><a className="button" href="#account">{t('seePoints')}</a></p>}
       {n > 0 && !r.shared && (
         <p className="actions">
           {signedIn

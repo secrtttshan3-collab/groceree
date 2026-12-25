@@ -25,8 +25,8 @@ It starts in one place: the owner's town public market and the shops around it. 
 
 ## Not in this version
 
-- Stores posting their own products, and making money. This is part 2, designed next.
-- Points and ranks. This is part 3.
+- Stores posting their own products. This is part 2: see [stores and points](2026-12-25-stores-and-points-design.md). Making money is not built.
+- Points and ranks. This is part 3, in the same document.
 - Paying, ordering, delivery, or hiring someone to run an errand.
 - More than one market.
 - Reading paper receipts with the camera, alerts, and sharing a receipt with someone else.

@@ -120,6 +120,7 @@ test('with an account, the thank-you says what is shared, and can share it again
   const user = await open('shop', { accountId: 'me', lists: [list({ lines: [belly({ ticked: true, bought: 1, paid: 38000 })] })] });
   await user.click(finishButton());
   expect(await screen.findByText(/^Prices you are sharing: 1\./)).toBeTruthy();
+  expect(screen.getByRole('link', { name: en.seePoints }).getAttribute('href')).toBe('#account');
   await user.click(screen.getByRole('checkbox', { name: 'Share these prices' }));
   await user.click(screen.getByRole('button', { name: en.shareMine }));
   expect(receipts()[0]).toMatchObject({ shared: true, dirty: true });

@@ -1,7 +1,8 @@
 import { useEffect, useReducer, useState, type FormEvent } from 'react';
+import { RANKS } from '../config';
 import { useT } from '../i18n';
 import { getState, useStore } from '../store/local';
-import { Offline, type Remote } from '../store/remote';
+import { Offline, type Points, type Remote } from '../store/remote';
 import { answerShare, clearPhone, replaceAccount, signIn, signOut, sync } from '../store/sync';
 import { useAction } from '../useAction';
 
@@ -39,10 +40,12 @@ export function AccountScreen({ remote }: { remote: Remote }) {
         : <>
           <p role="status">{t('signedIn')}</p>
           <ShareQuestion />
+          {known?.user && <MyPoints remote={remote} />}
           {known?.owner && <p><a className="button" href="#owner">{t('ownerTitle')}</a></p>}
           <SignOut remote={remote} onUnsent={checkAgain} />
           <DeleteAccount remote={remote} onDeleted={() => setDeleted(true)} />
         </>}
+      <p><a className="button" href="#store">{t('storeLink')}</a></p>
       <p><a className="button" href="#privacy">{t('privacyLink')}</a></p>
     </>
   );
@@ -138,6 +141,36 @@ function ShareQuestion() {
         <button type="button" className="primary" onClick={() => { answerShare(true); setIsShared(true); }}>{t('shareYes')}</button>
         <button type="button" onClick={() => answerShare(false)}>{t('shareNo')}</button>
       </p>
+    </section>
+  );
+}
+
+function MyPoints({ remote }: { remote: Remote }) {
+  const t = useT();
+  const { error, run } = useAction();
+  const syncedAt = useStore(s => s.catalogAt); // a receipt just sent can change them
+  const [points, setPoints] = useState<Points | null>(null);
+  useEffect(() => {
+    let live = true;
+    void run(async () => {
+      const p = await remote.myPoints();
+      if (live) setPoints(p);
+    });
+    return () => { live = false; };
+  }, [remote, syncedAt]);
+
+  if (!points) return <section><h2>{t('pointsTitle')}</h2><p role="status">{t(error ?? 'loading')}</p></section>;
+  const { total, month, place, of } = points;
+  const at = RANKS.findIndex(([needed]) => total >= needed);
+  const next = RANKS[at - 1];
+  return (
+    <section className="card">
+      <h2>{t('pointsTitle')}</h2>
+      <p><strong>{t(RANKS[at][1])}</strong></p>
+      <p>{t('pointsTotal', { n: total })}</p>
+      {next && <p>{t('pointsNext', { rank: t(next[1]), n: next[0] - total })}</p>}
+      <p>{month ? t('pointsMonth', { n: month, place, of }) : t('pointsNone')}</p>
+      <p className="small">{t('pointsHow')}</p>
     </section>
   );
 }

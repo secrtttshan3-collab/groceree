@@ -97,9 +97,12 @@ create table lists (
   bought_on date not null check (bought_on >= '1900-01-01'), -- also refuses -infinity
   shared boolean not null,
   finished boolean not null,
-  updated_at timestamptz not null
+  updated_at timestamptz not null,
+  -- Set: no shopper's list but the prices of a store at this place, and "shared" means the owner approved it.
+  store_place uuid references places
 );
 create index on lists (owner);
+create unique index on lists (owner) where store_place is not null;
 
 create table lines (
   id uuid primary key,
@@ -117,7 +120,9 @@ create table lines (
   shared_on date, -- the day it first became public
   hidden boolean not null default false,
   checked_ok boolean not null default false,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  posted_on date, -- only on a store's own price: the day the store last said so
+  check (posted_on is null or (amount is not null and paid_centavos is not null and place_id is not null))
 );
 create index on lines (list_id);
 
@@ -139,17 +144,23 @@ alter table lines enable row level security;
 alter table price_reports enable row level security;
 alter table app_owner enable row level security;
 
--- Never add a column here that names a person or a list.
-create view shared_prices as
-select distinct on (l.item_id, l.kind_id, l.place_id, unit_type(l.unit))
-  l.id as line_id, l.item_id, l.kind_id, l.place_id, l.amount, l.unit, l.paid_centavos, s.bought_on
+-- Every line others may see. It names the person, so its rows are only for the two uses below: shared_prices and my_points.
+create view public_lines as
+select l.*, s.owner, coalesce(l.posted_on, s.bought_on) as priced_on
 from lines l join lists s on s.id = l.list_id join items i on i.id = l.item_id
 join places p on p.id = l.place_id left join kinds k on k.id = l.kind_id
 where s.finished and s.shared and l.shared_on is not null and not l.hidden
   and not i.hidden and not p.hidden and not coalesce(k.hidden, false)
   and l.amount is not null and l.paid_centavos is not null
-  and (l.checked_ok or (select count(*) from price_reports r where r.line_id = l.id) < 2)
-order by l.item_id, l.kind_id, l.place_id, unit_type(l.unit), s.bought_on desc, l.created_at desc;
+  and (l.checked_ok or (select count(*) from price_reports r where r.line_id = l.id) < 2);
+
+-- Never add a column here that names a person or a list.
+create view shared_prices as
+select distinct on (item_id, kind_id, place_id, unit_type(unit))
+  id as line_id, item_id, kind_id, place_id, amount, unit, paid_centavos, priced_on, posted_on is not null as by_store
+from public_lines
+-- On the same day, what a shopper paid says more than what the store asks.
+order by item_id, kind_id, place_id, unit_type(unit), priced_on desc, posted_on is not null, created_at desc;
 
 -- Rows as the JSON in src/types.ts -----------------------------------------
 
@@ -214,7 +225,7 @@ language sql stable security definer set search_path = '' as $$
     'kinds', (select coalesce(jsonb_agg(public.kind_json(k)), '[]') from public.kinds k),
     'places', (select coalesce(jsonb_agg(public.place_json(p)), '[]') from public.places p),
     'prices', (select coalesce(jsonb_agg(jsonb_build_object('lineId', line_id, 'itemId', item_id, 'kindId', kind_id,
-      'placeId', place_id, 'amount', amount, 'unit', unit, 'paid', paid_centavos, 'date', bought_on)), '[]') from public.shared_prices))
+      'placeId', place_id, 'amount', amount, 'unit', unit, 'paid', paid_centavos, 'date', priced_on, 'byStore', by_store)), '[]') from public.shared_prices))
 $$;
 
 -- Signed-in people ---------------------------------------------------------
@@ -229,7 +240,7 @@ begin
     'lines', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'itemId', l.item_id, 'kindId', l.kind_id,
       'wanted', l.wanted, 'unit', l.unit, 'bought', l.amount, 'paid', l.paid_centavos, 'placeId', l.place_id,
       'ticked', l.ticked) order by l.position), '[]') from public.lines l where l.list_id = s.id)
-  ) order by s.bought_on desc, s.updated_at desc), '[]') from public.lists s where s.owner = me);
+  ) order by s.bought_on desc, s.updated_at desc), '[]') from public.lists s where s.owner = me and s.store_place is null);
 end $$;
 
 create function save_list(p jsonb) returns jsonb
@@ -253,7 +264,7 @@ begin
   on conflict (id) do nothing;
   if found and (select count(*) from public.lists where owner = me) > 2000 then raise exception 'too many lists: 2000 for one person'; end if;
   select * into stored from public.lists where id = v_id for update;
-  if stored.owner is distinct from me then raise exception 'not your list' using errcode = '42501'; end if;
+  if stored.owner is distinct from me or stored.store_place is not null then raise exception 'not your list' using errcode = '42501'; end if;
   -- An older copy, or a phone that still has a finished receipt as its open list.
   if (p->>'updatedAt')::timestamptz < stored.updated_at or (stored.finished and not (p->>'finished')::boolean) then
     return jsonb_build_object('held', 0);
@@ -292,7 +303,7 @@ begin
     where list_id = v_id and shared_on is null and amount is not null and paid_centavos is not null and place_id is not null
     order by position
     limit greatest(0, 100 - (select count(*) from public.lines l join public.lists s on s.id = l.list_id
-      where s.owner = me and l.shared_on = today)));
+      where s.owner = me and s.store_place is null and l.shared_on = today)));
   select count(*) into held from public.lines
     where list_id = v_id and shared_on is null and amount is not null and paid_centavos is not null and place_id is not null;
   return jsonb_build_object('held', held);
@@ -392,12 +403,111 @@ begin
   on conflict do nothing;
 end $$;
 
+-- One point for each price others can see, once for the same thing at the same place on the same day.
+create function my_points() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := public.signed_in();
+  month_start date := date_trunc('month', public.manila_today());
+begin
+  return (
+    with earned as (
+      select owner, min(shared_on) as on_day from public.public_lines
+      where owner is not null and posted_on is null
+      group by owner, item_id, kind_id, place_id, public.unit_type(unit), priced_on
+    ), this_month as (
+      select owner, count(*) as n from earned where on_day >= month_start group by owner
+    ), mine as (
+      select (select count(*) from earned where owner = me) as total, coalesce((select n from this_month where owner = me), 0) as month
+    )
+    select jsonb_build_object('total', total, 'month', month,
+      'place', (select count(*) + 1 from this_month where n > mine.month), 'of', (select count(*) from this_month)) from mine);
+end $$;
+
+-- A store's own prices ----------------------------------------------------
+
+create function my_store() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := public.signed_in();
+begin
+  return (select jsonb_build_object('id', s.id, 'placeId', s.store_place, 'approved', s.shared,
+    'prices', (select coalesce(jsonb_agg(jsonb_build_object('lineId', l.id, 'itemId', l.item_id, 'kindId', l.kind_id,
+      'placeId', l.place_id, 'amount', l.amount, 'unit', l.unit, 'paid', l.paid_centavos, 'date', l.posted_on, 'byStore', true)), '[]')
+      from public.lines l where l.list_id = s.id)
+  ) from public.lists s where s.owner = me and s.store_place is not null);
+end $$;
+
+-- delete_list closes it again.
+create function open_store(p_place uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := public.signed_in();
+  v_place uuid;
+begin
+  perform pg_advisory_xact_lock(1); -- no merge or approval may happen midway
+  select coalesce(merged_into, id) into v_place from public.places where id = p_place;
+  if v_place is null then raise exception 'unknown place'; end if;
+  if exists (select 1 from public.lists where store_place = v_place and shared and owner <> me) then
+    raise exception 'this place already has a store';
+  end if;
+  insert into public.lists (id, owner, bought_on, shared, finished, updated_at, store_place)
+  values (gen_random_uuid(), me, public.manila_today(), false, true, now(), v_place)
+  on conflict (owner) where store_place is not null do nothing;
+end $$;
+
+-- Takes the place of the price it changes (lineId), and of any other for the same thing and type of unit.
+create function save_store_price(p jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := public.signed_in();
+  today date := public.manila_today();
+  store public.lists;
+  v_item uuid := coalesce((select merged_into from public.items where id = (p->>'itemId')::uuid), (p->>'itemId')::uuid);
+  v_kind uuid := coalesce((select merged_into from public.kinds where id = (p->>'kindId')::uuid), (p->>'kindId')::uuid);
+  v_amount float8 := p->>'amount';
+  v_unit text := p->>'unit';
+  v_paid int := p->>'paid';
+begin
+  perform pg_advisory_xact_lock_shared(1);
+  perform pg_advisory_xact_lock(hashtextextended(me::text, 0));
+  select * into store from public.lists where owner = me and store_place is not null;
+  if not found then raise exception 'no store'; end if;
+  if v_kind is not null and not exists (select 1 from public.kinds where id = v_kind and item_id = v_item) then
+    raise exception 'a kind belongs to another item';
+  end if;
+  delete from public.lines where list_id = store.id
+    and (id = (p->>'lineId')::uuid or (item_id = v_item and kind_id is not distinct from v_kind and public.unit_type(unit) = public.unit_type(v_unit)))
+    and (item_id, kind_id, amount, unit, paid_centavos) is distinct from (v_item, v_kind, v_amount, v_unit, v_paid);
+  -- The same price again stays the same line, or sending it twice would shake off its reports.
+  update public.lines set posted_on = today where list_id = store.id
+    and (item_id, kind_id, amount, unit, paid_centavos) is not distinct from (v_item, v_kind, v_amount, v_unit, v_paid);
+  if found then return; end if;
+  if (select count(*) from public.lines where list_id = store.id) >= 300 then raise exception 'too many prices: 300 for one store'; end if;
+  insert into public.lines (id, list_id, position, item_id, kind_id, place_id, wanted, amount, unit, paid_centavos, ticked, shared_on, posted_on)
+  values (gen_random_uuid(), store.id, 0, v_item, v_kind, store.store_place, v_amount, v_amount, v_unit, v_paid, true, today, today);
+end $$;
+
+create function remove_store_price(p_line uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := public.signed_in();
+begin
+  delete from public.lines l using public.lists s where l.id = p_line and s.id = l.list_id and s.owner = me and s.store_place is not null;
+end $$;
+
+create function confirm_store_prices() returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := public.signed_in();
+begin
+  update public.lines l set posted_on = public.manila_today() from public.lists s
+  where s.id = l.list_id and s.owner = me and s.store_place is not null;
+end $$;
+
 create function delete_account() returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.signed_in();
 begin
   perform pg_advisory_xact_lock(hashtextextended(me::text, 0)); -- no receipt may arrive midway
-  delete from public.lists where owner = me and not (finished and shared);
+  delete from public.lists where owner = me and (store_place is not null or not (finished and shared));
   delete from public.lines l using public.lists s where s.id = l.list_id and s.owner = me
     and (l.shared_on is null or l.amount is null or l.paid_centavos is null or l.place_id is null);
   delete from public.lists s where s.owner = me and not exists (select 1 from public.lines where list_id = s.id);
@@ -415,9 +525,11 @@ begin
     'items', (select coalesce(jsonb_agg(public.item_json(i)), '[]') from public.items i where not reviewed),
     'kinds', (select coalesce(jsonb_agg(public.kind_json(k)), '[]') from public.kinds k where not reviewed),
     'places', (select coalesce(jsonb_agg(public.place_json(p)), '[]') from public.places p where not reviewed),
+    'stores', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'placeId', store_place, 'approved', shared) order by shared, updated_at), '[]')
+      from public.lists where store_place is not null),
     'prices', (select coalesce(jsonb_agg(jsonb_build_object('lineId', l.id, 'itemId', l.item_id, 'kindId', l.kind_id,
-        'placeId', l.place_id, 'amount', l.amount, 'unit', l.unit, 'paid', l.paid_centavos, 'date', s.bought_on,
-        'reports', r.n) order by r.n desc), '[]')
+        'placeId', l.place_id, 'amount', l.amount, 'unit', l.unit, 'paid', l.paid_centavos,
+        'date', coalesce(l.posted_on, s.bought_on), 'byStore', l.posted_on is not null, 'reports', r.n) order by r.n desc), '[]')
       from (select line_id, count(*) n from public.price_reports group by line_id) r
       join public.lines l on l.id = r.line_id join public.lists s on s.id = l.list_id
       where s.finished and s.shared and l.shared_on is not null and not l.hidden and not l.checked_ok
@@ -474,6 +586,7 @@ begin
   else
     update public.places set merged_into = p_into, reviewed = true where id = p_from or merged_into = p_from;
     update public.lines set place_id = p_into where place_id = p_from;
+    update public.lists set store_place = p_into where store_place = p_from;
   end if;
 end $$;
 
@@ -491,6 +604,22 @@ begin
   if not found then raise exception 'not found'; end if;
 end $$;
 
+-- Not approving a store removes it, so its person can ask again.
+create function owner_set_store(p_id uuid, p_approved boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.owner_only();
+  perform pg_advisory_xact_lock(1);
+  if not p_approved then
+    delete from public.lists where id = p_id and store_place is not null;
+  elsif exists (select 1 from public.lists a join public.lists b on b.store_place = a.store_place and b.id <> a.id and b.shared where a.id = p_id) then
+    raise exception 'this place already has a store';
+  else
+    update public.lists set shared = true where id = p_id and store_place is not null;
+  end if;
+  if not found then raise exception 'not found'; end if;
+end $$;
+
 -- Permissions --------------------------------------------------------------
 
 revoke all on all tables in schema public from public, anon, authenticated;
@@ -499,5 +628,5 @@ revoke all on all functions in schema public from public, anon, authenticated;
 
 grant execute on function catalog() to anon, authenticated;
 grant execute on function my_lists(), save_list(jsonb), delete_list(uuid), add_item(jsonb, text), add_kind(jsonb), add_place(jsonb),
-  report_price(uuid), delete_account(), is_owner(), owner_queue(), owner_rename(text, uuid, jsonb), owner_merge(text, uuid, uuid),
-  owner_set_hidden(text, uuid, boolean) to authenticated;
+  report_price(uuid), my_points(), my_store(), open_store(uuid), save_store_price(jsonb), remove_store_price(uuid), confirm_store_prices(),
+  delete_account(), is_owner(), owner_queue(), owner_rename(text, uuid, jsonb), owner_merge(text, uuid, uuid), owner_set_hidden(text, uuid, boolean), owner_set_store(uuid, boolean) to authenticated;

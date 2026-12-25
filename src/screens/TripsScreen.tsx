@@ -87,7 +87,7 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
                     {/* For "any kind", the kind this price is for. */}
                     <strong>{itemLabel(c, lang, l.itemId, l.kindId ?? price.kindId)}</strong>, {amountText(t, l.wanted, l.unit)}: <strong>{formatPesos(cost)}</strong>
                     {s.stopId === 'market' && <div>{placeLabel(c.places, price.placeId)}</div>}
-                    <div>{sizeText(t, price)}, {ageText(t, price.date, day)}</div>
+                    <div>{sizeText(t, price)}, {ageText(t, price, day)}</div>
                   </li>
                 );
               })}
