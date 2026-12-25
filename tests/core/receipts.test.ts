@@ -19,16 +19,13 @@ const history = () => [
   receipt('2026-12-15', [bought(1, 5000, { ...belly, unit: 'bundle' })]),
 ];
 
-test('ticked lines become the receipt, the rest move to a new list with new ids', () => {
+test('ticked lines become the receipt, with ids of its own; the rest stay on the open list', () => {
   const l = list({ date: '2026-12-20', lines: [line({ id: 'a', ticked: true }), line({ id: 'b' })] });
   const { receipt: r, next } = finish(l, true, NOW);
-  expect(r.id).toBe(l.id);
-  expect(r.lines.map(x => x.id)).toEqual(['a']);
+  expect(r.id).not.toBe(l.id);
+  expect(r.lines).toEqual([{ ...l.lines[0], id: expect.not.stringMatching(/^[ab]$/) }]);
   expect(r).toMatchObject({ finished: true, dirty: true, date: '2026-12-25', updatedAt: NOW.toISOString() });
-  expect(next).toMatchObject({ finished: false, dirty: true, date: '2026-12-25' });
-  expect(next.lines).toHaveLength(1);
-  expect(next.lines[0].id).not.toBe('b');
-  expect(next.id).not.toBe(r.id);
+  expect(next).toEqual({ ...l, date: '2026-12-25', updatedAt: NOW.toISOString(), dirty: true, lines: [l.lines[1]] });
 });
 
 test('shared by default only when signed in', () => {

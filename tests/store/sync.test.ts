@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { today } from '../../src/core/dates';
+import { finish } from '../../src/core/receipts';
 import { fakeRemote } from '../../src/store/fakeRemote';
 import { getState, reset, update } from '../../src/store/local';
 import { answerShare, clearPhone, replaceAccount, signIn, signOut, startSync, sync } from '../../src/store/sync';
@@ -215,6 +216,55 @@ describe('a phone that still has a finished receipt as its open list', () => {
   });
 });
 
+describe('two phones with the same open list', () => {
+  const at = (hour: number) => new Date(Date.UTC(2026, 11, 25, hour));
+  const setUp = async () => {
+    await signInA();
+    const l = seedList({ lines: [bought(), line({ itemId: pork.id, wanted: 7 })] });
+    await sync(fake);
+    return l;
+  };
+  const finishHere = (l: ShoppingList, hour: number) => {
+    const { receipt, next } = finish(l, true, at(hour));
+    update(s => ({ ...s, lists: [receipt, ...s.lists.map(x => x.id === l.id ? next : x)] }));
+    return receipt;
+  };
+  const wanted = (l: ShoppingList) => l.lines.map(x => x.wanted);
+
+  test.each([[1, 'before'], [3, 'after']])('a receipt finished offline survives an edit made %i h in, %s it', async hour => {
+    const l = await setUp();
+    const receipt = finishHere(l, 2);
+    await fake.saveList({ ...l, lines: [...l.lines, line({ itemId: pork.id, wanted: 8 })], updatedAt: at(hour).toISOString() });
+    expect(await sync(fake)).toBe('ok');
+    expect(await saved(receipt.id)).toMatchObject({ finished: true, lines: [{ paid: 36500 }] });
+    expect(getState().lists.map(x => x.id)).toContain(receipt.id);
+  });
+
+  test.each([1, 3])('both finish, this one at hour %i: both receipts are kept', async hour => {
+    const l = await setUp();
+    const theirs = finish(l, true, at(2));
+    await fake.saveList(theirs.receipt);
+    await fake.saveList(theirs.next);
+    const mine = finishHere(l, hour);
+    expect(await sync(fake)).toBe('ok');
+    const server = await fake.myLists();
+    expect(server.filter(x => x.finished).map(x => x.id).sort()).toEqual([mine.id, theirs.receipt.id].sort());
+    expect(server.filter(x => !x.finished).map(wanted)).toEqual([[7]]);
+    expect(getState().lists).toHaveLength(3);
+  });
+
+  test('what a stale phone added is kept when the other has finished since', async () => {
+    const l = await setUp();
+    const { receipt, next } = finish(l, true, at(2));
+    update(s => ({ ...s, lists: [{ ...l, lines: [l.lines[1], line({ itemId: pork.id, wanted: 9 })], updatedAt: at(1).toISOString(), dirty: true }] }));
+    await fake.saveList(receipt);
+    await fake.saveList(next);
+    expect(await sync(fake)).toBe('ok');
+    expect(wanted((await saved(l.id))!)).toEqual([7, 9]);
+    expect(getState().lists.every(x => !x.dirty)).toBe(true);
+  });
+});
+
 test("first sign-in adds this phone's receipts and asks before sharing", async () => {
   seedLocalReceipt({ shared: false });
   expect(await signInA()).toBe('done');
@@ -323,6 +373,14 @@ test('sign-out clears the phone, but refuses while receipts are unsent', async (
   expect(await signOut(fake)).toBe('done');
   expect(getState()).toMatchObject({ lang: 'ceb', accountId: null, lists: [], catalog: { items: [pork] } });
   expect(await fake.userId()).toBeNull();
+});
+
+test('a receipt finished while signing out is kept', async () => {
+  await signInA();
+  const leave = fake.signOut;
+  vi.spyOn(fake, 'signOut').mockImplementationOnce(async () => { await leave(); seedLocalReceipt(); });
+  expect(await signOut(fake)).toBe('unsent');
+  expect(getState()).toMatchObject({ accountId: 'a@example.com', lists: [{ dirty: true }] });
 });
 
 test('prices over the daily limit are counted for the shopper', async () => {

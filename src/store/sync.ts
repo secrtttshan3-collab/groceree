@@ -33,17 +33,22 @@ async function mustBeMine(r: Remote): Promise<void> {
 const mapLines = (s: AppState, fn: (l: Line) => Line): ShoppingList[] => s.lists.map(l => ({ ...l, lines: l.lines.map(fn) }));
 
 /**
- * The server never reopens a receipt, so what an open list here added to one moves to a new list.
+ * The server ignores an open list when its own copy is newer or finished. Keeps what this phone added:
+ * on the newer copy, or on a new list because a receipt is never reopened.
  * `sent` holds the open lists the server was just given, and may have ignored.
  */
-function splitFinished(lists: ShoppingList[], server: ShoppingList[], sent: Set<string>): ShoppingList[] {
-  const receipts = new Map(server.filter(l => l.finished).map(l => [l.id, l]));
+function keepAdditions(lists: ShoppingList[], server: ShoppingList[], sent: Set<string>): ShoppingList[] {
+  const copies = new Map(server.map(l => [l.id, l]));
   return lists.flatMap(l => {
-    const receipt = receipts.get(l.id);
-    if (!receipt || l.finished || !(l.dirty || sent.has(l.id))) return [l];
-    const onReceipt = new Set(receipt.lines.map(x => x.id));
-    const added = l.lines.filter(x => !onReceipt.has(x.id)).map(x => ({ ...x, id: crypto.randomUUID() }));
-    return added.length ? [{ ...l, id: crypto.randomUUID(), lines: added, dirty: true }, receipt] : [receipt];
+    const copy = copies.get(l.id);
+    if (!copy || l.finished || !(l.dirty || sent.has(l.id)) || !(copy.finished || copy.updatedAt > l.updatedAt)) return [l];
+    const there = new Set(copy.lines.map(x => x.id));
+    const added = l.lines.filter(x => !there.has(x.id));
+    if (!added.length) return [copy];
+    if (copy.finished) return [{ ...l, id: crypto.randomUUID(), lines: added.map(x => ({ ...x, id: crypto.randomUUID() })), dirty: true }, copy];
+    const now = new Date().toISOString();
+    // Never older than the server's copy, or a slow clock would have it ignored again.
+    return [{ ...copy, lines: [...copy.lines, ...added], dirty: true, updatedAt: now > copy.updatedAt ? now : copy.updatedAt }];
   });
 }
 
@@ -117,7 +122,7 @@ async function exchange(r: Remote): Promise<SyncResult> {
     if (getState().lists.some(l => l.dirty && !l.finished)) {
       const server = await r.myLists();
       await mustBeMine(r);
-      update(s => ({ ...s, lists: splitFinished(s.lists, server, new Set()) }));
+      update(s => ({ ...s, lists: keepAdditions(s.lists, server, new Set()) }));
     }
     let held: number | null = null;
     for (const l of getState().lists.filter(x => x.dirty)) {
@@ -139,7 +144,7 @@ async function exchange(r: Remote): Promise<SyncResult> {
     await mustBeMine(r);
     let didMerge = false;
     update(s => {
-      const mine = splitFinished(s.lists, server, sent).filter(l => l.dirty);
+      const mine = keepAdditions(s.lists, server, sent).filter(l => l.dirty);
       const skip = new Set([...mine.map(l => l.id), ...s.deletedListIds]);
       // Merging a refused list would delete the server's copy of the other one for a list it will not take.
       const stuck = mine.filter(l => refused.has(l.id));
@@ -219,6 +224,7 @@ export function signOut(r: Remote): Promise<'done' | 'unsent'> {
     if (unsent(getState())) await exchange(r);
     if (unsent(getState())) return 'unsent';
     await r.signOut();
+    if (unsent(getState())) return 'unsent'; // something was added meanwhile; it is sent at the next sign-in
     clearPhone();
     return 'done';
   });

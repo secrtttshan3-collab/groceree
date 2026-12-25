@@ -13,11 +13,11 @@ const moved = (lines: Line[]): Line[] => lines.map(l => ({ ...l, id: crypto.rand
 export const openList = (s: AppState): ShoppingList =>
   s.lists.find(l => !l.finished) ?? emptyList(s.accountId !== null, new Date());
 
+/** The receipt gets the new id: another phone may still be changing the open list, and must not replace the receipt. */
 export function finish(l: ShoppingList, signedIn: boolean, now: Date): { receipt: ShoppingList; next: ShoppingList } {
   return {
-    receipt: { ...l, lines: l.lines.filter(x => x.ticked), finished: true, shared: signedIn,
-      date: today(now), updatedAt: now.toISOString(), dirty: true },
-    next: { ...emptyList(signedIn, now), lines: moved(l.lines.filter(x => !x.ticked)) },
+    receipt: { ...emptyList(signedIn, now), finished: true, lines: moved(l.lines.filter(x => x.ticked)) },
+    next: { ...emptyList(signedIn, now), id: l.id, lines: l.lines.filter(x => !x.ticked) },
   };
 }
 

@@ -1,5 +1,6 @@
 import { today } from '../../src/core/dates';
-import type { Line } from '../../src/types';
+import { finish } from '../../src/core/receipts';
+import type { Line, ShoppingList } from '../../src/types';
 import { item, kind, line, list, shop, stall } from '../make';
 import { db, idOf, rpc, user } from './harness';
 
@@ -43,6 +44,19 @@ test('a finished receipt is never reopened by a phone that still has it as the o
   const edited = { ...r, updatedAt: LATER, lines: [{ ...r.lines[0], paid: 40000 }] };
   await rpc(A, 'save_list', edited);
   expect(await rpc(A, 'my_lists')).toEqual([edited]);
+});
+
+test('a receipt and the open list it came from are both saved, in either order', async () => {
+  for (const receiptFirst of [true, false]) {
+    const open = list({ lines: [priced(), line({ itemId: pork })] });
+    await rpc(A, 'save_list', open);
+    const { receipt: r, next } = finish(open, true, new Date());
+    for (const l of receiptFirst ? [r, next] : [next, r]) await rpc(A, 'save_list', l);
+    const saved = await rpc(A, 'my_lists');
+    expect(saved.find((l: ShoppingList) => l.id === r.id).lines).toEqual(r.lines);
+    expect(saved.find((l: ShoppingList) => l.id === next.id).lines).toEqual(next.lines);
+    await db.exec('delete from lists');
+  }
 });
 
 test('private and unfinished lists share nothing', async () => {
