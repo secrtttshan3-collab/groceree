@@ -57,12 +57,49 @@ test('counting waits until the photos are loaded', async () => {
   expect(await ownPhotoCount()).toBe(1);
 });
 
-test('photos that cannot be read do not hold anything up', async () => {
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-  await loadPhotos({ ...disk, all: async () => { throw new Error('blocked'); } });
-  expect(await ownPhotoCount()).toBe(0);
-  await clearOwnPhotos();
-  expect(error).toHaveBeenCalledTimes(1);
+describe('photos that could not be read', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    disk = memoryDisk([ofStore({ id: 'own', mine: true })]);
+  });
+
+  test('are read again before they are counted', async () => {
+    vi.spyOn(disk, 'all').mockRejectedValueOnce(new Error('blocked'));
+    await loadPhotos(disk);
+    expect(await ownPhotoCount()).toBe(1);
+  });
+
+  test('are read again before they are deleted', async () => {
+    vi.spyOn(disk, 'all').mockRejectedValueOnce(new Error('blocked'));
+    await loadPhotos(disk);
+    expect(await clearOwnPhotos()).toBe(true);
+    expect(kept()).toEqual([]);
+  });
+
+  test('are not counted as none, and can still be deleted', async () => {
+    vi.spyOn(disk, 'all').mockRejectedValue(new Error('one is damaged'));
+    await loadPhotos(disk);
+    expect(await ownPhotoCount()).toBeNull();
+    expect(await clearOwnPhotos()).toBe(true);
+    expect(kept()).toEqual([]);
+    expect(await ownPhotoCount()).toBe(0);
+  });
+
+  test('are not forgotten when a new one is taken, and none stay on the screen', async () => {
+    vi.spyOn(disk, 'all').mockRejectedValue(new Error('blocked'));
+    await loadPhotos(disk);
+    await saveOwnPhoto('nine', jpeg());
+    expect(await ownPhotoCount()).toBeNull();
+    expect(await clearOwnPhotos()).toBe(true);
+    for (const photos of [getPhotos(), kept()]) expect(photos).toEqual([]);
+  });
+
+  test('hold nothing up when they cannot be deleted either, but are not called deleted', async () => {
+    vi.spyOn(disk, 'all').mockRejectedValue(new Error('blocked'));
+    vi.spyOn(disk, 'clear').mockRejectedValue(new Error('blocked'));
+    await loadPhotos(disk);
+    expect(await clearOwnPhotos()).toBe(false);
+  });
 });
 
 test('removing takes away only the own photo of that place', async () => {
@@ -136,6 +173,26 @@ test('no signal is not an error, and the next call tries again', async () => {
   await fetchStorePhotos(fake, ['nine']);
   expect(getPhotos()).toHaveLength(1);
   expect(error).not.toHaveBeenCalled();
+});
+
+test('a photo that cannot be fetched does not hold back the others', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  listed(NINE, TEN);
+  vi.spyOn(fake, 'storePhoto').mockImplementation(async id => { if (id === 'p9') throw new Error('refused'); return jpeg(); });
+  await fetchStorePhotos(fake, ['nine', 'ten']);
+  for (const photos of [getPhotos(), kept()]) expect(photos).toMatchObject([TEN]);
+});
+
+test('without a signal, or on a full phone, the others are not fetched for nothing', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  listed(NINE, TEN);
+  const spy = vi.spyOn(fake, 'storePhoto').mockRejectedValue(new Offline());
+  await fetchStorePhotos(fake, ['nine', 'ten']);
+  expect(spy).toHaveBeenCalledTimes(1);
+  spy.mockResolvedValue(jpeg());
+  disk.full = true;
+  await fetchStorePhotos(fake, ['nine', 'ten']);
+  expect(spy).toHaveBeenCalledTimes(2);
 });
 
 test('a photo of the shopper is never sent', async () => {

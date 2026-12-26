@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { today } from '../core/dates';
 import { placeLabel, resolve } from '../core/names';
-import { photoFor, pictureUrl } from '../core/photos';
+import { photoFor, pictureUrl, placeKey } from '../core/photos';
 import { useT } from '../i18n';
 import { dateText } from '../i18n/units';
 import { useCatalog, useStore } from '../store/local';
@@ -15,19 +15,29 @@ export function StallPhoto({ placeId, offer = false }: { placeId: string; offer?
   const t = useT();
   const c = useCatalog();
   const photos = usePhotos();
-  const photo = photoFor(useStore(s => s), photos, placeId);
+  const state = useStore(s => s);
+  const photo = photoFor(state, photos, placeId);
   const root = useRef<HTMLDivElement>(null);
+  // Another place starts afresh, without a message about the last one. The same place with a new id does not.
+  const [at, setAt] = useState(placeId);
+  if (placeKey(state, at) !== placeKey(state, placeId)) setAt(placeId);
   const place = c.places.find(p => p.id === resolve(placeId, c.places));
   if (!place || !(photo || offer)) return null;
 
   // What was tapped is gone after a change, so the focus goes to what took its place, unless it is on something else by now.
   const change = async (job: Promise<void>) => {
+    const around = root.current?.parentElement; // none once the page was left
     await job;
-    if (document.activeElement === document.body) root.current?.querySelector<HTMLElement>('button, input')?.focus();
+    if (document.activeElement !== document.body) return;
+    const next = root.current?.querySelector<HTMLElement>('button, input');
+    if (next) return next.focus();
+    if (!around) return;
+    around.tabIndex = -1; // nothing took its place
+    around.focus();
   };
   const save = (jpeg: string) => change(saveOwnPhoto(placeId, jpeg));
   return (
-    <div ref={root} className="photo">
+    <div key={at} ref={root} className="photo">
       {photo ? <Thumb photo={photo} name={placeLabel(c.places, placeId)} onTake={save} onRemove={() => change(removeOwnPhoto(placeId))} /> : (
         <>
           <PhotoInputs take={place.type === 'shop' ? 'takeShopPhoto' : 'takeStallPhoto'} failed="photoNotSaved" onPick={save} />

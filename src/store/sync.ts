@@ -199,7 +199,7 @@ export function signIn(r: Remote, email: string, code: string): Promise<'done' |
     const photos = await ownPhotoCount(); // first, so nothing can change between reading the state and clearing it
     const before = getState();
     if (before.accountId && before.accountId !== id) {
-      if (unsent(before) || photos) return 'otherUnsent';
+      if (unsent(before) || photos !== 0) return 'otherUnsent';
       clearPhone();
     }
     update(s => {

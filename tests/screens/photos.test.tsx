@@ -9,7 +9,7 @@ import { dateText } from '../../src/i18n/units';
 import { shrink } from '../../src/shrink';
 import { fakeRemote, type FakeRemote } from '../../src/store/fakeRemote';
 import { getState, reset, update } from '../../src/store/local';
-import { getPhotos, loadPhotos } from '../../src/store/photos';
+import { getPhotos, loadPhotos, saveOwnPhoto } from '../../src/store/photos';
 import { sync } from '../../src/store/sync';
 import type { Catalog, Line } from '../../src/types';
 import { item, jpeg, line, list, price, shop, stall } from '../make';
@@ -97,6 +97,20 @@ test('a photo that is saved while a price is being typed does not take the focus
   expect((box as HTMLInputElement).value).toBe('125');
 });
 
+test.each(['another place is chosen', 'the page is left'])('a photo is still saved for its stall when %s meanwhile', async how => {
+  const error = vi.spyOn(console, 'error');
+  let finishShrinking!: (jpeg: string) => void;
+  vi.mocked(shrink).mockReturnValue(new Promise(done => { finishShrinking = done; }));
+  const user = await open('shop', pork(bought));
+  await user.upload(offer()!, FILE);
+  if (how === 'the page is left') act(() => { location.hash = 'privacy'; });
+  else await user.selectOptions(row('Pork').getByRole('combobox', { name: 'Place' }), 's2');
+  await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Place' }) === null).toBe(how === 'the page is left'));
+  await act(async () => finishShrinking(jpeg('new')));
+  await waitFor(() => expect(getPhotos()).toMatchObject([{ placeId: 's1', jpeg: jpeg('new') }]));
+  expect(error).not.toHaveBeenCalled();
+});
+
 test('two things from one stall are asked about once, and both show the photo', async () => {
   const user = await open('shop', pork(bought), beef(bought));
   expect(screen.getAllByLabelText(en.takeStallPhoto)).toHaveLength(1);
@@ -149,6 +163,39 @@ test('a photo opens large, and can be replaced or removed', async () => {
   expect(getPhotos()).toEqual([]);
 });
 
+describe('after removing a photo where none is offered, the keyboard stays at that thing', () => {
+  const remove = async (user: ReturnType<typeof userEvent.setup>, button: HTMLElement) => {
+    await user.click(button);
+    await user.click(screen.getByRole('button', { name: en.removePhoto }));
+    await waitFor(() => expect(getPhotos()).toEqual([]));
+  };
+
+  test('on the list', async () => {
+    const user = await open('list', pork());
+    await act(() => saveOwnPhoto('s1', jpeg()));
+    await remove(user, await findPhoto('photoYours'));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Pork' })));
+  });
+
+  test('at a second thing from the same stall', async () => {
+    const user = await open('shop', pork(bought), beef(bought));
+    await act(() => saveOwnPhoto('s1', jpeg()));
+    await remove(user, row('Beef').getByRole('button', { name: photo('photoYours') }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Beef' })));
+  });
+
+  test('in a trip', async () => {
+    const user = await open('trips', pork({ placeId: null }));
+    await act(() => saveOwnPhoto('s1', jpeg()));
+    const card = (await screen.findByRole('heading', { level: 2, name: en.tripOne })).closest('details')!;
+    await user.click(card.querySelector('summary')!);
+    const button = within(card).getByRole('button', { name: photo('photoYours') });
+    const entry = button.closest('.entry');
+    await remove(user, button);
+    await waitFor(() => expect(document.activeElement).toBe(entry));
+  });
+});
+
 test('a photo that cannot be removed says so and stays', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const user = await open('shop', pork(bought));
@@ -198,6 +245,23 @@ test('a picture that cannot be read says so, and the same one can be tried again
   expect((offer() as HTMLInputElement).files).toHaveLength(0); // or picking the same one would change nothing
   await user.upload(offer()!, FILE);
   expect(await findPhoto('photoYours')).toBeTruthy();
+});
+
+test('"not saved" goes away with the place it was about, but not when that place gets another id', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  disk.full = true;
+  const user = await open('shop', pork({ ...bought, placeId: 'new' }));
+  act(() => update(s => ({ ...s, newPlaces: [stall({ id: 'new', label: 'Stall 30' })] })));
+  await user.upload(offer()!, FILE);
+  expect((await screen.findByRole('alert')).textContent).toBe(en.photoNotSaved);
+  act(() => update(s => ({ // as sync does once the server has it
+    ...s, movedIds: { new: 'sent' }, newPlaces: s.newPlaces.map(p => ({ ...p, id: 'sent' })),
+    lists: s.lists.map(l => ({ ...l, lines: l.lines.map(x => ({ ...x, placeId: 'sent' })) })),
+  })));
+  expect(screen.getByRole('alert').textContent).toBe(en.photoNotSaved);
+  await user.selectOptions(row('Pork').getByRole('combobox', { name: 'Place' }), 's2');
+  expect(offer()).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 test('a full phone says so, and the receipt can still be finished', async () => {

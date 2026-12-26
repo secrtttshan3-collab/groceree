@@ -301,6 +301,99 @@ describe('with photos of stalls on the phone', () => {
     await screen.findByLabelText(say('email'));
     expect(getPhotos()).toEqual([]);
   });
+
+  test('when the photos cannot be deleted after the account is, it says so and offers to try again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await signInA();
+    await take(2);
+    vi.spyOn(disk, 'remove').mockRejectedValueOnce(new Error('blocked')).mockRejectedValueOnce(new Error('blocked'));
+    render(<AccountScreen remote={fake} />);
+    await tap('deleteAccount');
+    await tap('deleteYes');
+    expect((await screen.findByRole('alert')).textContent).toBe(say('photosLeft'));
+    expect(screen.queryByText(say('deleted'))).toBeNull(); // it says the phone is cleared
+    await tap('deletePhotos');
+    await has('tryAgain');
+    await has('photosLeft');
+    await tap('deletePhotos');
+    await has('deleted');
+    expect(screen.queryByText(say('photosLeft'))).toBeNull();
+    expect(disk.rows.size).toBe(0);
+  });
+
+  describe('that could not be read when the app opened', () => {
+    const damaged = () => new Error('one is damaged');
+    beforeEach(async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      await signInA();
+      await take(2);
+      await loadPhotos(memoryDisk()); // as after closing the app
+    });
+
+    test('they are read again when signing out, which says how many are lost', async () => {
+      vi.spyOn(disk, 'all').mockRejectedValueOnce(damaged());
+      await loadPhotos(disk);
+      render(<AccountScreen remote={fake} />);
+      await tap('signOut');
+      await has('losePhotos', { n: 2 });
+      await tap('signOutLosePhotos');
+      await screen.findByLabelText(say('email'));
+      expect(disk.rows.size).toBe(0);
+    });
+
+    test('and still cannot be, signing out says some may stay, and deletes what it can', async () => {
+      vi.spyOn(disk, 'all').mockRejectedValue(damaged());
+      await loadPhotos(disk);
+      render(<AccountScreen remote={fake} />);
+      await tap('signOut');
+      await has('photosUnknown');
+      expect(await fake.userId()).toBe('a@example.com');
+      await tap('signOutLosePhotos');
+      await screen.findByLabelText(say('email'));
+      expect(await fake.userId()).toBeNull();
+      expect(disk.rows.size).toBe(0);
+    });
+
+    test('a phone that blocks its storage does not keep anyone signed in', async () => {
+      vi.spyOn(disk, 'all').mockRejectedValue(damaged());
+      vi.spyOn(disk, 'clear').mockRejectedValue(damaged());
+      await loadPhotos(disk);
+      render(<AccountScreen remote={fake} />);
+      await tap('signOut');
+      await tap('signOutLosePhotos');
+      await screen.findByLabelText(say('email'));
+      expect(getState().accountId).toBeNull();
+    });
+
+    test('another person signing in is asked first', async () => {
+      vi.spyOn(disk, 'all').mockRejectedValue(damaged());
+      await loadPhotos(disk);
+      fake.expireSession();
+      render(<AccountScreen remote={fake} />);
+      await signInOnScreen('b@example.com');
+      await has('otherUsedTitle');
+      await has('photosUnknown');
+      expect(disk.rows.size).toBe(2);
+      await tap('otherUnsentGo');
+      await has('signedIn');
+      expect(getState().accountId).toBe('b@example.com');
+      expect(disk.rows.size).toBe(0);
+    });
+
+    test('deleting the account says so before, and after if they may still be there', async () => {
+      vi.spyOn(disk, 'all').mockRejectedValue(damaged());
+      vi.spyOn(disk, 'clear').mockRejectedValueOnce(damaged());
+      await loadPhotos(disk);
+      render(<AccountScreen remote={fake} />);
+      await tap('deleteAccount');
+      await has('photosUnknown');
+      await tap('deleteYes');
+      await has('photosLeft');
+      await tap('deletePhotos');
+      await has('deleted');
+      expect(disk.rows.size).toBe(0);
+    });
+  });
 });
 
 test('deleting the account says what stays, needs a second tap, then clears the phone', async () => {

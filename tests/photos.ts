@@ -12,6 +12,7 @@ export function memoryDisk(start: Photo[] = []): PhotoDisk & { rows: Map<string,
       rows.set(p.id, p);
     },
     async remove(ids: string[]) { ids.forEach(id => rows.delete(id)); },
+    async clear() { rows.clear(); },
   };
   return disk;
 }
