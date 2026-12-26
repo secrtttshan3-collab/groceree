@@ -13,12 +13,14 @@ const COMMON = 6;
 
 export const focusOnce = (el: HTMLElement | null) => el?.focus(); // outside the component, so React calls it only when the element appears
 
-/** "pork cheek" is the cheek, once we know it is pork. */
-function withoutItem(name: string, item: Item): string {
+/** "pork cheek" is the cheek, once we know it is pork. "Ganador rice" is Ganador, but "ground pork" is a kind's full name. */
+function withoutItem(name: string, item: Item, brand: boolean): string {
   const words = name.split(' ');
   for (const n of [...Object.values(item.names), ...item.aliases]) {
     const count = plain(n).split(' ').length;
-    if (words.length > count && plain(words.slice(0, count).join(' ')) === plain(n)) return words.slice(count).join(' ');
+    if (words.length <= count) continue;
+    if (plain(words.slice(0, count).join(' ')) === plain(n)) return words.slice(count).join(' ');
+    if (brand && plain(words.slice(-count).join(' ')) === plain(n)) return words.slice(0, -count).join(' ');
   }
   return name;
 }
@@ -70,7 +72,7 @@ export function ItemPicker({ label, onPick, children }: { label: Key; onPick: (i
   const c = useCatalog();
   const now = useNewId();
   const [query, setQuery] = useState('');
-  const [newKind, setNewKind] = useState<{ name: string; item?: Item } | null>(null); // waits for its item, then for a yes
+  const [newKind, setNewKind] = useState<{ name: string; brand: boolean; item?: Item } | null>(null); // waits for its item, then for a yes
   const box = useRef<HTMLInputElement>(null);
   const hint = useId();
   const hadKind = useRef(false);
@@ -96,8 +98,9 @@ export function ItemPicker({ label, onPick, children }: { label: Key; onPick: (i
     update(s => ({ ...s, newItems: [...s.newItems, item] }));
     pick(item.id, null);
   };
-  const addKind = (item: Item, kindName: string) => {
-    const kind: Kind = { id: crypto.randomUUID(), itemId: item.id, names: { [lang]: kindName }, mergedInto: null, hidden: false };
+  const addKind = (item: Item, kindName: string, brand: boolean) => {
+    const names = brand ? { en: kindName, fil: kindName, ceb: kindName } : { [lang]: kindName }; // a brand is not translated
+    const kind: Kind = { id: crypto.randomUUID(), itemId: item.id, names, mergedInto: null, hidden: false };
     update(s => ({ ...s, newKinds: [...s.newKinds, kind] }));
     pick(item.id, kind.id);
   };
@@ -106,10 +109,10 @@ export function ItemPicker({ label, onPick, children }: { label: Key; onPick: (i
     const ids = similar(kindName, kinds.map(k => ({ id: k.id, texts: Object.values(k.names) })));
     return kinds.filter(k => ids.includes(k.id));
   };
-  const chooseItem = (item: Item, full: string) => {
-    const kindName = withoutItem(full, item);
-    if (kindsLike(item, kindName).length) setNewKind({ name: kindName, item });
-    else addKind(item, kindName);
+  const chooseItem = (item: Item, full: string, brand: boolean) => {
+    const kindName = withoutItem(full, item, brand);
+    if (kindsLike(item, kindName).length) setNewKind({ name: kindName, brand, item });
+    else addKind(item, kindName, brand);
   };
 
   const buttons = (rows: typeof choices) => (
@@ -122,7 +125,7 @@ export function ItemPicker({ label, onPick, children }: { label: Key; onPick: (i
   const cancel = <button type="button" onClick={reset}>{t('cancel')}</button>;
 
   if (newKind?.item) {
-    const { name: kindName } = newKind;
+    const { name: kindName, brand } = newKind;
     const itemId = resolve(now(newKind.item.id), c.items); // a sync can change it while this question is open
     const item = c.items.find(i => i.id === itemId) ?? newKind.item;
     const like = kindsLike(item, kindName);
@@ -133,8 +136,8 @@ export function ItemPicker({ label, onPick, children }: { label: Key; onPick: (i
         {buttons(like)}
         <div className="actions">
           {!exists && (
-            <button type="button" onClick={() => addKind(item, kindName)}>
-              {t('addKind', { name: kindName, item: itemLabel(c, lang, item.id, null) })}
+            <button type="button" onClick={() => addKind(item, kindName, brand)}>
+              {t(brand ? 'addBrand' : 'addKind', { name: kindName, item: itemLabel(c, lang, item.id, null) })}
             </button>
           )}
           {cancel}
@@ -144,19 +147,22 @@ export function ItemPicker({ label, onPick, children }: { label: Key; onPick: (i
   }
 
   if (newKind) {
-    const likely = similar(newKind.name, items.map(i => ({ id: i.id, texts: [...Object.values(i.names), ...i.aliases] })));
-    const rows = typed ? searchItems(query, items) : items.filter(i => likely.includes(i.id));
+    const { name: kindName, brand } = newKind;
+    const likely = similar(kindName, items.map(i => ({ id: i.id, texts: [...Object.values(i.names), ...i.aliases] })));
+    const isLikely = (i: Item) => likely.includes(i.id);
+    const rows = typed ? searchItems(query, items)
+      : [...items.filter(isLikely), ...items.filter(i => brand && i.type === 'packaged' && !isLikely(i))]; // a brand's name seldom says what it is
     return (
       <div>
-        <label className="field">{t('kindOf', { name: newKind.name })}
+        <label className="field">{t(brand ? 'brandOf' : 'kindOf', { name: kindName })}
           <input ref={focusOnce} type="search" autoComplete="off" maxLength={60} value={query} onChange={e => setQuery(e.target.value)} />
         </label>
+        <p className="actions">{cancel}</p>{/* before the list, which can be long */}
         <ul className="plain rows">
           {rows.map(i => (
-            <li key={i.id}><button type="button" className="row" onClick={() => chooseItem(i, newKind.name)}>{itemLabel(c, lang, i.id, null)}</button></li>
+            <li key={i.id}><button type="button" className="row" onClick={() => chooseItem(i, kindName, brand)}>{itemLabel(c, lang, i.id, null)}</button></li>
           ))}
         </ul>
-        {cancel}
       </div>
     );
   }
@@ -168,7 +174,9 @@ export function ItemPicker({ label, onPick, children }: { label: Key; onPick: (i
   const exists = found.some(x => isTyped([...Object.values(x.names), ...x.aliases]));
   // Tuna can have a belly too, so a kind's own name may be used again for another item.
   const canBeKind = !found.some(x => isTyped(x.aliases) || (!x.kindId && isTyped(Object.values(x.names))));
-  const kindButton = <button type="button" onClick={() => { setNewKind({ name }); setQuery(''); }}>{t('isKind')}</button>;
+  const kindButtons = (['isBrand', 'isKind'] as const).map(key => (
+    <button key={key} type="button" onClick={() => { setNewKind({ name, brand: key === 'isBrand' }); setQuery(''); }}>{t(key)}</button>
+  ));
   return (
     <div>
       <label className="field">{t(label)}
@@ -183,11 +191,11 @@ export function ItemPicker({ label, onPick, children }: { label: Key; onPick: (i
           <legend>{t('addNew', { name })}</legend>
           <div className="actions">
             {TYPES.map(([type, key, unit]) => <button key={type} type="button" onClick={() => addNew(type, unit)}>{t(key)}</button>)}
-            {kindButton}
+            {kindButtons}
           </div>
         </fieldset>
       )}
-      {typed && exists && canBeKind && kindButton}
+      {typed && exists && canBeKind && <div className="actions">{kindButtons}</div>}
     </div>
   );
 }
