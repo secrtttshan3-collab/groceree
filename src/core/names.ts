@@ -67,8 +67,11 @@ export function searchable(c: Pick<Catalog, 'items' | 'kinds'>) {
     ...items.map(i => ({ ...i, itemId: i.id, kindId: null as string | null })),
     ...c.kinds.filter(isShown).map(k => ({ ...k, itemId: resolve(k.itemId, c.items), kindId: k.id as string | null }))
       .filter(k => items.some(i => i.id === k.itemId))
-      // "pork belly" is how people ask for the belly of the pork
-      .map(k => ({ ...k, aliases: LANGS.map(l => itemLabel(c, l, k.itemId, k.kindId).replace(', ', ' ')) })),
+      // "pork belly" is how people ask for the belly of the pork, and "Ganador rice" for a brand of rice
+      .map(k => ({ ...k, aliases: LANGS.flatMap(l => {
+        const [food, kind] = [itemLabel(c, l, k.itemId, null), nameOf(k.names, l)];
+        return [`${food} ${kind}`, `${kind} ${food}`];
+      }) })),
   ];
 }
 

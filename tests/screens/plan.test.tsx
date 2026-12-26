@@ -3,6 +3,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../src/App';
 import { today } from '../../src/core/dates';
+import { en } from '../../src/i18n/en';
+import { fil } from '../../src/i18n/fil';
 import { fakeRemote } from '../../src/store/fakeRemote';
 import { getState, reset, update } from '../../src/store/local';
 import { sync } from '../../src/store/sync';
@@ -62,7 +64,7 @@ test('type "bugas", add rice, set 5 kg', async () => {
   await user.clear(amount);
   await user.type(amount, '5');
   const [unit, which] = row.getAllByRole('combobox') as HTMLSelectElement[];
-  expect([amount.value, unit.value, which.selectedOptions[0].text]).toEqual(['5', 'kg', 'Kahit anong klase']);
+  expect([amount.value, unit.value, which.selectedOptions[0].text]).toEqual(['5', 'kg', 'Kahit anong klase o tatak']);
   expect(openLines()).toMatchObject([{ itemId: 'rice', kindId: null, wanted: 5, unit: 'kg' }]);
   expect(getState().lists[0].dirty).toBe(true);
 });
@@ -107,9 +109,66 @@ test('an item that already exists cannot be added again', async () => {
   expect(screen.queryByRole('button', { name: 'Fresh food' })).toBeNull();
 });
 
+test('a brand is added to the food it is a brand of, under one name in every language', async () => {
+  const user = await open();
+  await user.type(screen.getByRole('searchbox'), 'Ganador');
+  await user.click(screen.getByRole('button', { name: fil.isBrand }));
+  expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Tatak ng ano ang “Ganador”?' }));
+  expect(screen.queryByRole('button', { name: 'Baboy' })).toBeNull(); // packaged goods only, until something is typed
+  await user.click(screen.getByRole('button', { name: 'Bigas' }));
+  expect(getState().newItems).toEqual([]);
+  expect(getState().newKinds).toMatchObject([{ itemId: 'rice', names: { en: 'Ganador', fil: 'Ganador', ceb: 'Ganador' } }]);
+  expect(openLines()).toMatchObject([{ itemId: 'rice', kindId: getState().newKinds[0].id, unit: 'kg' }]);
+  expect(screen.getByText('Naidagdag sa listahan: Bigas, Ganador')).toBeTruthy();
+  const row = within(screen.getByRole('group', { name: 'Bigas' }));
+  expect((row.getByRole('combobox', { name: 'Klase o tatak' }) as HTMLSelectElement).selectedOptions[0].text).toBe('Ganador');
+  expect(row.queryByRole('button', { name: /Magdagdag ng salin/ })).toBeNull();
+});
+
+test('"Ganador rice" is saved as Ganador, then found by either name', async () => {
+  const user = await open({ lang: 'en' });
+  const box = () => screen.getByRole('searchbox');
+  await user.type(box(), 'Ganador rice');
+  await user.click(screen.getByRole('button', { name: en.isBrand }));
+  await user.click(screen.getByRole('button', { name: 'Rice' }));
+  expect(getState().newKinds).toMatchObject([{ names: { en: 'Ganador' } }]);
+  for (const name of ['ganador', 'ganador rice', 'rice ganador']) {
+    await user.clear(box());
+    await user.type(box(), name);
+    expect(screen.getByRole('button', { name: 'Rice, Ganador' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Packaged goods' })).toBeNull();
+  }
+});
+
+test('a brand can be added to a second food, fresh ones too, and a similar brand is shown first', async () => {
+  const user = await open({ lang: 'en' });
+  const box = () => screen.getByRole('searchbox');
+  const addBrand = async (name: string, search: string, food: string) => {
+    await user.type(box(), name);
+    await user.click(screen.getByRole('button', { name: en.isBrand }));
+    await user.type(box(), search);
+    await user.click(screen.getByRole('button', { name: food }));
+  };
+  await addBrand('Monterey', 'pork', 'Pork');
+  await addBrand('Monterey', 'fish', 'Fish');
+  expect(getState().newKinds.map(k => [k.itemId, k.names.en])).toEqual([['pork', 'Monterey'], ['fish', 'Monterey']]);
+  await addBrand('Monterrey', 'pork', 'Pork');
+  expect(screen.getByRole('button', { name: 'Pork, Monterey' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Add “Monterrey” as a new brand of Pork' }));
+  expect(getState().newKinds[2].names).toEqual({ en: 'Monterrey', fil: 'Monterrey', ceb: 'Monterrey' });
+});
+
+test('a kind keeps the food at the end of its name', async () => {
+  const user = await open({ lang: 'en' });
+  await user.type(screen.getByRole('searchbox'), 'Smoked pork');
+  await user.click(screen.getByRole('button', { name: en.isKind }));
+  await user.click(screen.getByRole('button', { name: 'Pork' }));
+  expect(getState().newKinds).toMatchObject([{ names: { en: 'Smoked pork' } }]);
+});
+
 test('changing the kind and removing a line are saved', async () => {
   const user = await open({ lang: 'en', lines: errand() });
-  await user.selectOptions(within(screen.getByRole('group', { name: 'Rice' })).getByRole('combobox', { name: 'Kind' }), 'Brown rice');
+  await user.selectOptions(within(screen.getByRole('group', { name: 'Rice' })).getByRole('combobox', { name: 'Kind or brand' }), 'Brown rice');
   await user.click(within(screen.getByRole('group', { name: 'Soap' })).getByRole('button', { name: 'Remove' }));
   expect(openLines().map(l => [l.id, l.kindId])).toEqual([['l1', 'belly'], ['l2', 'brown'], ['l3', null]]);
 });
@@ -119,7 +178,7 @@ test('changing the kind or unit forgets the planned place, unless already bought
   const user = await open({ lang: 'en', lines });
   const pick = (item: string, field: string, value: string) =>
     user.selectOptions(within(screen.getByRole('group', { name: item })).getByRole('combobox', { name: field }), value);
-  await pick('Rice', 'Kind', 'Brown rice');
+  await pick('Rice', 'Kind or brand', 'Brown rice');
   await pick('Eggs', 'Unit', 'dozen');
   await pick('Soap', 'Unit', 'dozen');
   expect(openLines().map(l => l.placeId)).toEqual(['s1', null, null, 's1']);
