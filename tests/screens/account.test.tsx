@@ -542,6 +542,15 @@ describe('the owner', () => {
     expect(getState().catalog!.items.find(i => i.id === bigas.id)!.names.en).toBe('Rice');
   });
 
+  test('sees a translation next to its language, even of an item checked before', async () => {
+    await fake.ownerSetHidden('item', bigas.id, false);
+    await fake.addNames('item', bigas.id, { ceb: 'Bugas' });
+    render(<OwnerScreen remote={fake} />);
+    expect(within(await row('Bugas / Bigas')).getByText('Filipino: Bigas. Bisaya: Bugas')).toBeTruthy();
+    await press('Bugas / Bigas', 'accept');
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Bugas / Bigas' })).toBeNull());
+  });
+
   test('is asked for a name when all are blank', async () => {
     const rename = vi.spyOn(fake, 'ownerRename');
     render(<OwnerScreen remote={fake} />);

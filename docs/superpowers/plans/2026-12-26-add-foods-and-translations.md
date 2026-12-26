@@ -33,9 +33,9 @@
 
 **Produces:** `add_names(p_type text, p_id uuid, p_names jsonb) returns void`, for `authenticated` only.
 
-- [ ] Tests, seen to fail: fills only blanks and tidies them; a second name for a language is ignored; works for kinds; refuses visitors, places, unknown languages and names over 60 letters; follows a merge; leaves a hidden item alone; a checked item is back in the owner's queue, but not when nothing changed.
-- [ ] Write it: `signed_in()`, lock 1, `names = new || names`, `reviewed = false`, only `where not hidden and new || names <> names`.
-- [ ] `npx vitest run tests/db` passes. Commit.
+- [x] Tests, seen to fail: fills only blanks and tidies them; a second name for a language is ignored; works for kinds; refuses visitors, places, unknown languages and names over 60 letters; follows a merge; leaves a hidden item alone; a checked item is back in the owner's queue, but not when nothing changed.
+- [x] Write it: `signed_in()`, lock 1, `names = new || names`, `reviewed = false`, only `where not hidden and new || names <> names`.
+- [x] `npx vitest run tests/db` passes. Commit.
 
 ### Task 2: The phone keeps and sends them
 
@@ -43,9 +43,9 @@
 
 **Produces:** `interface NewName { type: 'item' | 'kind'; id: string; names: Names }`; `AppState.newNames: NewName[]`; `Remote.addNames(type, id, names): Promise<void>`; `withOwn(c, own)` where `own` also has `newNames`.
 
-- [ ] Tests, seen to fail: `withOwn` fills blanks and never replaces a name; a visitor's names stay and show; names are sent after their new item and follow its new id; they follow a merge; they are dropped when the language is taken or the food hidden; they survive a lost catalogue; they count as unsent; clearing the phone drops them; `add_names` matches the migration.
-- [ ] Write it. `takeCatalog` drops languages the loaded row has, and everything for a hidden row.
-- [ ] `npx vitest run tests/core tests/store` passes. Commit.
+- [x] Tests, seen to fail: `withOwn` fills blanks and never replaces a name; a visitor's names stay and show; names are sent after their new item and follow its new id; they follow a merge; they are dropped when the language is taken or the food hidden; they survive a lost catalogue; they count as unsent; clearing the phone drops them; `add_names` matches the migration.
+- [x] Write it. `takeCatalog` drops languages the loaded row has, and everything for a hidden row.
+- [x] `npx vitest run tests/core tests/store` passes. Commit.
 
 ### Task 3: The screens
 
@@ -53,6 +53,6 @@
 
 **Produces:** `NamesForm({ fields, start, note?, busy?, onSave, onCancel })`; `AddNames({ itemId, kindId })`; `ItemPicker({ label, onPick, children? })`, whose children show while nothing is typed (replaces `common`).
 
-- [ ] Tests, seen to fail: the hint is there before typing; a food and a kind can be added on the Prices page, which then opens with the focus on its heading and an unchanged list; a translation given on the list shows in that language and in search; only missing languages are asked; saving nothing asks for a name; cancelling returns the focus; the message depends on being signed in; the owner sees each name with its language.
-- [ ] Write it, with the new words in three languages.
-- [ ] `npm run check` passes. Try it at 375 px in three languages. Commit.
+- [x] Tests, seen to fail: the hint is there before typing; a food and a kind can be added on the Prices page, which then opens with the focus on its heading and an unchanged list; a translation given on the list shows in that language and in search; only missing languages are asked; saving nothing asks for a name; cancelling returns the focus; the message depends on being signed in; the owner sees each name with its language.
+- [x] Write it, with the new words in three languages.
+- [x] `npm run check` passes. Try it at 375 px in three languages. Commit.

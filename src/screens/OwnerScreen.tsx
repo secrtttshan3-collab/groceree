@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
+import { LANGS, NamesForm } from '../components/NamesForm';
 import { RemotePhoto } from '../components/RemotePhoto';
 import { itemLabel, placeLabel, similar } from '../core/names';
 import { formatPesos } from '../core/units';
@@ -7,11 +8,10 @@ import { amountText } from '../i18n/units';
 import { useStore } from '../store/local';
 import { PHOTO_CHANGED, type Named, type OwnerQueue, type Remote } from '../store/remote';
 import { sync } from '../store/sync';
-import type { Catalog, Item, Kind, Lang, Names, Place, Price } from '../types';
+import type { Catalog, Item, Kind, Names, Place, Price } from '../types';
 import { useAction } from '../useAction';
 import { storeCode } from './StoreScreen';
 
-const LANGS: [Lang, Key][] = [['en', 'langEn'], ['fil', 'langFil'], ['ceb', 'langCeb']];
 type Entry = { type: 'item'; row: Item } | { type: 'kind'; row: Kind } | { type: 'place'; row: Place };
 
 const allNames = (names: Names) => [...new Set(Object.values(names))].join(' / ');
@@ -198,7 +198,10 @@ function NameRow({ remote, entry, catalog, onDone }: { remote: Remote; entry: En
 
   return (
     <Row name={name} error={error}>
-      {open === 'rename' && <Rename entry={entry} busy={busy} onCancel={() => setOpen(null)} onSave={n => act(() => remote.ownerRename(type, row.id, n))} />}
+      {entry.type !== 'place' && <p>{LANGS.flatMap(([lang, key]) => entry.row.names[lang] ? [`${t(key)}: ${entry.row.names[lang]}`] : []).join('. ')}</p>}
+      {open === 'rename' && <NamesForm busy={busy} onCancel={() => setOpen(null)} onSave={n => act(() => remote.ownerRename(type, row.id, n))}
+        // A place has one name, sent as 'en'.
+        {...entry.type === 'place' ? { fields: [['en', 'placeName']], start: { en: entry.row.label } } : { fields: LANGS, start: entry.row.names }} />}
       {open === 'merge' && <Merge entry={entry} name={name} catalog={catalog} busy={busy} onCancel={() => setOpen(null)}
         onMerge={into => act(() => remote.ownerMerge(type, row.id, into))} />}
       {!open && <p className="actions">
@@ -212,33 +215,6 @@ function NameRow({ remote, entry, catalog, onDone }: { remote: Remote; entry: En
           </>}
       </p>}
     </Row>
-  );
-}
-
-function Rename({ entry, busy, onCancel, onSave }: { entry: Entry; busy: boolean; onCancel: () => void; onSave: (names: Names) => void }) {
-  const t = useT();
-  const isPlace = entry.type === 'place';
-  const [names, setNames] = useState<Names>(isPlace ? { en: entry.row.label } : entry.row.names); // a place has one name, sent as 'en'
-  const [blank, setBlank] = useState(false);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const filled = Object.fromEntries(Object.entries(names).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)) as Names;
-    if (Object.keys(filled).length) onSave(filled);
-    else setBlank(true);
-  };
-  return (
-    <form onSubmit={submit}>
-      {(isPlace ? [['en', 'placeName']] as [Lang, Key][] : LANGS).map(([lang, key]) => (
-        <label key={lang}>{t(key)}
-          <input value={names[lang] ?? ''} maxLength={60} onChange={e => setNames({ ...names, [lang]: e.target.value })} />
-        </label>
-      ))}
-      {blank && <p role="alert" className="banner">{t('nameNeeded')}</p>}
-      <p className="actions">
-        <button type="submit" disabled={busy}>{t('saveNames')}</button>
-        <button type="button" disabled={busy} onClick={onCancel}>{t('cancel')}</button>
-      </p>
-    </form>
   );
 }
 

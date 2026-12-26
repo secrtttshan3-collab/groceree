@@ -136,6 +136,31 @@ test('says so when nothing is found or an item has no price', async () => {
   expect(screen.getByText('No price yet for Tuna.')).toBeTruthy();
 });
 
+test('what is not found can be added there: a food, or a kind of one', async () => {
+  const { user } = await open('prices');
+  await user.type(screen.getByRole('searchbox'), 'Durian');
+  await user.click(screen.getByRole('button', { name: 'Fresh food' }));
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Durian' }));
+  expect(screen.getByText('No price yet for Durian.')).toBeTruthy();
+  expect(getState().newItems).toMatchObject([{ names: { en: 'Durian' }, type: 'fresh' }]);
+  expect(getState().lists).toEqual([]); // looking up a price puts nothing on the list
+
+  await user.type(screen.getByRole('searchbox'), 'pork cheek');
+  await user.click(screen.getByRole('button', { name: en.isKind }));
+  await user.click(screen.getByRole('button', { name: 'Pork' }));
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Pork, cheek' }));
+});
+
+test('a translation can be added on the price page', async () => {
+  const { user } = await open('prices', { signedIn: true });
+  await look(user, 'tuna', 'Tuna');
+  await user.click(screen.getByRole('button', { name: 'Add a translation of “Tuna”' }));
+  await user.type(screen.getByRole('textbox', { name: 'Bisaya' }), 'Bariles');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  act(() => update(s => ({ ...s, lang: 'ceb' })));
+  expect(screen.getByRole('heading', { level: 2, name: 'Bariles' })).toBeTruthy();
+});
+
 test('offline shows when prices were last loaded', async () => {
   const { remote, user } = await open('prices', { state: { catalogAt: '2026-12-24T23:05:00.000Z' } });
   remote.offline = true;

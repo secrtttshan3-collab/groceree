@@ -1,3 +1,4 @@
+import { AddNames } from '../components/AddNames';
 import { Icon } from '../components/Icon';
 import { AddLine } from '../components/ItemPicker';
 import { LatestPrices } from '../components/LatestPrices';
@@ -51,6 +52,7 @@ function ListLine({ line }: { line: Line }) {
           <KindField line={line} onChange={changeWhat} />
           <button type="button" className="quiet" onClick={() => updateOpenList(l => ({ ...l, lines: l.lines.filter(x => x.id !== line.id) }))}>{t('remove')}</button>
         </div>
+        <AddNames itemId={line.itemId} kindId={line.kindId} />
         {line.placeId && <><p>{t('buyAt', { place: placeLabel(c.places, line.placeId) })}</p><StallPhoto placeId={line.placeId} /></>}
       </fieldset>
     </li>

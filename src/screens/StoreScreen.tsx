@@ -139,7 +139,7 @@ function StorePrices({ store, remote, busy, act }: PartProps) {
       {draft
         ? <PriceForm key={`${draft.lineId} ${draft.itemId}`} draft={draft} title={label(draft)} placeId={store.placeId} busy={busy}
             onChange={part => setDraft({ ...draft, ...part })} onSave={() => save(draft)} onCancel={() => setDraft(null)} />
-        : <ItemPicker label="whatSell" common={false} onPick={pick} />}
+        : <ItemPicker label="whatSell" onPick={pick} />}
       <p role="status">{saved && t('storePriceSaved', { name: label(saved) })}</p>
       <h2>{t('myPrices')}</h2>
       {!prices.length && <p>{t('noStorePrices')}</p>}

@@ -274,6 +274,71 @@ test('a new kind shows similar kinds first, then is added', async () => {
   expect(screen.getByText('Added to your list: Pork, cheek')).toBeTruthy();
 });
 
+test('the box says how to add what is not listed, until something is typed', async () => {
+  const user = await open('list');
+  const box = screen.getByRole('searchbox', { description: en.notListed });
+  await user.type(box, 'Durian');
+  expect(screen.queryByText(en.notListed)).toBeNull();
+  expect(screen.getByRole('group', { name: '“Durian” is new. To add it, choose what it is:' })).toBeTruthy();
+});
+
+describe('a translation', () => {
+  const durian = item({ id: 'durian', names: { en: 'Durian' } });
+  const native = kind({ id: 'native', itemId: 'durian', names: { en: 'Native' } });
+  const listed = (state: Partial<AppState> = {}) => open('list', { newItems: [durian], newKinds: [native], lists: [list({ lines: [line({ itemId: 'durian' })] })], ...state });
+  const button = (name: string) => screen.getByRole('button', { name: `Add a translation of “${name}”` });
+  const field = (name: string) => screen.getByRole('textbox', { name });
+
+  test('is given for the missing languages only, then shown and found', async () => {
+    const user = await listed();
+    await user.click(button('Durian'));
+    expect(screen.queryByRole('textbox', { name: 'English' })).toBeNull();
+    expect(document.activeElement).toBe(field('Filipino'));
+    await user.type(field('Filipino'), ' Duryan ');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(getState().newNames).toEqual([{ type: 'item', id: 'durian', names: { fil: 'Duryan' } }]);
+    expect(document.activeElement).toBe(screen.getByText(en.nameOnPhone));
+    await user.click(button('Durian')); // Bisaya is still missing
+    expect(screen.queryByRole('textbox', { name: 'Filipino' })).toBeNull();
+    await user.type(field('Bisaya'), 'Dulyan');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.queryByRole('button', { name: /Add a translation/ })).toBeNull();
+    act(() => update(s => ({ ...s, lang: 'fil' })));
+    expect(group('Duryan')).toBeTruthy();
+    await user.type(screen.getByRole('searchbox'), 'dulyan');
+    expect(screen.getByRole('button', { name: 'Duryan' })).toBeTruthy();
+  });
+
+  test('says others will see it when signed in', async () => {
+    const user = await listed({ accountId: 'me' });
+    await user.click(button('Durian'));
+    await user.type(field('Bisaya'), 'Dulyan');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText(en.nameSaved)).toBeTruthy();
+  });
+
+  test('needs a name, and can be left', async () => {
+    const user = await listed();
+    await user.click(button('Durian'));
+    await user.type(field('Filipino'), '  ');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert').textContent).toBe(en.nameNeeded);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(button('Durian'));
+    expect(getState().newNames).toEqual([]);
+  });
+
+  test('of a kind has its own button, and none is offered when every name is there', async () => {
+    const full = { en: 'Pork', fil: 'Baboy', ceb: 'Baboy' };
+    const user = await listed({ newItems: [{ ...durian, names: full }], lists: [list({ lines: [line({ itemId: 'durian', kindId: 'native' })] })] });
+    expect(screen.getAllByRole('button', { name: /Add a translation/ })).toEqual([button('Native')]);
+    await user.click(button('Native'));
+    await user.type(field('Bisaya'), 'Lumad');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(getState().newNames).toEqual([{ type: 'kind', id: 'native', names: { ceb: 'Lumad' } }]);
+  });
+});
+
 test('a kind name used by one item can be added to another', async () => {
   const user = await open('list');
   await user.type(screen.getByRole('searchbox'), 'belly');

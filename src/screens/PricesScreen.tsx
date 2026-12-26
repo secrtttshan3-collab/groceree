@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { AddNames } from '../components/AddNames';
 import { Icon } from '../components/Icon';
+import { ItemPicker } from '../components/ItemPicker';
 import { LatestPrices } from '../components/LatestPrices';
 import { PriceRow, useShownPrices } from '../components/PriceRow';
 import { PricesLoaded } from '../components/PricesLoaded';
 import { today } from '../core/dates';
-import { itemLabel, resolve, searchable, searchItems, similar } from '../core/names';
+import { itemLabel, resolve } from '../core/names';
 import { compare } from '../core/prices';
 import { unitType } from '../core/units';
 import { useT } from '../i18n';
@@ -13,43 +15,19 @@ import type { Remote } from '../store/remote';
 
 export function PricesScreen({ remote, itemId }: { remote: Remote; itemId?: string }) {
   const t = useT();
-  const lang = useStore(s => s.lang);
   const c = useCatalog();
-  const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<{ itemId: string; kindId: string | null } | null>(
     () => itemId && c.items.some(i => i.id === itemId) ? { itemId, kindId: null } : null);
-  const name = query.trim();
-
-  const choices = searchable(c);
-  const found = name ? searchItems(query, choices) : [];
-  const near = found.length ? [] : similar(query, choices.map(x => ({ id: x.id, texts: [...Object.values(x.names), ...x.aliases] })));
-  const rows = found.length ? found : choices.filter(x => near.includes(x.id));
-
   return (
     <>
-      <label>{t('findPrice')}
-        <input type="search" autoComplete="off" maxLength={60} value={query} onChange={e => setQuery(e.target.value)} />
-      </label>
-      {name && !rows.length && <p role="status">{t('nothingFound', { name })}</p>}
-      {near.length > 0 && <p>{t('didYouMean')}</p>}
-      {rows.length > 0 && (
-        <ul className="plain rows">
-          {rows.map(x => (
-            <li key={x.id}>
-              <button type="button" className="row" onClick={() => { setPicked({ itemId: x.itemId, kindId: x.kindId }); setQuery(''); }}>
-                {itemLabel(c, lang, x.itemId, x.kindId)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!name && picked && (
-        <>
-          <button type="button" onClick={() => setPicked(null)}><Icon name="back" />{t('allPrices')}</button>
-          <ItemPrices key={picked.kindId ?? picked.itemId} {...picked} remote={remote} />
-        </>
-      )}
-      {!name && !picked && <LatestPrices onPick={id => setPicked({ itemId: id, kindId: null })} />}
+      <ItemPicker label="findPrice" onPick={(itemId, kindId) => setPicked({ itemId, kindId })}>
+        {picked ? (
+          <>
+            <button type="button" onClick={() => setPicked(null)}><Icon name="back" />{t('allPrices')}</button>
+            <ItemPrices key={picked.kindId ?? picked.itemId} {...picked} remote={remote} />
+          </>
+        ) : <LatestPrices onPick={id => setPicked({ itemId: id, kindId: null })} />}
+      </ItemPicker>
       <PricesLoaded />
     </>
   );
@@ -88,6 +66,7 @@ function ItemPrices({ itemId: pickedItem, kindId: pickedKind, remote }: { itemId
       <button type="button" className={rows.length ? 'wide' : 'wide primary'} onClick={() => { location.hash = `shop/${addBought(itemId, kindId)}`; }}>
         <Icon name="plus" />{t('addPaid')}
       </button>
+      <AddNames itemId={itemId} kindId={kindId} />
     </section>
   );
 }

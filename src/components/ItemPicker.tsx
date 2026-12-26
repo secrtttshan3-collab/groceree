@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { itemLabel, plain, resolve, searchable, searchItems, similar } from '../core/names';
 import { useT, type Key } from '../i18n';
 import { addLine, update, useCatalog, useNewId, useStore } from '../store/local';
@@ -11,7 +11,7 @@ const TYPES: [ItemType, 'typeFresh' | 'typePackaged' | 'typeService', Unit][] =
 
 const COMMON = 6;
 
-const focusOnce = (el: HTMLElement | null) => el?.focus(); // outside the component, so React calls it only when the element appears
+export const focusOnce = (el: HTMLElement | null) => el?.focus(); // outside the component, so React calls it only when the element appears
 
 /** "pork cheek" is the cheek, once we know it is pork. */
 function withoutItem(name: string, item: Item): string {
@@ -30,9 +30,10 @@ export function AddLine({ label, part }: { label: Key; part?: Partial<Line> }) {
   const c = useCatalog();
   const now = useNewId();
   const [added, setAdded] = useState<[string, string | null] | null>(null);
+  const add = (itemId: string, kindId: string | null) => { addLine(itemId, kindId, part); setAdded([itemId, kindId]); };
   return (
     <>
-      <ItemPicker label={label} onPick={(itemId, kindId) => { addLine(itemId, kindId, part); setAdded([itemId, kindId]); }} />
+      <ItemPicker label={label} onPick={add}><CommonItems onPick={add} /></ItemPicker>
       <p role="status">{added && t('itemAdded', { name: itemLabel(c, lang, now(added[0]), added[1] && now(added[1])) })}</p>
     </>
   );
@@ -62,7 +63,8 @@ function CommonItems({ onPick }: { onPick: (itemId: string, kindId: string | nul
   );
 }
 
-export function ItemPicker({ label, common = true, onPick }: { label: Key; common?: boolean; onPick: (itemId: string, kindId: string | null) => void }) {
+/** The children are shown until something is typed. */
+export function ItemPicker({ label, onPick, children }: { label: Key; onPick: (itemId: string, kindId: string | null) => void; children?: ReactNode }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
@@ -70,9 +72,11 @@ export function ItemPicker({ label, common = true, onPick }: { label: Key; commo
   const [query, setQuery] = useState('');
   const [newKind, setNewKind] = useState<{ name: string; item?: Item } | null>(null); // waits for its item, then for a yes
   const box = useRef<HTMLInputElement>(null);
+  const hint = useId();
   const hadKind = useRef(false);
   useEffect(() => {
-    if (hadKind.current && !newKind) box.current?.focus();
+    // Unless what was picked has opened and taken the focus.
+    if (hadKind.current && !newKind && document.activeElement === document.body) box.current?.focus();
     hadKind.current = newKind !== null;
   }, [newKind]);
 
@@ -168,9 +172,10 @@ export function ItemPicker({ label, common = true, onPick }: { label: Key; commo
   return (
     <div>
       <label className="field">{t(label)}
-        <input ref={box} type="search" autoComplete="off" maxLength={60} value={query} onChange={e => setQuery(e.target.value)} />
+        <input ref={box} type="search" autoComplete="off" maxLength={60} aria-describedby={typed ? undefined : hint} value={query} onChange={e => setQuery(e.target.value)} />
       </label>
-      {!typed && common && <CommonItems onPick={onPick} />}
+      {!typed && <><p id={hint} className="small">{t('notListed')}</p>{children}</>}
+      {typed && !found.length && !alike.length && <p role="status">{t('nothingFound', { name })}</p>}
       {found.length > 0 && buttons(found)}
       {alike.length > 0 && <><p>{t('didYouMean')}</p>{buttons(alike)}</>}
       {typed && !exists && (
