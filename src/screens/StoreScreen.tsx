@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePerUnit } from '../components/Bought';
 import { ItemPicker } from '../components/ItemPicker';
 import { KindField, NumberField, readAmount, UnitField } from '../components/LineFields';
+import { Money } from '../components/Money';
 import { PhotoInputs } from '../components/PhotoInputs';
 import { PlacePicker } from '../components/PlacePicker';
 import { RemotePhoto } from '../components/RemotePhoto';
@@ -150,7 +151,7 @@ function StorePrices({ store, remote, busy, act }: PartProps) {
         {prices.map(p => (
           <li key={p.lineId} className="entry">
             <div id={`price-${p.lineId}`} className={isOld(p) ? 'old' : undefined}>
-              <strong className="tag">{priceText(unitPrice(p), p.unit)}</strong>{isOld(p) && <> (<strong>{t('oldPrice')}</strong>)</>}
+              <strong className="tag"><Money>{priceText(unitPrice(p), p.unit)}</Money></strong>{isOld(p) && <> (<strong>{t('oldPrice')}</strong>)</>}
               <div><strong>{label(p)}</strong></div>
               <div>{sizeText(t, p)}, {ageText(t, p, day)}</div>
             </div>
@@ -199,7 +200,7 @@ function PriceForm({ draft, title, placeId, busy, onChange, onSave, onCancel }: 
         <NumberField label={t('priceIsFor')} bad={t('badAmount')} text={amount === null ? '' : String(amount)} read={readAmount} onChange={x => change({ amount: x })} />
         <UnitField line={draft} onChange={change} />
       </div>
-      {price !== null && <p><strong className="tag">{priceText(price, unit)}</strong></p>}
+      {price !== null && <p><strong className="tag"><Money>{priceText(price, unit)}</Money></strong></p>}
       <KindField line={draft} onChange={change} />
       {normal !== null && price !== null && (
         <div role="alert" className="banner">

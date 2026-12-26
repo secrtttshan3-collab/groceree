@@ -78,7 +78,7 @@ test('the same item bought by the kilo now and by the pile before says which is 
 
 test('this month is on top, with earlier months inside', async () => {
   await open('receipts', { lists: [latest(), list({ finished: true, date: '2025-11-03', lines: [line({ itemId: 'rice', bought: 1, paid: 5000 })] })] });
-  const months = screen.getByText('This month: ₱476').closest('details')!;
+  const months = screen.getByRole('heading', { name: 'This month: ₱476' }).closest('details')!;
   expect(within(months).getByText(/2025: ₱50$/)).toBeTruthy();
 });
 

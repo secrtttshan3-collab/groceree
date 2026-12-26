@@ -33,7 +33,7 @@ export function CompareRuns({ receipt, earlier }: { receipt: ShoppingList; earli
           {earlier.map(x => <option key={x.id} value={x.id}>{`${dateText(x.date, lang)}: ${formatPesos(total(x))}`}</option>)}
         </select>
       </label>
-      {r.counted && <p role="status"><strong>{r.diff === 0 ? t('spentSame') : t(r.diff > 0 ? 'spentMore' : 'spentLess', { amount })}</strong></p>}
+      {r.counted && <p role="status"><strong className={r.diff < 0 ? 'save' : undefined}>{r.diff === 0 ? t('spentSame') : t(r.diff > 0 ? 'spentMore' : 'spentLess', { amount })}</strong></p>}
       {parts.length > 0 && (
         <ul>
           {parts.map(([key, centavos]) => (

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
+import { Money } from '../components/Money';
 import { PricesLoaded } from '../components/PricesLoaded';
 import { StallPhoto } from '../components/StallPhoto';
 import { today } from '../core/dates';
@@ -38,7 +39,7 @@ export function TripsScreen({ remote }: { remote: Remote }) {
     location.hash = 'shop';
   };
 
-  const back = <a className="button" href="#list"><Icon name="back" />{t('backToList')}</a>;
+  const back = <a className="button quiet" href="#list"><Icon name="back" />{t('backToList')}</a>;
   if (!lines.length) return <><p>{t('nothingToPlan')}</p>{back}</>;
   return (
     <>
@@ -69,13 +70,14 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
 
   return (
     <details>
-      <summary>
+      <summary className="sum trip">
         <h2>{t(SIZES[trip.size])}</h2>
-        <span>{trip.stops.map(stopName).join(' + ')}</span>
-        {trip.metres !== null && <span>{distanceText(t, trip.metres)}</span>}
-        <strong className="tag">{t('totalIs', { amount: formatPesos(trip.total) })}</strong>
-        {trip.saves !== null && <strong>{t('saves', { amount: formatPesos(trip.saves) })}</strong>}
-        {missing && <span>{t('missing', { names: missing })}</span>}
+        {/* One bag for each stop, which the names below say in words. */}
+        <span className="bags" aria-hidden="true">{trip.stops.map(s => <Icon key={s.stopId} name="bag" />)}</span>
+        <strong className="tag"><Money>{t('totalIs', { amount: formatPesos(trip.total) })}</Money></strong>
+        {trip.saves !== null && <strong className="save">{t('saves', { amount: formatPesos(trip.saves) })}</strong>}
+        <span className="full">{trip.stops.map(stopName).join(' + ')}{trip.metres !== null && <span className="small">{distanceText(t, trip.metres)}</span>}</span>
+        {missing && <span className="full">{t('missing', { names: missing })}</span>}
       </summary>
       <ol className="plain">
         {trip.stops.map((s, i) => (

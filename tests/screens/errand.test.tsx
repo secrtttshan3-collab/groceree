@@ -67,11 +67,11 @@ test('a full errand: list, trip, tick, pay, receipt', async () => {
   expect((row.getByRole('combobox', { name: 'Place' }) as HTMLSelectElement).value).toBe(planned);
   await retype(user, row.getByRole('textbox', { name: 'Amount bought' }), '1.2');
   await user.type(row.getByRole('textbox', { name: 'Total paid (₱)' }), '438');
-  expect(row.getByText('₱365 per kilo')).toBeTruthy();
+  expect(row.getByText('₱365').parentElement!.textContent).toBe('₱365 per kilo');
   await user.click(finishButton());
 
   expect(await screen.findByText('Personal record, not an official receipt')).toBeTruthy();
-  expect(screen.getByText('Total ₱438')).toBeTruthy();
+  expect(screen.getByText('₱438', { selector: '.tag b' }).parentElement!.textContent).toBe('Total ₱438');
   expect(receipts()).toMatchObject([{ date: DAY, dirty: true, lines: [{ bought: 1.2, paid: 43800, placeId: planned }] }]);
   expect(openList().lines).toEqual([]);
   expect(receipts()[0].id).not.toBe(openList().id);

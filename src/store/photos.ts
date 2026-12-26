@@ -10,6 +10,7 @@ export interface PhotoDisk { all(): Promise<Photo[]>; put(p: Photo): Promise<voi
 /** Opens a connection for each job, because iPhones drop them while the app is in the background. */
 async function inDatabase<T>(mode: IDBTransactionMode, job: (rows: IDBObjectStore) => IDBRequest<T> | void): Promise<T> {
   const db = await new Promise<IDBDatabase>((done, failed) => {
+    // The app's first name: a new one would lose the photos already on people's phones.
     const opening = indexedDB.open('searchmy-photos', 1);
     opening.onupgradeneeded = () => opening.result.createObjectStore('photos', { keyPath: 'id' });
     opening.onsuccess = () => done(opening.result);

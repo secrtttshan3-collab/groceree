@@ -5,6 +5,7 @@ import { useT } from '../i18n';
 import { ageText } from '../i18n/units';
 import { useCatalog, useStore } from '../store/local';
 import { usePerUnit } from './Bought';
+import { Money } from './Money';
 import { useShownPrices } from './PriceRow';
 
 /** One current price for each item. Before anyone has posted, it asks for the first one instead. */
@@ -28,7 +29,7 @@ export function LatestPrices({ limit, onPick }: { limit?: number; onPick: (itemI
                   <strong>{itemLabel(c, lang, p.itemId, p.kindId)}</strong>
                   <span className="small">{placeLabel(c.places, p.placeId)}, {ageText(t, p, day)}</span>
                 </span>
-                <strong className="tag">{perUnit(unitPrice(p), p.unit)}</strong>
+                <strong className="tag"><Money>{perUnit(unitPrice(p), p.unit)}</Money></strong>
               </button>
             </li>
           ))}

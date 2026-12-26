@@ -42,7 +42,7 @@ function ListLine({ line }: { line: Line }) {
 
   return (
     <li>
-      <fieldset>
+      <fieldset className="line">
         <legend>{itemLabel(c, lang, line.itemId, null)}</legend>
         <div className="actions">
           {/* An unclear amount keeps the last good one. */}

@@ -6,7 +6,7 @@ import { detectLang } from '../i18n/detect';
 import type { AppState, Catalog, Line, ShoppingList } from '../types';
 
 // shortcut: localStorage holds about 5 MB, move to IndexedDB if the price list outgrows it
-const KEY = 'searchmy';
+const KEY = 'searchmy'; // the app's first name: a new key would lose the lists already on people's phones
 
 const fresh = (): AppState => ({
   lang: detectLang(globalThis.navigator?.languages ?? []),

@@ -45,7 +45,7 @@ export function ShopScreen() {
 
   return (
     <>
-      <a className="button" href="#list"><Icon name="back" />{t('backToList')}</a>
+      <a className="button quiet" href="#list"><Icon name="back" />{t('backToList')}</a>
       {lines.length > 0 && (
         <>
           <p>{t('shopHelp')}</p>

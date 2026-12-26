@@ -9,6 +9,7 @@ import type { Remote } from '../store/remote';
 import type { Price } from '../types';
 import { useAction } from '../useAction';
 import { usePerUnit } from './Bought';
+import { Money } from './Money';
 
 /** Every price whose item, kind and place can be shown, under its merged names. */
 export function useShownPrices(): Price[] {
@@ -32,7 +33,7 @@ export function PriceRow({ price: p, remote }: { price: Price; remote: Remote })
   return (
     <li className="entry">
       <div id={id} className={old ? 'old' : undefined}>
-        <strong className="tag">{perUnit(unitPrice(p), p.unit)}</strong>{old && <> (<strong>{t('oldPrice')}</strong>)</>}
+        <strong className="tag"><Money>{perUnit(unitPrice(p), p.unit)}</Money></strong>{old && <> (<strong>{t('oldPrice')}</strong>)</>}
         <div>{itemLabel(c, lang, p.itemId, p.kindId)}</div>
         <div>{placeLabel(c.places, p.placeId)}</div>
         <div>{sizeText(t, p)}, {ageText(t, p, day)}</div>

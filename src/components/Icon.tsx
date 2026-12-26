@@ -7,6 +7,7 @@ const PATHS = {
   account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6 8-6s8 2 8 6',
   plus: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  bag: 'M3 10h18l-2 11H5zM8 10V7a4 4 0 0 1 8 0v3',
   back: 'M19 12H5M11 6l-6 6 6 6',
 };
 

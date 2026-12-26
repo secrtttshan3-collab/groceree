@@ -1,4 +1,4 @@
-# Launching SearchMy
+# Launching Groceree
 
 This covers Task 14, steps 3 to 8, of the build plan. Web facts were checked on **25 December 2026** by searching the official sites. The pages themselves could not be opened, so glance at each price before you pay, and expect some menu names to differ a little. **[not confirmed]** marks what could not be checked.
 
@@ -18,7 +18,7 @@ Use one email address you will keep, a different password for each service, and 
 ### 3a. Supabase (holds the shared prices and handles sign-in)
 
 1. Create an account at supabase.com and accept its terms.
-2. Create a **new project**. **Project name:** SearchMy. **Database password:** make a strong one and keep it in a password manager, because it is not shown again. **Region:** Singapore, the usual closest choice to the Philippines. [not confirmed that it is still offered under that name]
+2. Create a **new project**. **Project name:** Groceree. **Database password:** make a strong one and keep it in a password manager, because it is not shown again. **Region:** Singapore, the usual closest choice to the Philippines. [not confirmed that it is still offered under that name]
 
 ### 3b. Web address
 
@@ -80,7 +80,7 @@ This order matters. The seed adds the starter items and a made-up "Test Public M
 
 `{{ .Token }}` is where the 6-digit code appears. Both templates need it: first-time shoppers get "Confirm sign up", returning ones get "Magic link". Example body:
 
-> Your SearchMy code is {{ .Token }}. It works for 1 hour.
+> Your Groceree code is {{ .Token }}. It works for 1 hour.
 
 Remove the clickable link from both templates, so people only type the code.
 
@@ -100,7 +100,7 @@ In **Supabase**, under **Authentication > Emails > SMTP Settings** (under "Notif
 |---|---|
 | Enable custom SMTP | On |
 | Sender email | for example `codes@yourdomain` (must be on the verified domain) |
-| Sender name | SearchMy |
+| Sender name | Groceree |
 | Host | `smtp.resend.com` |
 | Port number | `465` |
 | Username | `resend` |
@@ -170,7 +170,7 @@ These two values are built into the site, so after changing them you must build 
 
 ### 6b. Cloudflare settings (`wrangler.jsonc`)
 
-The file is already in the project folder. It names the site `searchmy`, sets `compatibility_date`, and publishes the `./dist` folder. There is no server code.
+The file is already in the project folder. It names the site `groceree`, sets `compatibility_date`, and publishes the `./dist` folder. There is no server code.
 
 To connect your web address, your helper adds a comma after the `"assets"` line, removes the `//` in front of `"routes"`, and replaces `yourdomain.com`.
 

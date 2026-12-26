@@ -1,134 +1,183 @@
-:root { color-scheme: light; font: 18px/1.5 system-ui, sans-serif; color: var(--ink); background: #fff; --column: 42rem;
-  --ink: #14211a; --leaf: #0b5d3b; --mint: #d6eade; --soft: #edf4f0; --edge: #cbd8d0; --line: #5f7167;
-  --tag: #ffd23f; /* yellow means a price, and nothing else but the focus ring on green */ }
+/* A free font: its licence is beside it. The ₱ is its own small file, or it would bring many more letters nobody here types. */
+@font-face { font-family: Bitter; font-weight: 400 800; font-display: swap; src: url('./fonts/bitter.woff2') format('woff2'); }
+@font-face { font-family: Bitter; font-weight: 400 800; font-display: swap; src: url('./fonts/bitter-peso.woff2') format('woff2'); unicode-range: U+20B1; }
+
+/* A bayong: teal straps are the app and what can be pressed, pink is what is chosen, on the list or saved. */
+:root { color-scheme: light; font: 18px/1.5 var(--font); color: #000; background: #fff; --column: 42rem; --font: Bitter, Georgia, serif;
+  --teal: #005f68; --strap: #0a7a84; --deep: #003f46; --pink: #ff9dbb; --mist: #e3f1f2; --edge: #b5d6d9;
+  --handle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 62' fill='none' stroke-width='11'%3E%3Cpath stroke='%230a7a84' d='M40 64C40-6 188-6 188 64'/%3E%3Cpath stroke='%23005f68' d='M22 64C22-6 170-6 170 64'/%3E%3Cpath stroke='%23ff9dbb' stroke-width='3' d='M22 64C22-6 170-6 170 64'/%3E%3C/svg%3E"); }
 body { margin: 0; padding-bottom: 6rem; }
 header, nav { padding-inline: max(1rem, calc((100% - var(--column)) / 2 + 1rem)); }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding-block: 0.5rem; color: #fff; background: var(--leaf); }
-header > strong { flex: 1; font-size: 1.125rem; }
-header select, header .button { width: auto; padding: 0 0.5rem; color: #fff; background: var(--leaf); border-color: #fff; }
-header [aria-current='page'] { color: var(--leaf); background: #fff; }
-option { color: var(--ink); background: #fff; }
-main { box-sizing: border-box; max-width: var(--column); margin: 0 auto; padding: 0 1rem 0.5rem; }
-/* The green runs to both edges of the screen, however wide. */
-h1, .hero { position: relative; margin: -1px -1rem 1rem; padding: 0.25rem 1rem 1rem; color: #fff; border-image: linear-gradient(var(--leaf) 0 0) fill 0 / 0 / 0 100vw; }
-h1 { font-size: 1.75rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
-:is(h1, .hero):has(+ .hero) { margin-bottom: 0; padding-bottom: 0.5rem; }
-h1:not(:has(+ .hero)), .hero { padding-bottom: 1.25rem; }
-h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
-h3 { font-size: 1.125rem; line-height: 1.3; }
-#picked { font-size: 1.5rem; }
-.hero > p:empty { display: none; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.25rem; padding-top: 0.25rem; }
+header > strong { flex: 1; font: 800 1.5rem/1 var(--font); text-transform: lowercase; color: var(--teal); }
+header select, header .button { width: auto; padding: 0 0.25rem; font-size: 0.875rem; font-weight: 600; color: var(--teal); border-color: transparent; }
+main { box-sizing: border-box; max-width: var(--column); margin: 0 auto; padding: 0 1rem 0.5rem; overflow-wrap: anywhere; }
+
+h1, h2, h3, legend { font-weight: 800; }
+h1 { margin: 0.375rem 0 1rem; font-size: 2.125rem; line-height: 1.15; text-wrap: balance; }
+h2 { margin: 1.5rem 0 0.5rem; font-size: 1.375rem; line-height: 1.25; }
+h3 { margin: 1.25rem 0 0.5rem; font-size: 1.1875rem; line-height: 1.25; }
+#picked { font-size: 1.6875rem; }
+h1:focus { outline: none; }
+.hero { margin: 0 0 1rem; }
 .hero > p { margin: 0.75rem 0 0; font-weight: 700; }
-.hero :is(button, input, fieldset) { border-color: #fff; }
-.icon { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-button, .button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 48px; min-width: 48px;
-  padding: 0 0.875rem; font: inherit; color: var(--leaf); background: #fff; border: 1px solid var(--leaf); border-radius: 10px; text-decoration: none; cursor: pointer; touch-action: manipulation; }
-button:active, .button:active { filter: brightness(0.92); }
-.primary { font-weight: 700; color: #fff; background: var(--leaf); }
-.quiet { padding-inline: 0; border-color: transparent; text-decoration: underline; }
-/* underline and weight as well as inversion, so the choice never rests on colour alone */
-button[aria-pressed='true'], [aria-current='page'] { color: #fff; background: var(--leaf); font-weight: 700; text-decoration: underline; }
-:focus-visible { outline: 3px solid #0033a0; outline-offset: 2px; }
-:is(header, .hero) :focus-visible { outline-color: var(--tag); }
-.banner { margin: 0.75rem 0; padding: 0.75rem 1rem; border: 1px solid var(--edge); border-radius: 12px; background: var(--soft); font-weight: 700; }
-.banner[role='alert'] { border: 2px solid var(--ink); background: #fff; }
-.tag { display: inline-block; padding: 0 0.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--tag); border-radius: 6px; }
-/* The usual things to buy. */
-.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(7.5rem, 30%), 1fr)); gap: 0.5rem; }
-.plain.picks { margin-top: 0.75rem; }
-.plain.picks > li { margin: 0; }
-.picks button { justify-content: space-between; width: 100%; height: 100%; text-align: start; line-height: 1.3; font-weight: 600; color: var(--ink); }
-.picks .icon { color: var(--leaf); }
-.picks button:disabled { background: var(--mint); border-style: solid; }
-/* A list to choose from: one panel, with a thin line between the rows. */
-.rows { background: #fff; border: 1px solid var(--edge); border-radius: 12px; }
-.plain.rows { margin-top: 0.5rem; }
-.plain.rows > li { margin: 0; }
-.rows > li + li { border-top: 1px solid var(--edge); }
-.row { justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 52px; padding: 0.5rem 0.875rem; text-align: start; line-height: 1.35; color: var(--ink); background: none; border: 0; }
-.row .tag { flex: none; max-width: 50%; }
-.rows :focus-visible { outline-color: #0033a0; outline-offset: -3px; }
-.next { position: sticky; z-index: 1; bottom: calc(4.75rem + env(safe-area-inset-bottom)); min-height: 52px; margin-top: 0.5rem; box-shadow: 0 0 0 2px #fff, 0 6px 16px #14211a40; }
-.next b { min-width: 1.5rem; font-size: 0.9375rem; line-height: 1.5rem; text-align: center; color: var(--leaf); background: #fff; border-radius: 1rem; }
-.progress > span { display: block; overflow: hidden; height: 0.5rem; margin-top: 0.375rem; border-radius: 1rem; background: var(--mint); }
-.progress i { display: block; height: 100%; background: var(--leaf); transform-origin: 0 0; }
+.hero > p:empty { display: none; }
 .small { display: block; font-size: 0.875rem; line-height: 1.4; }
-.card, .thanks { margin: 1.5rem 0; padding: 0.25rem 1rem 1rem; border-radius: 12px; background: var(--soft); }
+.icon { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+button, .button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 48px; min-width: 48px;
+  padding: 0 0.875rem; font: inherit; font-weight: 600; color: var(--teal); background: #fff; border: 2px solid var(--teal); border-radius: 6px; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+main .button { padding-block: 0.25rem; }
+button:active, .button:active { filter: brightness(0.92); }
+button:disabled, .button:has(:disabled) { border-style: dashed; cursor: default; }
+.primary { min-height: 54px; font-weight: 700; color: #fff; background: var(--teal); }
+main .quiet { padding-inline: 0; text-align: start; background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
+.wide { width: 100%; }
+/* underline and weight as well as pink, so the choice never rests on colour alone */
+button[aria-pressed='true'] { font-weight: 700; color: #000; background: var(--pink); text-decoration: underline; }
+:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+
+/* An amount is the largest thing in its row. */
+.tag { font-weight: 600; font-variant-numeric: tabular-nums; }
+:is(.tag, h2) b { font: 800 1.6875rem/1 var(--font); color: var(--teal); white-space: nowrap; }
+.save { padding: 0.0625rem 0.5rem 0.125rem; font-weight: 700; background: var(--pink); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.old, .old .tag b { color: #505050; }
+
+.banner { margin: 0.75rem 0; padding: 0.75rem 1rem; border-radius: 6px; background: var(--mist); font-weight: 600; }
+.banner[role='alert'] { border: 2px solid #000; background: #fff; }
+[role='alert'] { font-weight: 700; }
+.card, .thanks { margin: 1.5rem 0; padding: 0.25rem 1rem 1rem; border-radius: 6px; background: var(--mist); }
 .thanks { margin-top: 0; }
-.thanks > h2 { display: flex; align-items: center; gap: 0.625rem; }
-.thanks > h2 .icon { padding: 0.25rem; color: #fff; stroke-width: 3; background: var(--leaf); border-radius: 50%; }
 :is(.card, .thanks) > h2 { margin-block: 0.75rem; }
+.thanks > h2 { display: flex; align-items: center; gap: 0.625rem; }
+.thanks > h2 .icon { padding: 0.25rem; stroke-width: 3; background: var(--pink); border-radius: 6px; }
 p.thanks { padding-top: 1rem; font-weight: 700; }
+
+.plain { list-style: none; margin: 0; padding: 0; }
+.plain > li { margin: 0.5rem 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.actions > .field { min-width: 0; max-width: 100%; }
+fieldset .actions { align-items: flex-end; }
+
+/* The usual things to buy are the weave: one strap goes over, the next goes under. */
+.plain.picks { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 4.25rem -1rem 1.5rem; background: var(--deep); }
+.plain.picks > li { margin: 0; }
+.picks::before, .month::before { content: ''; position: absolute; bottom: 100%; left: calc(50% - 105px); width: 210px; height: 62px; background: var(--handle); }
+.picks button { --strap-is: var(--teal); --strand: var(--pink); flex-wrap: wrap; align-content: center; justify-content: space-between; width: 100%; height: 100%; min-height: 78px; padding: 1.125rem 1rem 1.125rem 1.375rem; font: 800 clamp(0.9rem, 5.2vw, 1.15rem)/1.2 var(--font); text-align: start; color: #fff; border: 0 solid var(--deep); border-radius: 0; }
+.picks .icon { margin-inline-start: auto; stroke-width: 3; } /* it moves to the line below when a long name needs the room */
+.picks > :is(:nth-child(4n + 1), :nth-child(4n)) button { border-block-width: 3px; background: linear-gradient(#0000 6px, var(--strand) 6px 11px, #0000 11px), linear-gradient(#fff, #fff) 0 calc(100% - 7px) / 100% 3px no-repeat var(--strap-is); }
+.picks > :is(:nth-child(4n + 2), :nth-child(4n + 3)) button { --strap-is: var(--strap); border-inline-width: 3px; background: linear-gradient(90deg, #0000 8px, var(--strand) 8px 13px, #0000 13px), linear-gradient(#fff, #fff) calc(100% - 8px) 0 / 3px 100% no-repeat var(--strap-is); }
+.plain.picks > li > button:disabled { --strap-is: var(--pink); --strand: var(--teal); color: #000; border-style: solid; }
+.picks :focus-visible { outline-color: #fff; outline-offset: -7px; box-shadow: inset 0 0 0 4px #000; }
+
+/* The month's total is on the front of the bag. */
+.month { position: relative; margin: 4.25rem -1rem 1.5rem; padding: 1.25rem 1.75rem; border: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='92'%3E%3Cpath fill='%23003f46' d='M0 0h150v92H0z'/%3E%3Cpath fill='%23005f68' d='M0 2h75v42H0zM75 48h75v42H75z'/%3E%3Cpath fill='%230a7a84' d='M77 0h71v46H77zM2 46h71v46H2z'/%3E%3Cpath fill='%23ff9dbb' d='M0 7h75v5H0zM75 53h75v5H75zM84 0h5v46h-5zM9 46h5v46H9z'/%3E%3Cpath fill='%23fff' d='M0 36h75v3H0zM75 82h75v3H75zM139 0h3v46h-3zM64 46h3v46h-3z'/%3E%3C/svg%3E"); }
+.month > * { position: relative; margin: 0; padding: 0.875rem 1rem; text-align: center; color: #fff; background: var(--teal); }
+.month h2 { font-size: 1.25rem; }
+.month h2 b { display: block; margin-top: 0.125rem; font-size: clamp(2.25rem, 14vw, 3.75rem); color: #fff; }
+.month > ul { padding-top: 0; }
+.month :focus-visible { outline-color: #fff; outline-offset: -5px; }
+
+/* A list to choose from: a line between the rows, and the amounts under each other on the right. */
+.rows > li { border-top: 2px solid var(--edge); }
+.plain.rows > li { margin: 0; }
+.plain.rows { margin: 0.5rem 0 1rem; }
+.row { justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 56px; padding: 0.625rem 0; font-weight: 400; text-align: start; line-height: 1.3; color: #000; background: none; border: 0; border-radius: 0; }
+.row strong:not(.tag) { font-size: 1.125rem; }
+.entry { padding: 0.75rem 0; border-top: 2px solid var(--edge); }
+.entry::after { content: ''; display: block; clear: both; }
+.entry h3 { margin: 0; }
+.row .tag, .entry > div > .tag { flex: none; font-size: 0.9375rem; line-height: 1.15; text-align: end; }
+.entry > div > .tag { float: right; margin-inline-start: 0.75rem; }
+:is(.row, .entry > div) > .tag b { display: block; font-size: 1.8rem; }
+.entry > div > div:first-of-type { font-weight: 700; }
+.entry > strong ~ div { font-size: 0.9375rem; line-height: 1.4; }
+.entry > strong ~ strong { float: right; margin-inline-start: 0.75rem; font: 800 1.25rem/1.2 var(--font); color: var(--teal); }
+
+/* Each thing on a list is a row too, not a box. */
+fieldset { min-width: 0; margin: 0; padding: 0.75rem; border: 2px solid var(--edge); border-radius: 6px; }
+.plain > li > fieldset { padding: 0.75rem 0; border-width: 2px 0 0; border-radius: 0; }
+/* Floated, so that it sits inside the box and not on its border. */
+legend { box-sizing: border-box; float: left; display: flex; align-items: center; gap: 0.625rem; width: 100%; margin-bottom: 0.5rem; padding: 0; font-size: 1.15rem; line-height: 1.3; }
+legend + * { clear: both; }
+.line { position: relative; }
+.line > legend { min-height: 2rem; padding-inline-end: 6.5rem; }
+.line > .actions > .quiet { position: absolute; top: 0.25rem; right: 0; }
+.line > .actions > .field { flex: 1 1 auto; } /* as wide as its longest choice, so none is cut short */
+.line > .actions > .field:nth-child(1) { flex: 0 0 4.5rem; }
+.line > .actions > .field:nth-child(2) { flex: 0 0 5.75rem; }
+.line .field > label, .line label.field { font-size: 0.875rem; line-height: 1.3; }
+.line :is(input, select) { margin-top: 0.125rem; padding-inline: 0.5rem; font-size: 1rem; }
+
+details { margin: 0; padding: 0 0 0.75rem; border-top: 2px solid var(--edge); }
+details:last-of-type { border-bottom: 2px solid var(--edge); }
+summary { box-sizing: border-box; min-height: 48px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary h2 { margin: 0; }
+/* Beside the name, so the amounts stay in line. */
+summary > :is(h2, .date)::after { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-start: 0.625rem; vertical-align: 0.25rem; border: solid var(--teal); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+details[open] > summary > :is(h2, .date)::after { vertical-align: 0; transform: rotate(225deg); }
+.month > summary > h2::after { position: absolute; top: 1.25rem; right: 1.25rem; border-color: #fff; }
+.sum { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.25rem 0.75rem; padding: 0.875rem 0 0.25rem; line-height: 1.35; }
+.sum > .full { grid-column: 1 / -1; }
+.sum > .date { font: 800 1.15rem/1.3 var(--font); }
+.trip > .tag b { font-size: 2.5rem; }
+.bags { display: flex; gap: 0.125rem; color: var(--teal); }
+.bags .icon { width: 1.75rem; height: 1.75rem; stroke-width: 2; }
+.more, .more:last-of-type { margin: 0.25rem 0 0; padding: 0; border: 0; }
+.more > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.75rem; }
+.more > summary > strong { font-weight: 600; color: var(--teal); text-decoration: underline; text-underline-offset: 0.2em; }
+
+label { display: block; margin: 0.75rem 0; font-weight: 600; }
+.field, .field > label { margin: 0; }
+.field + .small { margin: 0.375rem 0 0.75rem; }
+input, select { box-sizing: border-box; display: block; width: 100%; min-height: 48px; padding: 0 0.75rem; font: inherit; font-weight: 400; color: #000; background: #fff; border: 2px solid var(--strap); border-radius: 6px; }
+input[type='search'] { min-height: 54px; margin-top: 0.25rem; }
+input[aria-invalid='true'] { border-width: 4px; border-color: #000; }
+.check { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; margin: 0; font-weight: 700; }
+.check input { flex: none; width: 34px; min-height: 34px; margin: 0; accent-color: var(--pink); }
+.check > span:last-child { flex: 1; }
+.check + .pay { margin-top: 0.5rem; }
 .pay { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 0.5rem; }
 .pay > :first-child { grid-column: 1 / -1; }
 .pay label { line-height: 1.3; }
-.pay input[name^='paid-'] { min-height: 56px; font-size: 1.5rem; font-weight: 700; }
+.pay input[name^='paid-'] { min-height: 64px; font: 800 1.875rem/1 var(--font); }
 .pay + p { margin: 0.75rem 0 0; }
-.pay + p .tag { font-size: 1.25rem; }
 .pay ~ .field { margin-top: 0.75rem; }
-h1:focus { outline: none; }
-input[aria-invalid='true'] { border-width: 4px; }
-[role='alert'] { font-weight: 700; }
-fieldset .actions { align-items: flex-end; }
-.actions > .field { min-width: 0; max-width: 100%; }
-.field, .field > label { margin: 0; }
-.field + .small { margin: 0.375rem 0 0.75rem; }
-.wide { width: 100%; }
-.plain { list-style: none; margin: 0; padding: 0; }
-.plain > li { margin: 0.5rem 0; }
-fieldset { min-width: 0; margin: 0; padding: 0.75rem; border: 1px solid var(--edge); border-radius: 12px; }
-fieldset:has(> .check input:checked) { border-color: var(--leaf); }
-/* Floated, so that it sits inside the box and not on its border. */
-legend { float: left; display: flex; align-items: center; gap: 0.625rem; width: 100%; margin-bottom: 0.5rem; padding: 0; font-weight: 700; }
-legend + * { clear: both; }
-details { margin: 1rem 0; padding: 0 0.75rem 0.75rem; border: 1px solid var(--edge); border-radius: 12px; }
-summary { box-sizing: border-box; min-height: 48px; padding-top: 0.75rem; cursor: pointer; }
-summary h2 { display: inline; }
-summary > :not(h2, :first-child) { display: block; }
-summary > .tag { display: table; margin: 0.375rem 0; }
-.more { margin: 0.25rem 0 0; padding: 0; border: 0; }
-.more > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.75rem; padding: 0; }
-.more > summary > strong { color: var(--leaf); text-decoration: underline; }
-nav { position: fixed; z-index: 1; inset: auto 0 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 1px solid var(--edge); }
-nav .button { flex: 1; flex-direction: column; gap: 0; min-height: 60px; padding: 0; font-size: 0.875rem; color: var(--ink); border: 0; border-radius: 0; }
-nav .icon { box-sizing: content-box; padding: 0.1875rem 0.875rem; border-radius: 1rem; }
-nav [aria-current='page'] { color: var(--leaf); background: none; text-decoration: none; }
-nav [aria-current='page'] .icon { background: var(--mint); }
-main { overflow-wrap: anywhere; }
-label { display: block; margin: 0.75rem 0; font-weight: 700; }
-input, select { box-sizing: border-box; display: block; width: 100%; min-height: 48px; padding: 0 0.75rem; font: inherit; font-weight: 400; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; }
-button:disabled, .button:has(:disabled) { border-style: dashed; }
+
+.next { position: sticky; z-index: 1; bottom: calc(5rem + env(safe-area-inset-bottom)); margin-top: 0.5rem; box-shadow: 0 0 0 4px #fff; }
+.next b { min-width: 1.625rem; line-height: 1.625rem; text-align: center; color: #000; background: var(--pink); border-radius: 4px; }
+.progress > span { display: block; overflow: hidden; height: 0.75rem; margin-top: 0.375rem; border-radius: 3px; background: var(--edge); }
+.progress i { display: block; height: 100%; background: var(--teal); transform-origin: 0 0; }
+@media (prefers-reduced-motion: no-preference) { .progress i { transition: transform 0.35s ease-out; } }
+
+nav { position: fixed; z-index: 1; inset: auto 0 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 2px solid var(--edge); }
+nav .button { flex: 1; flex-direction: column; gap: 0; min-height: 64px; padding: 5px 0 0; font-size: 0.875rem; line-height: 1.4; border: 0; border-bottom: 7px solid transparent; border-radius: 0; }
+:is(nav, header) [aria-current='page'] { font-weight: 700; border-bottom-color: var(--pink); }
+header [aria-current='page'] { border-bottom-width: 5px; border-radius: 0; }
+
 label.button { position: relative; margin: 0; }
-label.quiet { font-weight: 400; }
-.button:focus-within { outline: 3px solid #0033a0; outline-offset: 2px; }
+.button:focus-within { outline: 3px solid #000; outline-offset: 2px; }
 /* Its label is the button. */
 input[type='file'] { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; }
 .photo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin: 0.75rem 0 0.5rem; }
 .photo > :is(p, .small) { width: 100%; margin: 0; }
 .thumb { flex: none; width: 84px; height: 84px; padding: 0; overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
-dialog { box-sizing: border-box; width: min(100% - 2rem, var(--column)); padding: 1rem; color: var(--ink); background: #fff; border: 0; border-radius: 12px; }
-dialog::backdrop { background: #14211ab3; }
+dialog { box-sizing: border-box; width: min(100% - 2rem, var(--column)); padding: 1rem; color: #000; background: #fff; border: 0; border-radius: 6px; }
+dialog::backdrop { background: #003f46cc; }
 dialog h2 { margin: 0 0 0.75rem; }
 :is(dialog img, .picture) { display: block; max-width: 100%; max-height: 60vh; }
 dialog img { margin: 0 auto; }
-.check { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; margin: 0; }
-.check input { flex: none; width: 32px; min-height: 32px; margin: 0; accent-color: var(--leaf); }
-.check > span:last-child { flex: 1; }
-.check + .pay { margin-top: 0.75rem; }
-.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-main .button { padding-block: 0.25rem; }
-.entry { padding: 0.75rem 0; border-top: 1px solid var(--edge); }
-.entry h3 { margin: 0; }
-.old { color: #505050; }
-.old .tag { background: #e2e2e2; }
+
 /* Isolated, or Leaflet's layers would cover the tabs at the bottom. Its own styles load later, so these must outrank them. */
-.map { isolation: isolate; height: 50vh; min-height: 260px; margin: 0.5rem 0; border: 1px solid var(--edge); border-radius: 12px; }
+.map { isolation: isolate; height: 50vh; min-height: 260px; margin: 0.5rem 0; border: 2px solid var(--edge); border-radius: 6px; }
 .map.leaflet-container { font: inherit; }
-.map.leaflet-container .leaflet-bar a { box-sizing: border-box; width: 48px; height: 48px; font-size: 1.75rem; line-height: 46px; color: var(--ink); }
-.map .pin { box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 1.125rem; font-weight: 700; color: var(--leaf); background: #fff; border: 3px solid var(--leaf); border-radius: 50%; }
-.map .pin.chosen { color: #fff; background: var(--leaf); text-decoration: underline; }
-@media (prefers-reduced-motion: no-preference) { .progress i { transition: transform 0.35s ease-out; } }
+.map.leaflet-container .leaflet-bar a { box-sizing: border-box; width: 48px; height: 48px; font-size: 1.75rem; line-height: 46px; color: var(--teal); }
+.map .pin { box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 1.125rem; font-weight: 700; color: #fff; background: var(--teal); border: 3px solid #fff; border-radius: 50%; }
+.map .pin.chosen { color: #000; background: var(--pink); border-color: #000; text-decoration: underline; }
+
 /* What gets focus is not left behind the tabs, and a heading brings some of its text along. */
 html { scroll-padding-bottom: 10rem; }
 h2[tabindex] { scroll-margin-bottom: 30vh; }

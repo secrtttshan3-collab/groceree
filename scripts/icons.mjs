@@ -1,4 +1,4 @@
-// Draws the app icons (a white magnifying glass on market green) into public/. Run: node scripts/icons.mjs
+// Draws the app icons (a woven bayong on teal) into public/. Run: node scripts/icons.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
@@ -11,24 +11,29 @@ const chunk = (type, data) => {
   return out;
 };
 
-// x and y run from 0 to 1; `scale` pulls the drawing inside the maskable safe circle.
-const white = (x, y, scale) => {
-  const u = (x - 0.5) / scale + 0.5, v = (y - 0.5) / scale + 0.5;
-  const r = Math.hypot(u - 0.43, v - 0.43);
-  const along = Math.max(0.6, Math.min(0.77, (u + v) / 2)); // nearest point on the handle
-  return (r > 0.17 && r < 0.27) || Math.hypot(u - along, v - along) < 0.06;
-};
+const TEAL = [0x00, 0x5f, 0x68], PINK = [0xff, 0x9d, 0xbb], WHITE = [0xff, 0xff, 0xff];
 
-const GREEN = [0x0b, 0x5d, 0x3b];
+// x and y run from 0 to 1; `scale` pulls the drawing inside the maskable safe circle.
+const colour = (x, y, scale) => {
+  const u = (x - 0.5) / scale + 0.5, v = (y - 0.5) / scale + 0.5;
+  if (v < 0.4) { // two handles, the pink one in front
+    const on = middle => { const r = Math.hypot((u - middle) / 0.2, (v - 0.4) / 0.25); return r > 0.84 && r < 1; };
+    return on(0.46) ? PINK : on(0.54) ? WHITE : TEAL;
+  }
+  // The body is narrower at the bottom. White straps go across, with a gap above and below; pink ones go down, with a gap on each side.
+  const across = ((u - 0.5) / (0.34 - (v - 0.4) * 0.16) + 1) * 2, down = (v - 0.4) / 0.15;
+  if (across < 0 || across >= 4 || down < 0 || down >= 3) return TEAL;
+  const isAcross = (Math.floor(across) + Math.floor(down)) % 2 === 0, inStrap = (isAcross ? down : across) % 1;
+  return inStrap < 0.1 || inStrap > 0.9 ? TEAL : isAcross ? WHITE : PINK;
+};
 
 function png(size, scale) {
   const width = size * 3 + 1; // red, green, blue, after one filter byte per row
   const rows = Buffer.alloc(size * width);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      let hits = 0;
-      for (const dy of [0.25, 0.75]) for (const dx of [0.25, 0.75]) hits += white((x + dx) / size, (y + dy) / size, scale);
-      GREEN.forEach((c, i) => { rows[y * width + 1 + x * 3 + i] = c + Math.round((hits / 4) * (255 - c)); });
+      const parts = [0.125, 0.375, 0.625, 0.875].flatMap(dy => [0.125, 0.375, 0.625, 0.875].map(dx => colour((x + dx) / size, (y + dy) / size, scale)));
+      for (let i = 0; i < 3; i++) rows[y * width + 1 + x * 3 + i] = Math.round(parts.reduce((sum, c) => sum + c[i], 0) / parts.length);
     }
   }
   const head = Buffer.alloc(13);
@@ -40,6 +45,6 @@ function png(size, scale) {
 }
 
 mkdirSync(new URL('../public/', import.meta.url), { recursive: true });
-for (const [name, size, scale] of [['icon-192', 192, 1], ['icon-512', 512, 1], ['icon-maskable-512', 512, 0.85], ['apple-touch-icon', 180, 1]]) {
+for (const [name, size, scale] of [['icon-192', 192, 1], ['icon-512', 512, 1], ['icon-maskable-512', 512, 0.8], ['apple-touch-icon', 180, 1]]) {
   writeFileSync(new URL(`../public/${name}.png`, import.meta.url), png(size, scale));
 }

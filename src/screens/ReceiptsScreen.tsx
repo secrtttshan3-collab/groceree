@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BoughtFields, perUnit, SaveBought, usePerUnit } from '../components/Bought';
 import { CompareRuns } from '../components/CompareRuns';
 import { Icon } from '../components/Icon';
+import { Money } from '../components/Money';
 import { useShownPrices } from '../components/PriceRow';
 import { stampAfter, today, weekStart } from '../core/dates';
 import { itemLabel, placeLabel, resolve, stopLabel } from '../core/names';
@@ -58,12 +59,12 @@ function Months({ receipts }: { receipts: ShoppingList[] }) {
   const day = today();
   const isNow = (m: { month: string }) => day.startsWith(m.month);
   const months = monthTotals(receipts, day);
-  const now = <h2>{t('thisMonth', { amount: formatPesos(months.find(isNow)!.total) })}</h2>;
+  const now = <h2><Money>{t('thisMonth', { amount: formatPesos(months.find(isNow)!.total) })}</Money></h2>;
   const others = months.filter(m => !isNow(m));
-  if (!others.length) return now;
+  if (!others.length) return <div className="month">{now}</div>;
   const name = (month: string) => new Date(month).toLocaleDateString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
-    <details>
+    <details className="month">
       <summary>{now}</summary>
       <ul className="plain">{others.map(m => <li key={m.month}>{`${name(m.month)}: ${formatPesos(m.total)}`}</li>)}</ul>
     </details>
@@ -79,7 +80,7 @@ function Thanks({ receipt: r, receipts }: { receipt: ShoppingList; receipts: Sho
   return (
     <section className="thanks">
       <h2><Icon name="check" />{t('thanks')}</h2>
-      {pesos > 0 && <p>{t('paidLess', { amount: formatPesos(pesos * 100) })}</p>}
+      {pesos > 0 && <p><strong className="save">{t('paidLess', { amount: formatPesos(pesos * 100) })}</strong></p>}
       <p role="status">{t(n === 0 ? 'nothingToShare' : r.shared ? 'sharing' : 'canShare', { n })}</p>
       {n > 0 && r.shared && <p className="actions"><a className="button" href="#account">{t('seePoints')}</a></p>}
       {n > 0 && !r.shared && (
@@ -114,10 +115,10 @@ function Receipt({ receipt: r, receipts, prices, startOpen }: ReceiptProps) {
 
   return (
     <details open={isOpen}>
-      <summary>
-        <strong>{dateText(r.date, lang)}</strong>
-        {stops && <span>{stops}</span>}
-        <strong>{t('totalIs', { amount: formatPesos(total(r)) })}</strong>
+      <summary className="sum">
+        <strong className="date">{dateText(r.date, lang)}</strong>
+        <strong className="tag"><Money>{t('totalIs', { amount: formatPesos(total(r)) })}</Money></strong>
+        {stops && <span className="full">{stops}</span>}
       </summary>
       {mode === 'edit' ? <EditReceipt receipt={r} onClose={() => setMode(null)} /> : (
         <>

@@ -7,6 +7,7 @@ import { useT } from '../i18n';
 import { getState, useCatalog, useStore } from '../store/local';
 import type { Line, Unit } from '../types';
 import { KindField, NumberField, readAmount, UnitField } from './LineFields';
+import { Money } from './Money';
 import { PlacePicker } from './PlacePicker';
 
 const EARLIEST = '1900-01-01'; // the server refuses older dates
@@ -36,7 +37,7 @@ export function BoughtFields({ line, onChange }: { line: Line; onChange: (part: 
           read={readAmount} onChange={bought => onChange({ bought })} />
         <UnitField line={line} onChange={onChange} />
       </div>
-      {price !== null && <p><strong className="tag">{priceText(price, line.unit)}</strong></p>}
+      {price !== null && <p><strong className="tag"><Money>{priceText(price, line.unit)}</Money></strong></p>}
       <details className="more" open={isOpen}>
         <summary>
           {isKnown && <span>{placeLabel(c.places, line.placeId!)}</span>}
