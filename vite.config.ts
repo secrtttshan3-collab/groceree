@@ -31,6 +31,7 @@ export default defineConfig(({ command, mode }) => {
     ],
     // Node's own localStorage only warns in tests; jsdom supplies the one they use.
     // .claude/worktrees holds other copies of this project, each with its own tests.
-    test: { globals: true, exclude: [...configDefaults.exclude, '.claude/**'], css: { include: /\?raw/ }, execArgv: ['--no-experimental-webstorage'] },
+    // 20 s, not 5: short of memory, this computer runs the tests about five times slower.
+    test: { globals: true, testTimeout: 20_000, exclude: [...configDefaults.exclude, '.claude/**'], css: { include: /\?raw/ }, execArgv: ['--no-experimental-webstorage'] },
   };
 });
