@@ -36,5 +36,5 @@ export const price = (o: Partial<Price> = {}): Price =>
   ({ lineId: id(), itemId: target.itemId, kindId: target.kindId, placeId: 'place', amount: 1, unit: 'kg', paid: 36500, date: T, ...o });
 
 export const stateWith = (lists: ShoppingList[]): AppState =>
-  ({ lang: 'en', accountId: null, catalog: null, catalogAt: null, lists, newItems: [], newKinds: [], newPlaces: [],
+  ({ lang: 'en', accountId: null, catalog: null, catalogAt: null, lists, newItems: [], newKinds: [], newPlaces: [], newNames: [],
     deletedListIds: [], askToShare: false, heldCount: 0 });

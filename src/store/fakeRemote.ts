@@ -2,7 +2,7 @@ import { REPORTERS_TO_HIDE } from '../config';
 import { today } from '../core/dates';
 import { resolve } from '../core/names';
 import { unitType } from '../core/units';
-import type { Catalog, Price, ShoppingList } from '../types';
+import type { Catalog, Lang, Price, ShoppingList } from '../types';
 import dev from './devCatalog.json';
 import { Offline, PHOTO_CHANGED, type Remote, type Store } from './remote';
 
@@ -143,6 +143,14 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
     async addPlace(p) {
       me();
       return add(db.places, p, x => x.type === p.type && same(x.label, p.label) && same(x.section ?? '', p.section ?? ''));
+    },
+    async addNames(type, id, names) {
+      me();
+      const now = resolve(id, tables[type]);
+      const row = tables[type].find(x => x.id === now);
+      if (!row || row.hidden || !Object.keys(names).some(l => !row.names[l as Lang])) return;
+      row.names = { ...names, ...row.names };
+      reviewed.delete(now);
     },
     async reportPrice(lineId) { reports.set(lineId, new Set(reports.get(lineId)).add(me())); },
     async deleteAccount() {

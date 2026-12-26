@@ -1,4 +1,4 @@
-import type { Catalog, Item, Kind, Lang, Names, Place } from '../types';
+import type { Catalog, Item, Kind, Lang, Names, NewName, Place } from '../types';
 
 export const nameOf = (names: Names, lang: Lang): string => names[lang] || names.en || Object.values(names)[0] || '';
 
@@ -83,8 +83,12 @@ export const stopLabel = (c: Catalog, placeId: string): string =>
   row(placeId, c.places)?.type === 'stall' ? c.market.name : placeLabel(c.places, placeId);
 
 /** The shared names and places plus the shopper's own unsent ones. */
-export function withOwn(c: Catalog, own: { newItems: Item[]; newKinds: Kind[]; newPlaces: Place[] }): Catalog {
+export function withOwn(c: Catalog, own: { newItems: Item[]; newKinds: Kind[]; newPlaces: Place[]; newNames: NewName[] }): Catalog {
   // Just after sending, a new row can carry the id of one already there.
   const join = <T extends { id: string }>(a: T[], b: T[]) => [...a, ...b.filter(x => !a.some(y => y.id === x.id))];
-  return { ...c, items: join(c.items, own.newItems), kinds: join(c.kinds, own.newKinds), places: join(c.places, own.newPlaces) };
+  const translate = <T extends { id: string; names: Names }>(type: NewName['type'], rows: T[]) => rows.map(x =>
+    own.newNames.filter(n => n.type === type && n.id === x.id).reduce((y, n) => ({ ...y, names: { ...n.names, ...y.names } }), x));
+  return {
+    ...c, items: translate('item', join(c.items, own.newItems)), kinds: translate('kind', join(c.kinds, own.newKinds)), places: join(c.places, own.newPlaces),
+  };
 }

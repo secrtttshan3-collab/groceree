@@ -1,7 +1,7 @@
 import { stampAfter } from '../core/dates';
 import { resolve } from '../core/names';
 import { mergeOpen } from '../core/receipts';
-import type { AppState, Catalog, Lang, Line, ShoppingList } from '../types';
+import type { AppState, Catalog, Lang, Line, NewName, ShoppingList } from '../types';
 import { getState, subscribe, update } from './local';
 import { clearOwnPhotos, ownPhotoCount } from './photos';
 import { Offline, type Remote } from './remote';
@@ -12,6 +12,7 @@ export type SyncResult = 'ok' | 'offline' | 'failed';
 const unsent = (s: AppState): string => [
   ...s.lists.filter(l => l.dirty).map(l => l.id + l.updatedAt),
   ...[...s.newItems, ...s.newKinds, ...s.newPlaces].map(x => x.id),
+  ...s.newNames.map(n => n.id + JSON.stringify(n.names)),
   ...s.deletedListIds,
 ].join();
 
@@ -64,12 +65,20 @@ function takeCatalog(s: AppState, catalog: Catalog): AppState {
     const known = new Set(rows.map(x => x.id));
     return (x: { id: string }) => !known.has(x.id);
   };
+  /** Done once every language has a name, from here or from someone faster, or when the owner hid the item. */
+  const stillMissing = (n: NewName): NewName[] => {
+    const id = resolve(n.id, n.type === 'item' ? items : kinds);
+    const row = (n.type === 'item' ? catalog.items : catalog.kinds).find(x => x.id === id);
+    const names = Object.fromEntries(Object.entries(n.names).filter(([lang]) => !row?.names[lang as Lang]));
+    return row?.hidden || !Object.keys(names).length ? [] : [{ ...n, id, names }];
+  };
   return {
     ...s, catalog, catalogAt: new Date().toISOString(),
     // Kept until now, so a new name could be read even if the signal dropped after sending it.
     newItems: s.newItems.filter(missing(catalog.items)),
     newKinds: s.newKinds.filter(missing(catalog.kinds)).map(k => ({ ...k, itemId: resolve(k.itemId, items) })),
     newPlaces: s.newPlaces.filter(missing(catalog.places)),
+    newNames: s.newNames.flatMap(stillMissing),
     lists: mapLines(s, l => ({
       ...l, itemId: resolve(l.itemId, items), kindId: l.kindId && resolve(l.kindId, kinds), placeId: l.placeId && resolve(l.placeId, places),
     })),
@@ -106,7 +115,8 @@ async function exchange(r: Remote): Promise<SyncResult> {
       await attempt(i.id, async () => {
         const id = await r.addItem(i, Object.keys(i.names)[0] as Lang);
         update(s => ({
-          ...s, movedIds: moved(s, i.id, id), newItems: rename(s.newItems, i.id, id), newKinds: s.newKinds.map(k => k.itemId === i.id ? { ...k, itemId: id } : k),
+          ...s, movedIds: moved(s, i.id, id), newItems: rename(s.newItems, i.id, id), newNames: rename(s.newNames, i.id, id),
+          newKinds: s.newKinds.map(k => k.itemId === i.id ? { ...k, itemId: id } : k),
           lists: mapLines(s, l => l.itemId === i.id ? { ...l, itemId: id } : l),
         }));
       });
@@ -114,9 +124,11 @@ async function exchange(r: Remote): Promise<SyncResult> {
     for (const k of getState().newKinds) {
       await attempt(k.id, async () => {
         const id = await r.addKind(k);
-        update(s => ({ ...s, movedIds: moved(s, k.id, id), newKinds: rename(s.newKinds, k.id, id), lists: mapLines(s, l => l.kindId === k.id ? { ...l, kindId: id } : l) }));
+        update(s => ({ ...s, movedIds: moved(s, k.id, id), newKinds: rename(s.newKinds, k.id, id), newNames: rename(s.newNames, k.id, id), lists: mapLines(s, l => l.kindId === k.id ? { ...l, kindId: id } : l) }));
       });
     }
+    // After the items and kinds they may be for. They leave this phone in takeCatalog.
+    for (const n of getState().newNames) await attempt(n.id, () => r.addNames(n.type, n.id, n.names));
     for (const p of getState().newPlaces) {
       await attempt(p.id, async () => {
         const id = await r.addPlace(p);
@@ -188,7 +200,7 @@ export function sync(r: Remote): Promise<SyncResult> {
 export function clearPhone(): void {
   update(s => ({
     lang: s.lang, catalog: s.catalog, catalogAt: s.catalogAt, accountId: null,
-    lists: [], newItems: [], newKinds: [], newPlaces: [], deletedListIds: [], askToShare: false, heldCount: 0,
+    lists: [], newItems: [], newKinds: [], newPlaces: [], newNames: [], deletedListIds: [], askToShare: false, heldCount: 0,
   }));
 }
 

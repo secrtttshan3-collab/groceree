@@ -11,7 +11,7 @@ const KEY = 'searchmy';
 const fresh = (): AppState => ({
   lang: detectLang(globalThis.navigator?.languages ?? []),
   accountId: null, catalog: null, catalogAt: null,
-  lists: [], newItems: [], newKinds: [], newPlaces: [], deletedListIds: [],
+  lists: [], newItems: [], newKinds: [], newPlaces: [], newNames: [], deletedListIds: [],
   askToShare: false, heldCount: 0,
 });
 

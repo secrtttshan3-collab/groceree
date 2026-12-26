@@ -15,13 +15,13 @@ test('every call matches a function and its argument names in the migration', as
   });
   const r = remote();
   await r.catalog(); await r.myLists(); await r.saveList(list()); await r.deleteList('x');
-  await r.addItem(item(), 'en'); await r.addKind(kind()); await r.addPlace(stall()); await r.reportPrice('x');
+  await r.addItem(item(), 'en'); await r.addKind(kind()); await r.addPlace(stall()); await r.addNames('item', 'x', { fil: 'A' }); await r.reportPrice('x');
   await r.isOwner(); await r.ownerQueue(); await r.ownerRename('item', 'x', { en: 'A' }); await r.ownerMerge('item', 'x', 'y');
   await r.ownerSetHidden('price', 'x', true); await r.deleteAccount();
   await r.ownerSetStore('x', true); await r.ownerSetPhoto('x', true); await r.myStore(); await r.openStore('x');
   await r.saveStorePrice({ lineId: null, itemId: 'x', kindId: null, amount: 1, unit: 'kg', paid: 100 }); await r.removeStorePrice('x'); await r.confirmStorePrices();
   await r.storePhoto('x'); await r.saveStorePhoto(jpeg()); await r.removeStorePhoto();
-  expect(calls).toHaveLength(24);
+  expect(calls).toHaveLength(25);
   for (const [name, args] of calls) {
     const declared = new RegExp(`create function ${name}\\(([^)]*)\\)`).exec(migration)![1];
     expect([name, args.sort()]).toEqual([name, declared.split(',').map(a => a.trim().split(' ')[0]).filter(Boolean).sort()]);

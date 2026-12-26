@@ -1,5 +1,5 @@
-import { nameOf, resolve, searchItems, similar } from '../../src/core/names';
-import { item } from '../make';
+import { nameOf, resolve, searchItems, similar, withOwn } from '../../src/core/names';
+import { item, kind } from '../make';
 
 const rice = item({ id: 'r', names: { en: 'Rice', fil: 'Bigas', ceb: 'Bugas' } });
 const garlic = item({ id: 'g', names: { en: 'Garlic', fil: 'Bawang', ceb: 'Ahos' } });
@@ -29,3 +29,13 @@ test('falls back when a language is missing', () => expect(nameOf({ ceb: 'Tupi' 
 test('follows merges', () => expect(resolve('a', [{ id: 'a', mergedInto: 'b' }, { id: 'b', mergedInto: null }])).toBe('b'));
 test('a merge loop does not hang', () =>
   expect(['a', 'b']).toContain(resolve('a', [{ id: 'a', mergedInto: 'b' }, { id: 'b', mergedInto: 'a' }])));
+test('own translations fill in what is missing, and never replace a name', () => {
+  const [durian, native, own] = [item({ id: 'd', names: { en: 'Durian' } }), kind({ id: 'n', itemId: 'd', names: { en: 'Native' } }), item({ id: 'o', names: { ceb: 'Paliya' } })];
+  const c = withOwn({ market: { name: 'M', lat: 0, lng: 0, sections: [] }, items: [rice, durian], kinds: [native], places: [], prices: [] }, {
+    newItems: [own], newKinds: [], newPlaces: [],
+    newNames: [{ type: 'item', id: 'd', names: { en: 'Other', fil: 'Duryan' } }, { type: 'kind', id: 'n', names: { ceb: 'Lumad' } },
+      { type: 'kind', id: 'd', names: { ceb: 'Not an item' } }, { type: 'item', id: 'o', names: { en: 'Bitter gourd' } }],
+  });
+  expect(c.items.map(i => i.names)).toEqual([rice.names, { en: 'Durian', fil: 'Duryan' }, { ceb: 'Paliya', en: 'Bitter gourd' }]);
+  expect(c.kinds[0].names).toEqual({ en: 'Native', ceb: 'Lumad' });
+});

@@ -8,6 +8,8 @@ interface Shared { id: string; mergedInto: string | null; hidden: boolean }
 export interface Item extends Shared { names: Names; aliases: string[]; type: ItemType; usualUnit: Unit }
 export interface Kind extends Shared { itemId: string; names: Names }
 export interface Place extends Shared { type: 'stall' | 'shop'; label: string; section: string | null; lat: number | null; lng: number | null }
+/** For languages the item or kind has no name in yet. */
+export interface NewName { type: 'item' | 'kind'; id: string; names: Names }
 export interface Market extends LatLng { name: string; sections: string[] }
 export interface Line { id: string; itemId: string; kindId: string | null; wanted: number; unit: Unit;
   bought: number | null; paid: number | null; placeId: string | null; ticked: boolean } // unit covers wanted and bought
@@ -20,7 +22,7 @@ export interface Catalog { market: Market; items: Item[]; kinds: Kind[]; places:
 /** On this phone. `mine`: taken by the shopper, else the store's. `at`: when it was taken, or the day the store added it. `jpeg`: base64 without the data: prefix. */
 export interface Photo { id: string; placeId: string; mine: boolean; at: string; jpeg: string }
 export interface AppState { lang: Lang; accountId: string | null; catalog: Catalog | null; catalogAt: string | null;
-  lists: ShoppingList[]; newItems: Item[]; newKinds: Kind[]; newPlaces: Place[]; deletedListIds: string[];
+  lists: ShoppingList[]; newItems: Item[]; newKinds: Kind[]; newPlaces: Place[]; newNames: NewName[]; deletedListIds: string[];
   askToShare: boolean; olderReceiptIds?: string[]; // receipts made before signing in, which askToShare is about
   shopDate?: string; // the day of the first tick, or the date chosen instead; not on the open list, because the server's copy would drop it
   movedIds?: Record<string, string>; // items, kinds and places that turned out to exist: id made here -> id on the server

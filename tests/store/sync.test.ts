@@ -5,7 +5,8 @@ import { fakeRemote } from '../../src/store/fakeRemote';
 import { getState, reset, update } from '../../src/store/local';
 import { loadPhotos, saveOwnPhoto } from '../../src/store/photos';
 import { answerShare, clearPhone, replaceAccount, signIn, signOut, startSync, sync } from '../../src/store/sync';
-import type { ShoppingList } from '../../src/types';
+import { Offline } from '../../src/store/remote';
+import type { Names, NewName, ShoppingList } from '../../src/types';
 import { addDays, item, jpeg, kind, line, list, stall } from '../make';
 import { memoryDisk } from '../photos';
 
@@ -140,6 +141,86 @@ test('merged ids are followed on lists, receipts and new kinds', async () => {
   await sync(fake);
   getState().lists.forEach(l => expect(l.lines[0]).toMatchObject({ itemId: pork.id, placeId: meatStall.id }));
   expect(getState().newKinds[0].itemId).toBe(pork.id);
+});
+
+describe('translations', () => {
+  const durian = item({ names: { en: 'Durian' } });
+  const translate = (names: Names, id = durian.id, type: NewName['type'] = 'item') =>
+    update(s => ({ ...s, newNames: [...s.newNames, { type, id, names }] }));
+  const known = async (id: string) => (await fake.catalog()).items.find(i => i.id === id)!.names;
+  beforeEach(async () => {
+    await signInA();
+    await fake.addItem(durian, 'en');
+    await sync(fake);
+  });
+
+  test('of a visitor stay on the phone until signing in', async () => {
+    fake.expireSession();
+    clearPhone();
+    translate({ fil: 'Duryan' });
+    expect(await sync(fake)).toBe('ok');
+    expect(getState().newNames).toHaveLength(1);
+    expect(await known(durian.id)).toEqual({ en: 'Durian' });
+    await signInA();
+    expect(getState().newNames).toEqual([]);
+    expect(await known(durian.id)).toEqual({ en: 'Durian', fil: 'Duryan' });
+  });
+
+  test('of a new item and kind go after them, under the id the server gives back', async () => {
+    const [mine, variety] = [item({ names: { ceb: 'durian' } }), kind({ names: { en: 'Native' } })];
+    update(s => ({ ...s, newItems: [mine], newKinds: [{ ...variety, itemId: mine.id }] }));
+    translate({ fil: 'Duryan' }, mine.id);
+    translate({ ceb: 'Lumad' }, variety.id, 'kind');
+    expect(await sync(fake)).toBe('ok');
+    expect(getState()).toMatchObject({ newItems: [], newKinds: [], newNames: [] });
+    expect(await known(durian.id)).toEqual({ en: 'Durian', fil: 'Duryan' });
+    expect((await fake.catalog()).kinds[0]).toMatchObject({ itemId: durian.id, names: { en: 'Native', ceb: 'Lumad' } });
+  });
+
+  test('follow a merge', async () => {
+    fake.expireSession(); // so only the catalogue can correct them
+    const other = item({ names: { en: 'King of fruits' } });
+    const c = await fake.catalog();
+    translate({ fil: 'Duryan' }, other.id);
+    vi.spyOn(fake, 'catalog').mockResolvedValue({ ...c, items: [...c.items, { ...other, mergedInto: durian.id }] });
+    await sync(fake);
+    expect(getState().newNames).toEqual([{ type: 'item', id: durian.id, names: { fil: 'Duryan' } }]);
+  });
+
+  test('stop waiting when someone else was first or the owner hid the item', async () => {
+    await fake.addNames('item', durian.id, { fil: 'Una' });
+    translate({ fil: 'Duryan' });
+    translate({ ceb: 'Baboy' }, pork.id);
+    await fake.ownerSetHidden('item', pork.id, true);
+    expect(await sync(fake)).toBe('ok');
+    expect(getState().newNames).toEqual([]);
+    expect(await known(durian.id)).toEqual({ en: 'Durian', fil: 'Una' });
+    expect(await known(pork.id)).toEqual({ en: 'Pork' });
+  });
+
+  test('stay readable when the signal drops before the catalogue arrives', async () => {
+    translate({ fil: 'Duryan' });
+    vi.spyOn(fake, 'catalog').mockRejectedValueOnce(new Offline('no signal'));
+    expect(await sync(fake)).toBe('offline');
+    expect(getState().newNames).toHaveLength(1);
+    expect(await sync(fake)).toBe('ok');
+    expect(getState().newNames).toEqual([]);
+  });
+
+  test('hold up signing out until they are sent', async () => {
+    translate({ fil: 'Duryan' });
+    fake.offline = true;
+    expect(await signOut(fake)).toBe('unsent');
+    fake.offline = false;
+    expect(await signOut(fake)).toBe('done');
+    expect(await known(durian.id)).toEqual({ en: 'Durian', fil: 'Duryan' });
+  });
+
+  test('are gone from a cleared phone', () => {
+    translate({ fil: 'Duryan' });
+    clearPhone();
+    expect(getState().newNames).toEqual([]);
+  });
 });
 
 test('receipts deleted on another phone disappear; unsent ones stay', async () => {

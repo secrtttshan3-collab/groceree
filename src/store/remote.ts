@@ -1,5 +1,5 @@
 import { createClient, isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js';
-import type { Catalog, Item, Kind, Lang, Names, PhotoInfo, Place, Price, ShoppingList } from '../types';
+import type { Catalog, Item, Kind, Lang, Names, NewName, PhotoInfo, Place, Price, ShoppingList } from '../types';
 
 export type Named = 'item' | 'kind' | 'place';
 export interface OwnerQueue { items: Item[]; kinds: Kind[]; places: Place[]; prices: (Price & { reports: number })[]; stores: Omit<Store, 'prices'>[] }
@@ -15,6 +15,7 @@ export interface Remote {
   userId(): Promise<string | null>; requestCode(email: string): Promise<void>; verifyCode(email: string, code: string): Promise<string>; signOut(): Promise<void>;
   catalog(): Promise<Catalog>; myLists(): Promise<ShoppingList[]>; saveList(l: ShoppingList): Promise<{ held: number }>; deleteList(id: string): Promise<void>;
   addItem(i: Item, lang: Lang): Promise<string>; addKind(k: Kind): Promise<string>; addPlace(p: Place): Promise<string>;
+  addNames(type: NewName['type'], id: string, names: Names): Promise<void>; // only where there is none yet
   reportPrice(lineId: string): Promise<void>; deleteAccount(): Promise<void>; isOwner(): Promise<boolean>; ownerQueue(): Promise<OwnerQueue>;
   ownerRename(type: Named, id: string, names: Names): Promise<void>; ownerMerge(type: Named, from: string, into: string): Promise<void>;
   ownerSetHidden(type: Named | 'price', id: string, hidden: boolean): Promise<void>;
@@ -68,6 +69,7 @@ export function supabaseRemote(url: string, key: string): Remote {
     addItem: (p, p_lang) => call('add_item', { p, p_lang }),
     addKind: p => call('add_kind', { p }),
     addPlace: p => call('add_place', { p }),
+    addNames: (p_type, p_id, p_names) => call('add_names', { p_type, p_id, p_names }),
     reportPrice: p_line => call('report_price', { p_line }),
     async deleteAccount() {
       await call('delete_account');
