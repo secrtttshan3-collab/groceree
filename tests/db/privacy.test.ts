@@ -40,7 +40,7 @@ test('visitors can call only catalog and the photos in it', async () => {
 });
 
 test('signed-in people can call only the agreed functions', async () => {
-  expect(await callableBy('authenticated')).toEqual(['add_item', 'add_kind', 'add_place', 'catalog', 'confirm_store_prices',
+  expect(await callableBy('authenticated')).toEqual(['add_item', 'add_kind', 'add_names', 'add_place', 'catalog', 'confirm_store_prices',
     'delete_account', 'delete_list', 'is_owner', 'my_lists', 'my_points', 'my_store', 'open_store', 'owner_merge', 'owner_queue', 'owner_rename',
     'owner_set_hidden', 'owner_set_photo', 'owner_set_store', 'remove_store_photo', 'remove_store_price', 'report_price', 'save_list',
     'save_store_photo', 'save_store_price', 'store_photo']);

@@ -419,6 +419,22 @@ begin
   return found_id;
 end $$;
 
+-- Fills in only the languages that have no name yet: just the owner changes a name. The owner gets it back to check.
+create function add_names(p_type text, p_id uuid, p_names jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare n jsonb := public.clean_names(p_names);
+begin
+  perform public.signed_in();
+  perform pg_advisory_xact_lock(1); -- no merge may happen midway
+  case p_type
+    when 'item' then update public.items set names = n || names, reviewed = false
+      where id = (select coalesce(merged_into, id) from public.items where id = p_id) and not hidden and n || names <> names;
+    when 'kind' then update public.kinds set names = n || names, reviewed = false
+      where id = (select coalesce(merged_into, id) from public.kinds where id = p_id) and not hidden and n || names <> names;
+    else raise exception 'unknown type %', p_type;
+  end case;
+end $$;
+
 -- Says nothing when the line is not public, so it cannot be used to probe private receipts.
 create function report_price(p_line uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -710,7 +726,7 @@ revoke all on all sequences in schema public from public, anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
 
 grant execute on function catalog(), store_photo(uuid) to anon, authenticated;
-grant execute on function my_lists(), save_list(jsonb), delete_list(uuid), add_item(jsonb, text), add_kind(jsonb), add_place(jsonb),
+grant execute on function my_lists(), save_list(jsonb), delete_list(uuid), add_item(jsonb, text), add_kind(jsonb), add_names(text, uuid, jsonb), add_place(jsonb),
   report_price(uuid), my_points(), my_store(), open_store(uuid), save_store_price(jsonb), remove_store_price(uuid), confirm_store_prices(),
   save_store_photo(text), remove_store_photo(),
   delete_account(), is_owner(), owner_queue(), owner_rename(text, uuid, jsonb), owner_merge(text, uuid, uuid), owner_set_hidden(text, uuid, boolean),

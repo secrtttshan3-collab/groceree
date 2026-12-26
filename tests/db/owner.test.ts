@@ -138,6 +138,32 @@ test('new names wait in the queue until renamed, hidden or kept', async () => {
   await expect(rpc(OWNER, 'owner_set_hidden', 'item', crypto.randomUUID(), true)).rejects.toThrow('not found');
 });
 
+test('a translation brings a checked item or kind back to the queue, unless it adds nothing', async () => {
+  const id = await newItem('Pomelo'), k = await newKind(id, 'Pink');
+  const queued = async () => {
+    const q = await rpc(OWNER, 'owner_queue');
+    return [...q.items, ...q.kinds].map((x: any) => x.id).filter((x: string) => [id, k].includes(x));
+  };
+  await rpc(OWNER, 'owner_set_hidden', 'item', id, false);
+  await rpc(OWNER, 'owner_set_hidden', 'kind', k, false);
+  await rpc(B, 'add_names', 'item', id, { en: 'Other' });
+  expect(await queued()).toEqual([]);
+  await rpc(B, 'add_names', 'item', id, { fil: 'Suha' });
+  await rpc(B, 'add_names', 'kind', k, { fil: 'Rosas' });
+  expect(await queued()).toEqual([id, k]);
+});
+
+test('a translation follows a merge, and leaves a hidden item alone', async () => {
+  const [from, into, hidden] = [await newItem('Sinkamas'), await newItem('Jicama'), await newItem('Hidden thing')];
+  await rpc(OWNER, 'owner_merge', 'item', from, into);
+  await rpc(B, 'add_names', 'item', from, { ceb: 'Singkamas' });
+  expect((await find('items', into)).names).toEqual({ en: 'Jicama', ceb: 'Singkamas' });
+  expect((await find('items', from)).names).toEqual({ en: 'Sinkamas' });
+  await rpc(OWNER, 'owner_set_hidden', 'item', hidden, true);
+  await rpc(B, 'add_names', 'item', hidden, { fil: 'Tago' });
+  expect((await find('items', hidden)).names).toEqual({ en: 'Hidden thing' });
+});
+
 test('prices of a hidden item, kind or place are not shown', async () => {
   const id = await newItem('Hideable'), k = await newKind(id, 'Hideable kind');
   await rpc(A, 'save_list', receiptFor(id, k));

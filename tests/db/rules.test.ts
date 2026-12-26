@@ -164,6 +164,39 @@ test('an added item whose reply was lost keeps one id, even if renamed since', a
   expect(await rpc(A, 'add_item', i, 'en')).toBe(i.id);
 });
 
+describe('a missing name', () => {
+  const names = async (id: string) => {
+    const c = await rpc(null, 'catalog');
+    return [...c.items, ...c.kinds].find((x: any) => x.id === id).names;
+  };
+  const add = (en: string) => rpc(A, 'add_item', item({ names: { en } }), 'en');
+
+  test('can be filled in by anyone signed in, for an item or a kind', async () => {
+    const id = await add('Durian');
+    await rpc(B, 'add_names', 'item', id, { fil: '  Duryan ', ceb: ' ' });
+    expect(await names(id)).toEqual({ en: 'Durian', fil: 'Duryan' });
+    const k = await rpc(A, 'add_kind', kind({ itemId: id, names: { en: 'Native' } }));
+    await rpc(B, 'add_names', 'kind', k, { ceb: 'Lumad' });
+    expect(await names(k)).toEqual({ en: 'Native', ceb: 'Lumad' });
+  });
+
+  test('is taken by the first one, and a name that is there never changes', async () => {
+    const id = await add('Rambutan');
+    await rpc(A, 'add_names', 'item', id, { fil: 'Una' });
+    await rpc(B, 'add_names', 'item', id, { en: 'Rude', fil: 'Rude', ceb: 'Usa' });
+    expect(await names(id)).toEqual({ en: 'Rambutan', fil: 'Una', ceb: 'Usa' });
+  });
+
+  test('is refused from visitors, for places, in other languages and when too long', async () => {
+    const id = await add('Lanzones');
+    await expect(rpc(null, 'add_names', 'item', id, { fil: 'Lansones' })).rejects.toThrow('permission denied');
+    await expect(rpc(A, 'add_names', 'place', placeId, { fil: 'Puwesto' })).rejects.toThrow('unknown type');
+    await expect(rpc(A, 'add_names', 'item', id, { fr: 'Fruit' })).rejects.toThrow('violates');
+    await expect(rpc(A, 'add_names', 'item', id, { fil: 'x'.repeat(61) })).rejects.toThrow('violates');
+    expect(await names(id)).toEqual({ en: 'Lanzones' });
+  });
+});
+
 test('a list holds at most 300 lines', async () => {
   const lines = Array.from({ length: 301 }, () => line({ itemId: pork }));
   await expect(rpc(A, 'save_list', list({ lines }))).rejects.toThrow('too many lines');
