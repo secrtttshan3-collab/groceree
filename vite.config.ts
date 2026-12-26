@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import { en } from './src/i18n/en.ts';
 
 export default defineConfig(({ command, mode }) => {
@@ -30,6 +30,7 @@ export default defineConfig(({ command, mode }) => {
       }),
     ],
     // Node's own localStorage only warns in tests; jsdom supplies the one they use.
-    test: { globals: true, css: { include: /\?raw/ }, execArgv: ['--no-experimental-webstorage'] },
+    // .claude/worktrees holds other copies of this project, each with its own tests.
+    test: { globals: true, exclude: [...configDefaults.exclude, '.claude/**'], css: { include: /\?raw/ }, execArgv: ['--no-experimental-webstorage'] },
   };
 });
