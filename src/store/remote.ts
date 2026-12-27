@@ -13,7 +13,7 @@ export const PHOTO_CHANGED = 'the photo changed';
 /** Pictures are base64 JPEG without the data: prefix. Calls reject with Offline when there is no signal, and with any other error when refused. */
 export interface Remote {
   userId(): Promise<string | null>; requestCode(email: string): Promise<void>; verifyCode(email: string, code: string): Promise<string>; signOut(): Promise<void>;
-  catalog(): Promise<Catalog>; myLists(): Promise<ShoppingList[]>; saveList(l: ShoppingList): Promise<{ held: number }>; deleteList(id: string): Promise<void>;
+  catalog(): Promise<Catalog>; myLists(ids?: string[]): Promise<ShoppingList[]>; saveList(l: ShoppingList): Promise<{ held: number; ignored?: boolean }>; deleteList(id: string): Promise<void>;
   addItem(i: Item, lang: Lang): Promise<string>; addKind(k: Kind): Promise<string>; addPlace(p: Place): Promise<string>;
   addNames(type: NewName['type'], id: string, names: Names): Promise<void>; // only where there is none yet
   reportPrice(lineId: string): Promise<void>; deleteAccount(): Promise<void>; isOwner(): Promise<boolean>; ownerQueue(): Promise<OwnerQueue>;
@@ -63,7 +63,7 @@ export function supabaseRemote(url: string, key: string): Remote {
     // 'local' signs this phone out even when the server cannot be told, so its error does not matter.
     async signOut() { await db.auth.signOut({ scope: 'local' }); },
     catalog: () => call('catalog'),
-    myLists: () => call('my_lists'),
+    myLists: ids => call('my_lists', { p_ids: ids ?? null }),
     saveList: p => call('save_list', { p }),
     deleteList: p_id => call('delete_list', { p_id }),
     addItem: (p, p_lang) => call('add_item', { p, p_lang }),

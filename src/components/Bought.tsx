@@ -28,6 +28,7 @@ export function BoughtFields({ line, onChange }: { line: Line; onChange: (part: 
   const price = perUnit(line);
   const isKnown = line.placeId !== null && c.places.some(p => p.id === resolve(line.placeId!, c.places));
   const [isOpen] = useState(!isKnown); // only at first: after that the shopper opens and closes it
+  const [wasOpened, setWasOpened] = useState(false);
   return (
     <>
       <div className="pay">
@@ -38,13 +39,15 @@ export function BoughtFields({ line, onChange }: { line: Line; onChange: (part: 
         <UnitField line={line} onChange={onChange} />
       </div>
       {price !== null && <p><strong className="tag"><Money>{priceText(price, line.unit)}</Money></strong></p>}
-      <details className="more" open={isOpen}>
+      {/* Not folded away: "pork" for ₱380 tells others little without the cut. */}
+      <KindField line={line} none="kindNotSaid" onChange={onChange} />
+      <details className="more" open={isOpen} onToggle={() => setWasOpened(true)}>
         <summary>
           {isKnown && <span>{placeLabel(c.places, line.placeId!)}</span>}
           <strong>{t('changeDetails')}</strong>
         </summary>
-        <KindField line={line} onChange={onChange} />
-        <PlacePicker value={line.placeId} onPick={placeId => onChange({ placeId })} />
+        {/* It lists every stall, so one for each thing bought would make typing slow. */}
+        {(isOpen || wasOpened || !isKnown) && <PlacePicker value={line.placeId} onPick={placeId => onChange({ placeId })} />}
       </details>
     </>
   );
@@ -59,10 +62,17 @@ interface SaveProps {
   children: ReactNode;
 }
 
+/** Unfolds what is around it first, or it could not take the focus. */
+function show(el: HTMLElement | null | undefined): void {
+  for (let d = el?.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+  el?.focus();
+}
+
 /** Wraps the fields: asks for the date, then saves only when all is clear and any odd price is confirmed. */
 export function SaveBought({ lines, date, onDate, label, onSave, children }: SaveProps) {
   const t = useT();
   const lang = useStore(s => s.lang);
+  const signedIn = useStore(s => s.accountId !== null);
   const c = useCatalog();
   const priceText = usePerUnit();
   const root = useRef<HTMLDivElement>(null);
@@ -93,9 +103,7 @@ export function SaveBought({ lines, date, onDate, label, onSave, children }: Sav
     const unclear = root.current!.querySelector<HTMLElement>('[data-unclear]');
     if (unclear) {
       setProblem('unclear');
-      const details = unclear.closest('details');
-      if (details) details.open = true; // or it could not take the focus
-      unclear.focus();
+      show(unclear);
       return;
     }
     if (!isConfirmed && findOdd().length) setProblem('odd');
@@ -103,7 +111,7 @@ export function SaveBought({ lines, date, onDate, label, onSave, children }: Sav
   };
   const fix = () => {
     setProblem(null);
-    root.current!.querySelector<HTMLElement>(`[name="paid-${odd[0].line.id}"]`)?.focus();
+    show(root.current!.querySelector<HTMLElement>(`[name="paid-${odd[0].line.id}"]`));
   };
 
   return (
@@ -125,6 +133,7 @@ export function SaveBought({ lines, date, onDate, label, onSave, children }: Sav
                 <li key={l.id}>{t('oddPrice', { name: itemLabel(c, lang, l.itemId, l.kindId), price: priceText(price, l.unit), usual: priceText(normal, l.unit) })}</li>
               ))}
             </ul>
+            {signedIn && <p>{t('oddWaits')}</p>}
           </div>
           <div className="actions">
             <button type="button" onClick={() => save(true)}>{t('oddKeep')}</button>

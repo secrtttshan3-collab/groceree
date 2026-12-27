@@ -1,4 +1,4 @@
-import type { Unit, UnitType } from '../types';
+import type { ItemType, Unit, UnitType } from '../types';
 
 const BASE: Record<Unit, [UnitType, number]> = {
   kg: ['kilo', 1], g: ['kilo', 0.001], guhit: ['kilo', 0.1], // a guhit is 100 g
@@ -8,6 +8,12 @@ const BASE: Record<Unit, [UnitType, number]> = {
 };
 
 export const unitType = (unit: Unit): UnitType => BASE[unit][0];
+
+const SOLD_BY: Record<ItemType, UnitType[]> = { fresh: ['kilo', 'piece', 'bundle', 'pile'], packaged: ['kilo', 'litre', 'piece', 'bundle'], service: ['visit'] };
+
+/** The units that make sense for an item: garlic is not sold by the visit. */
+export const unitsFor = (type: ItemType, usual: Unit): Unit[] =>
+  (Object.keys(BASE) as Unit[]).filter(u => SOLD_BY[type].includes(unitType(u)) || unitType(u) === unitType(usual));
 
 /** One bundle or pile can be bigger than the next, so their prices compare only roughly. */
 export const sizeVaries = (unit: Unit): boolean => ['bundle', 'pile'].includes(unitType(unit));

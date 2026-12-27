@@ -26,7 +26,7 @@ export function StallPhoto({ placeId, offer = false }: { placeId: string; offer?
 
   // What was tapped is gone after a change, so the focus goes to what took its place, unless it is on something else by now.
   const change = async (job: Promise<void>) => {
-    const around = root.current?.parentElement; // none once the page was left
+    const around = root.current?.closest('fieldset') ?? root.current?.parentElement; // none once the page was left
     await job;
     if (document.activeElement !== document.body) return;
     const next = root.current?.querySelector<HTMLElement>('button, input');

@@ -1,7 +1,7 @@
 import { BULK, EXPIRY_DAYS, TIP_MIN_SAVING, USUAL_PRICE_MIN } from '../config';
 import type { AppState, ItemType, Line, Price, Unit } from '../types';
 import { daysBetween } from './dates';
-import { resolve } from './names';
+import { resolver } from './names';
 import { sizeVaries, toBase, unitType } from './units';
 
 /** Centavos per kilo, litre, piece, bundle, pile or visit. */
@@ -30,17 +30,15 @@ export function latest(prices: Price[]): Price[] {
 }
 
 /** Shared prices plus the shopper's own receipts, with merged ids followed. */
-export function knownPrices(s: AppState): Price[] {
+export function knownPrices(s: Pick<AppState, 'catalog' | 'lists' | 'newItems' | 'newKinds' | 'newPlaces'>): Price[] {
   const own = s.lists.filter(l => l.finished).flatMap(l => l.lines.flatMap(({ id, itemId, kindId, placeId, bought, unit, paid }) =>
     bought && paid && placeId ? [{ lineId: id, itemId, kindId, placeId, amount: bought, unit, paid, date: l.date }] : []));
   // Own lines go last, so they replace the shared copy of the same line.
   const byLine = new Map([...(s.catalog?.prices ?? []), ...own].map(p => [p.lineId, p]));
-  const items = [...(s.catalog?.items ?? []), ...s.newItems];
-  const kinds = [...(s.catalog?.kinds ?? []), ...s.newKinds];
-  const places = [...(s.catalog?.places ?? []), ...s.newPlaces];
-  return newest([...byLine.values()].map(p => ({
-    ...p, itemId: resolve(p.itemId, items), kindId: p.kindId && resolve(p.kindId, kinds), placeId: resolve(p.placeId, places),
-  })));
+  const item = resolver([...(s.catalog?.items ?? []), ...s.newItems]);
+  const kind = resolver([...(s.catalog?.kinds ?? []), ...s.newKinds]);
+  const place = resolver([...(s.catalog?.places ?? []), ...s.newPlaces]);
+  return newest([...byLine.values()].map(p => ({ ...p, itemId: item(p.itemId), kindId: p.kindId && kind(p.kindId), placeId: place(p.placeId) })));
 }
 
 /** The middle current unit price, or null with too few to say. No kind means any kind. */

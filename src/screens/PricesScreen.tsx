@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { AddNames } from '../components/AddNames';
 import { Icon } from '../components/Icon';
 import { ItemPicker } from '../components/ItemPicker';
@@ -13,20 +13,21 @@ import { useT } from '../i18n';
 import { addBought, useCatalog, useNewId, useStore } from '../store/local';
 import type { Remote } from '../store/remote';
 
-export function PricesScreen({ remote, itemId }: { remote: Remote; itemId?: string }) {
+/** What is picked is in the address, so the phone's Back button leads from one item to all prices. */
+export function PricesScreen({ remote, itemId, kindId = null }: { remote: Remote; itemId?: string; kindId?: string | null }) {
   const t = useT();
   const c = useCatalog();
-  const [picked, setPicked] = useState<{ itemId: string; kindId: string | null } | null>(
-    () => itemId && c.items.some(i => i.id === itemId) ? { itemId, kindId: null } : null);
+  const now = useNewId();
+  const show = (itemId: string, kindId: string | null = null) => { location.hash = ['prices', itemId, kindId].filter(Boolean).join('/'); };
   return (
     <>
-      <ItemPicker label="findPrice" onPick={(itemId, kindId) => setPicked({ itemId, kindId })}>
-        {picked ? (
+      <ItemPicker label="findPrice" onPick={show}>
+        {itemId && c.items.some(i => i.id === now(itemId)) ? (
           <>
-            <button type="button" onClick={() => setPicked(null)}><Icon name="back" />{t('allPrices')}</button>
-            <ItemPrices key={picked.kindId ?? picked.itemId} {...picked} remote={remote} />
+            <a className="button" href="#prices"><Icon name="back" />{t('allPrices')}</a>
+            <ItemPrices key={kindId ?? itemId} itemId={itemId} kindId={kindId} remote={remote} />
           </>
-        ) : <LatestPrices onPick={id => setPicked({ itemId: id, kindId: null })} />}
+        ) : <LatestPrices onPick={id => show(id)} />}
       </ItemPicker>
       <PricesLoaded />
     </>

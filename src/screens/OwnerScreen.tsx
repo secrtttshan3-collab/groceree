@@ -116,7 +116,7 @@ function PriceRow({ remote, price: p, catalog, hidden, onSet }: {
   });
   return (
     <Row name={`${itemLabel(catalog, lang, p.itemId, p.kindId)}, ${placeLabel(catalog.places, p.placeId)}`} error={error}>
-      <p>{t('priceFor', { paid: formatPesos(p.paid), amount: amountText(t, p.amount, p.unit) })}, {p.date}. {t('reportedBy', { n: p.reports })}</p>
+      <p>{t('priceFor', { paid: formatPesos(p.paid), amount: amountText(t, p.amount, p.unit) })}, {p.date}. {p.reports ? t('reportedBy', { n: p.reports }) : t('farFromUsual')}</p>
       {hidden && <p role="status"><strong>{t('priceHidden')}</strong></p>}
       <p className="actions">
         {!hidden && <button type="button" disabled={busy} onClick={() => set(true)}>{t('hide')}</button>}

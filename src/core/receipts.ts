@@ -27,7 +27,7 @@ export function finish(l: ShoppingList, signedIn: boolean, now: Date): { receipt
 /** Whether losing this phone would lose a receipt, or a change to one. */
 export const hasUnsavedReceipt = (s: AppState): boolean => s.lists.some(l => l.finished && (s.accountId === null || l.dirty));
 
-export const total = (l: ShoppingList): number => l.lines.reduce((sum, x) => sum + (x.paid ?? 0), 0);
+export const total = (l: Pick<ShoppingList, 'lines'>): number => l.lines.reduce((sum, x) => sum + (x.paid ?? 0), 0);
 
 export const weekTotal = (receipts: ShoppingList[], date: string): number =>
   receipts.filter(r => r.finished && weekStart(r.date) === weekStart(date)).reduce((sum, r) => sum + total(r), 0);

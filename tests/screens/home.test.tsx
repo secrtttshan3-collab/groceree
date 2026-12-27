@@ -58,13 +58,47 @@ test('the items with the most prices come first, and a second tap adds nothing',
   expect(screen.queryByRole('link', { name: en.addPaid })).toBeNull(); // Start shopping does the same
 });
 
-test('tapping a price shows every place for that item, and back shows all prices', async () => {
+test('tapping a price shows every place for that item, and the phone’s own Back shows all prices', async () => {
   const user = await open();
   await user.click(screen.getByRole('button', { name: /^Pork.*₱360/ }));
   expect(await screen.findByRole('heading', { level: 2, name: 'Pork' })).toBeTruthy();
   expect(within(screen.getByRole('region')).getAllByRole('listitem')).toHaveLength(2);
-  await user.click(screen.getByRole('button', { name: en.allPrices }));
-  expect(priceRows()).toHaveLength(2);
+  expect(location.hash).toBe('#prices/pork'); // a page of its own, so Back leads here and not off this page
+  expect(screen.getByRole('link', { name: en.allPrices }).getAttribute('href')).toBe('#prices');
+  await user.click(screen.getByRole('link', { name: en.tabPrices })); // the tab does it too
+  await waitFor(() => expect(priceRows()).toHaveLength(2));
+  await user.click(screen.getByRole('button', { name: /^Rice.*₱50/ }));
+  expect(await screen.findByRole('heading', { level: 2, name: 'Rice' })).toBeTruthy();
+});
+
+test('a removed thing can be put back where it was', async () => {
+  const user = await open('list', { lines: ['pork', 'rice', 'fish'].map(id => line({ id, itemId: id, wanted: 2 })) });
+  const before = openLines();
+  await user.click(within(screen.getByRole('group', { name: 'Rice' })).getByRole('button', { name: en.remove }));
+  expect(openLines()).toMatchObject([{ id: 'pork' }, { id: 'fish' }]);
+  expect(screen.getByText('Removed: Rice').getAttribute('role')).toBe('status');
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: en.undo })));
+  await user.click(screen.getByRole('button', { name: en.undo }));
+  expect(openLines()).toEqual(before);
+  expect(screen.queryByRole('button', { name: en.undo })).toBeNull();
+});
+
+test('the last thing on the list can be put back too', async () => {
+  const user = await open('list', { lines: [line({ id: 'pork', itemId: 'pork' })] });
+  await user.click(screen.getByRole('button', { name: en.remove }));
+  await user.click(screen.getByRole('button', { name: en.undo }));
+  expect(openLines()).toMatchObject([{ id: 'pork' }]);
+});
+
+test('each thing on the list is one short row, and only one is open', async () => {
+  const user = await open('list', { lines: ['pork', 'rice'].map(id => line({ id, itemId: id, wanted: 2 })) });
+  const fold = (name: string) => screen.getByRole('group', { name }).querySelector('details')!;
+  expect([fold('Pork'), fold('Rice')].map(d => [d.open, d.querySelector('summary')!.textContent])).toEqual([[false, 'Pork2 kg'], [false, 'Rice2 kg']]);
+  await user.click(fold('Pork').querySelector('summary')!);
+  await waitFor(() => expect(fold('Pork').open).toBe(true));
+  await user.click(fold('Rice').querySelector('summary')!);
+  await waitFor(() => expect([fold('Pork').open, fold('Rice').open]).toEqual([false, true]));
+  expect(within(screen.getByRole('group', { name: 'Rice' })).getAllByRole('option').map(o => (o as HTMLOptionElement).value)).not.toContain('pile'); // nobody sells it so
 });
 
 test('an item with no price can get its first one, starting at the price box', async () => {

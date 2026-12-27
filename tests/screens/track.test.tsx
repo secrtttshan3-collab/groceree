@@ -65,7 +65,10 @@ test('an older receipt is compared after a tap, and a bundle says that sizes var
     lines: [line({ itemId: 'onions', unit: 'bundle', bought: 1, paid })] });
   const user = await open('receipts', { lists: [onions(9, 2000), onions(7, 2500), latest()] });
   expect(screen.queryByText(/per bundle, was/)).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'Compare with an earlier receipt', hidden: true }));
+  expect(screen.queryByRole('button', { name: 'Compare with an earlier receipt', hidden: true })).toBeNull(); // sixty receipts open slowly, so each is filled on a tap
+  const older = [...document.querySelectorAll<HTMLElement>('details > .sum')][1];
+  await user.click(older);
+  await user.click(await screen.findByRole('button', { name: 'Compare with an earlier receipt' }));
   expect(screen.getByText(/^Onions: ₱25 per bundle, was ₱20 per bundle, .*vary/)).toBeTruthy();
 });
 

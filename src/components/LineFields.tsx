@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { nameOf, resolve } from '../core/names';
-import { parseAmount } from '../core/units';
-import { useT } from '../i18n';
+import { parseAmount, unitsFor } from '../core/units';
+import { useT, type Key } from '../i18n';
 import { UNITS } from '../i18n/units';
 import { useCatalog, useStore } from '../store/local';
 import type { Line, Unit } from '../types';
@@ -50,18 +50,24 @@ export function NumberField({ label, bad, text, read, onChange, optional = false
   );
 }
 
-export function UnitField({ line, onChange }: { line: Pick<Line, 'unit'>; onChange: (part: Pick<Line, 'unit'>) => void }) {
+export function UnitField({ line, onChange }: { line: Pick<Line, 'itemId' | 'unit'>; onChange: (part: Pick<Line, 'unit'>) => void }) {
   const t = useT();
+  const c = useCatalog();
+  const itemId = resolve(line.itemId, c.items);
+  const item = c.items.find(i => i.id === itemId);
+  const units = item ? unitsFor(item.type, item.usualUnit) : UNITS;
   return (
     <label className="field">{t('unit')}
       <select value={line.unit} onChange={e => onChange({ unit: e.target.value as Unit })}>
-        {UNITS.map(u => <option key={u} value={u}>{t(`unit_${u}`)}</option>)}
+        {UNITS.filter(u => units.includes(u) || u === line.unit).map(u => <option key={u} value={u}>{t(`unit_${u}`)}</option>)}
       </select>
     </label>
   );
 }
 
-export function KindField({ line, onChange }: { line: Pick<Line, 'itemId' | 'kindId'>; onChange: (part: Pick<Line, 'kindId'>) => void }) {
+interface KindProps { line: Pick<Line, 'itemId' | 'kindId'>; none?: Key; onChange: (part: Pick<Line, 'kindId'>) => void }
+
+export function KindField({ line, none = 'anyKind', onChange }: KindProps) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
@@ -72,7 +78,7 @@ export function KindField({ line, onChange }: { line: Pick<Line, 'itemId' | 'kin
   return (
     <label className="field">{t('kind')}
       <select value={kindId ?? ''} onChange={e => onChange({ kindId: e.target.value || null })}>
-        <option value="">{t('anyKind')}</option>
+        <option value="">{t(none)}</option>
         {kinds.map(k => <option key={k.id} value={k.id}>{nameOf(k.names, lang)}</option>)}
       </select>
     </label>

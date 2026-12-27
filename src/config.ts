@@ -2,6 +2,7 @@ import type { ItemType, UnitType } from './types';
 
 export const EXPIRY_DAYS: Record<ItemType, number> = { fresh: 7, packaged: 30, service: 90 };
 export const SHOP_RADIUS_M = 3000;
+export const REFRESH_MS = 5 * 60_000; // a change is sent at once, but all prices are fetched again only when older than this: mobile data costs money
 export const DAILY_PRICE_LIMIT = 100;
 export const REPORTERS_TO_HIDE = 2;
 export const USUAL_PRICE_MIN = 3;

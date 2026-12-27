@@ -5,13 +5,12 @@ import { PricesLoaded } from '../components/PricesLoaded';
 import { StallPhoto } from '../components/StallPhoto';
 import { today } from '../core/dates';
 import { itemLabel, placeLabel } from '../core/names';
-import { knownPrices } from '../core/prices';
 import { openList } from '../core/receipts';
 import { applyTrip, planTrips, type Trip, type TripStop } from '../core/trips';
 import { formatPesos } from '../core/units';
 import { useT, type Key } from '../i18n';
 import { ageText, amountText, distanceText, sizeText } from '../i18n/units';
-import { updateOpenList, useCatalog, useStore } from '../store/local';
+import { updateOpenList, useCatalog, useKnownPrices, useStore } from '../store/local';
 import { useStorePhotos } from '../store/photos';
 import type { Remote } from '../store/remote';
 import type { LatLng, Line } from '../types';
@@ -29,7 +28,8 @@ export function TripsScreen({ remote }: { remote: Remote }) {
   const { locating, locate } = useLocate(setFrom, { maximumAge: 60_000 });
 
   const lines = useMemo(() => openList(state).lines.filter(l => !l.ticked && l.paid === null), [state]);
-  const plan = useMemo(() => planTrips(lines, knownPrices(state), c, day, from), [lines, state, c, day, from]);
+  const prices = useKnownPrices();
+  const plan = useMemo(() => planTrips(lines, prices, c, day, from), [lines, prices, c, day, from]);
   useStorePhotos(remote, plan.trips.flatMap(x => x.stops).flatMap(s => s.lines).map(l => l.price.placeId).join());
   const lineOf = new Map(lines.map(l => [l.id, l]));
   const names = (ids: string[]) => ids.map(id => itemLabel(c, lang, lineOf.get(id)!.itemId, lineOf.get(id)!.kindId)).join('; ');
@@ -55,6 +55,7 @@ export function TripsScreen({ remote }: { remote: Remote }) {
         <TripCard key={trip.size} trip={trip} lines={lineOf} missing={names(trip.missing)} day={day} onStart={() => start(trip)} />
       ))}
       {plan.noPrice.length > 0 && <p className="banner">{t('noPrice', { names: names(plan.noPrice) })}</p>}
+      {!plan.trips.length && <><p>{t('firstPrices')}</p><p><a className="button wide primary" href="#shop">{t('startShopping')}</a></p></>}
       <PricesLoaded />
     </>
   );

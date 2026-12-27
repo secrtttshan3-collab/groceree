@@ -103,6 +103,7 @@ function Receipt({ receipt: r, receipts, prices, startOpen }: ReceiptProps) {
   const signedIn = useStore(s => s.accountId !== null);
   const c = useCatalog();
   const [isOpen] = useState(startOpen); // only at first: after that the shopper opens and closes it
+  const [wasOpened, setWasOpened] = useState(startOpen); // the lines of sixty receipts take seconds, so each waits for a tap
   const [isComparing, setIsComparing] = useState(startOpen); // on tap for the others: a picker in each would be slow
   const earlier = earlierReceipts(receipts, r);
   const [mode, setMode] = useState<'edit' | 'delete' | null>(null);
@@ -114,13 +115,13 @@ function Receipt({ receipt: r, receipts, prices, startOpen }: ReceiptProps) {
   const remove = () => update(s => ({ ...s, lists: s.lists.filter(l => l.id !== r.id), deletedListIds: [...s.deletedListIds, r.id] }));
 
   return (
-    <details open={isOpen}>
+    <details open={isOpen} onToggle={() => setWasOpened(true)}>
       <summary className="sum">
         <strong className="date">{dateText(r.date, lang)}</strong>
         <strong className="tag"><Money>{t('totalIs', { amount: formatPesos(total(r)) })}</Money></strong>
         {stops && <span className="full">{stops}</span>}
       </summary>
-      {mode === 'edit' ? <EditReceipt receipt={r} onClose={() => setMode(null)} /> : (
+      {wasOpened && (mode === 'edit' ? <EditReceipt receipt={r} onClose={() => setMode(null)} /> : (
         <>
           <ul className="plain">{r.lines.map(l => <ReceiptLine key={l.id} line={l} last={lastPaid(receipts, l, r)} date={r.date} prices={prices} />)}</ul>
           {earlier.length > 0 && (isComparing ? <CompareRuns receipt={r} earlier={earlier} />
@@ -147,7 +148,7 @@ function Receipt({ receipt: r, receipts, prices, startOpen }: ReceiptProps) {
             </>}
           </p>
         </>
-      )}
+      ))}
     </details>
   );
 }

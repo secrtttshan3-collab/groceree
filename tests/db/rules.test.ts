@@ -1,6 +1,6 @@
 import { today } from '../../src/core/dates';
 import { finish } from '../../src/core/receipts';
-import { unitType } from '../../src/core/units';
+import { toBase, unitType } from '../../src/core/units';
 import { UNITS } from '../../src/i18n/units';
 import type { Line, ShoppingList } from '../../src/types';
 import { item, kind, line, list, shop, stall } from '../make';
@@ -41,7 +41,7 @@ test('a merged open list with the same updatedAt and more lines is saved', async
 test('a finished receipt is never reopened by a phone that still has it as the open list', async () => {
   const r = receipt();
   await rpc(A, 'save_list', r);
-  expect(await rpc(A, 'save_list', { ...r, finished: false, updatedAt: LATER, lines: [] })).toEqual({ held: 0 });
+  expect(await rpc(A, 'save_list', { ...r, finished: false, updatedAt: LATER, lines: [] })).toEqual({ held: 0, ignored: true });
   expect(await rpc(A, 'my_lists')).toEqual([r]);
   const edited = { ...r, updatedAt: LATER, lines: [{ ...r.lines[0], paid: 40000 }] };
   await rpc(A, 'save_list', edited);
@@ -86,14 +86,14 @@ test('fixing a receipt fixes the price; deleting removes it', async () => {
 
 test('the newest bought date is the price used, per kind of unit', async () => {
   await rpc(A, 'save_list', { ...receipt(priced({ paid: 100 })), date: '2026-12-24' });
-  await rpc(B, 'save_list', { ...receipt(priced({ paid: 200, unit: 'g' }), priced({ paid: 300, unit: 'pile' })), date: '2026-12-25' });
+  await rpc(B, 'save_list', { ...receipt(priced({ paid: 200, bought: 1200, unit: 'g' }), priced({ paid: 300, unit: 'pile' })), date: '2026-12-25' });
   await rpc(C, 'save_list', { ...receipt(priced({ paid: 400 })), date: '2026-12-23' });
   expect((await prices()).map((p: any) => p.paid).sort()).toEqual([200, 300]);
 });
 
 test.each(UNITS)('the database and the app agree on %s', async unit => {
-  const { rows } = await db.query<{ type: string }>('select unit_type($1) as type', [unit]);
-  expect(rows[0].type).toBe(unitType(unit));
+  const { rows } = await db.query<{ type: string; size: number }>('select unit_type($1) as type, unit_size($1) as size', [unit]);
+  expect(rows).toEqual([{ type: unitType(unit), size: toBase(1, unit).amount }]);
 });
 
 test('a future date becomes today', async () => {

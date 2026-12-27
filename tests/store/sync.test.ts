@@ -491,6 +491,77 @@ test('only one sync runs at a time', async () => {
   expect(most).toBe(1);
 });
 
+describe('mobile data', () => {
+  const watch = () => ({ catalog: vi.spyOn(fake, 'catalog'), myLists: vi.spyOn(fake, 'myLists'), save: vi.spyOn(fake, 'saveList') });
+  const wait = (ms: number) => vi.useFakeTimers({ now: Date.now() + ms, toFake: ['Date'] });
+
+  test('a change is sent without fetching all prices or old receipts again, until those here are 5 minutes old', async () => {
+    await signInA();
+    const open = seedList({ lines: [line({ itemId: pork.id })] });
+    seedLocalReceipt();
+    await sync(fake);
+    const calls = watch();
+    edit(open.id, { lines: [line({ itemId: pork.id, wanted: 2 })] });
+    expect(await sync(fake, true)).toBe('ok');
+    expect(calls.save).toHaveBeenCalledTimes(1);
+    expect(calls.catalog).not.toHaveBeenCalled();
+    expect(calls.myLists.mock.calls).toEqual([[[open.id]]]);
+    expect((await saved(open.id))!.lines).toMatchObject([{ wanted: 2 }]);
+    wait(5 * 60_000 + 1000);
+    expect(await sync(fake, true)).toBe('ok');
+    expect(calls.catalog).toHaveBeenCalledTimes(1);
+  });
+
+  test('a visitor who comes back to the app soon fetches nothing', async () => {
+    await sync(fake);
+    const calls = watch();
+    expect(await sync(fake, true)).toBe('ok');
+    expect(calls.catalog).not.toHaveBeenCalled();
+  });
+
+  test('what was added to the open list on another phone still arrives', async () => {
+    await signInA();
+    const open = seedList({ lines: [line({ itemId: pork.id })] });
+    await sync(fake);
+    const theirs = { ...open, lines: [...open.lines, line({ itemId: pork.id, wanted: 9 })], updatedAt: '2026-12-25T01:00:00.000Z' };
+    await fake.saveList(theirs);
+    const calls = watch();
+    expect(await sync(fake, true)).toBe('ok');
+    expect(getState().lists).toMatchObject([{ id: open.id, dirty: false, lines: [{ wanted: 1 }, { wanted: 9 }] }]);
+    expect(calls.catalog).not.toHaveBeenCalled();
+    // A food this phone has never seen needs its name too.
+    const squash = item({ names: { en: 'Squash' } });
+    await fake.addItem(squash, 'en');
+    await fake.saveList({ ...theirs, lines: [line({ itemId: squash.id })], updatedAt: '2026-12-25T02:00:00.000Z' });
+    expect(await sync(fake, true)).toBe('ok');
+    expect(getState().catalog!.items.map(i => i.id)).toContain(squash.id);
+  });
+
+  test.each(['a new name', 'a refused older copy'])('%s fetches everything at once', async what => {
+    await signInA();
+    const receipt = seedLocalReceipt();
+    await sync(fake);
+    if (what === 'a new name') update(s => ({ ...s, newItems: [item({ names: { en: 'Squash' } })] }));
+    else {
+      await fake.saveList({ ...receipt, lines: [], updatedAt: '2026-12-25T03:00:00.000Z' });
+      edit(receipt.id, { updatedAt: '2026-12-25T01:00:00.000Z' });
+    }
+    const calls = watch();
+    expect(await sync(fake, true)).toBe('ok');
+    expect(calls.catalog).toHaveBeenCalledTimes(1);
+    expect(getState()).toMatchObject({ newItems: [], lists: [{ lines: what === 'a new name' ? [{}] : [] }] });
+  });
+
+  test('someone who asks for everything gets it, also while a small one waits', async () => {
+    await sync(fake);
+    const calls = watch();
+    await Promise.all([sync(fake, true), sync(fake), sync(fake, true)]);
+    expect(calls.catalog).toHaveBeenCalledTimes(1);
+    await sync(fake, true);
+    expect(calls.catalog).toHaveBeenCalledTimes(1);
+  });
+});
+
 test('startSync sends 2 seconds after a change, on reconnecting, and does not loop on a refusal', async () => {
   await signInA();
   vi.useFakeTimers();

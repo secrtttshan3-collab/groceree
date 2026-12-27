@@ -130,12 +130,12 @@ Give your helper:
 
 1. **Market name.**
 2. **Map pin:** in a phone map app, press and hold on the market and copy the two numbers (latitude and longitude). Shops can only be added within 3 km of this pin, so get it right.
-3. **Section names**, for example Meat, Fish, Vegetables, Dry goods.
-4. **A contact email** for the privacy notice (it goes in `src/config.ts`). It will be public.
+3. **Section names**, for example Meat, Fish, Vegetables, Dry goods. Put them **in the order people walk past them**: the shopping page follows this order.
+4. **A contact email** for the privacy notice and for shoppers whose app stops working (it goes in `src/config.ts`). It will be public.
 
 Your helper puts 1 to 3 into the single row of the `market` table in Supabase (**Table Editor** [menu name not confirmed]): columns `name`, `lat`, `lng` and `sections` (a list such as `["Meat","Fish"]`). Leave `only_row` as it is.
 
-**Item 4 must be done before the app is published:** in `src/config.ts`, replace `CHANGE-ME@example.com` in `CONTACT` with your real address. Running the seed again will not change the market.
+**Item 4 must be done before the app is published:** in `src/config.ts`, replace `CHANGE-ME@example.com` in `CONTACT` with your real address. `npm run build` stops with an error until this is done. Running the seed again will not change the market.
 
 Then check:
 
@@ -202,7 +202,7 @@ Use two email addresses you own, and two phones or two different browsers. Call 
 - [ ] B asks for a store again, types a price and adds a photo of the store. A browser that is not signed in **cannot see** it until you approve it: put the thing with that price on a list, and choose that store under **Ways to buy your list**. B changes the photo, and the old one stays until you approve the new one. When B closes the store, the photo is gone.
 - [ ] A takes a photo of a stall. B, and A on another phone, **cannot see** it.
 - [ ] B's **Account** page shows B's points, and no names of other people.
-- [ ] Remove the test prices: B taps **Looks wrong** on each, then you tap **Hide** on the owner page (it lists only reported prices). Hide any test names and places there too.
+- [ ] Remove the test prices: B taps **Looks wrong** on each, then you tap **Hide** on the owner page (it lists only reported prices and ones far from the usual price). Hide any test names and places there too.
 
 If any privacy check fails, **stop and do not announce the app**.
 
@@ -227,7 +227,7 @@ Then print the poster with the web address and a **QR code**, and scan the print
 ## After launch
 
 - Accounts must be deleted through the app, not the Supabase dashboard, which would leave private lists behind.
-- Visit the owner page often: merge duplicate names, check reported prices, and look for stores waiting for you.
+- Visit the owner page often: merge duplicate names, check the prices listed there, and look for stores waiting for you. Prices far from the usual one stay hidden from others until you tap **The price is right** or someone else pays about the same.
 - **Before you approve a store, visit the stall.** Ask them to open **My store** and compare the 4-character code on their phone with the one on your owner page. Approve only if they are the same. The code is your only proof that the account belongs to that stall. If a stall changes hands, remove the store.
 - **Look at its photo too.** It should show the stall, and nobody’s face. A photo that a store adds or changes later also waits for you on the owner page.
 - Watch the limits: sign-in emails (Resend) and database size (Supabase).

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { CrashGuard } from './components/CrashGuard';
 import { fakeRemote } from './store/fakeRemote';
 import { loadPhotos } from './store/photos';
 import { supabaseRemote } from './store/remote';
@@ -14,4 +15,4 @@ const remote = import.meta.env.VITE_SUPABASE_URL
 void loadPhotos();
 startSync(remote);
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App remote={remote} /></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><CrashGuard><App remote={remote} /></CrashGuard></StrictMode>);

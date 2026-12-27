@@ -103,6 +103,7 @@ test.each(['another place is chosen', 'the page is left'])('a photo is still sav
   vi.mocked(shrink).mockReturnValue(new Promise(done => { finishShrinking = done; }));
   const user = await open('shop', pork(bought));
   await user.upload(offer()!, FILE);
+  if (how !== 'the page is left') await user.click(screen.getByText(en.changeDetails));
   if (how === 'the page is left') act(() => { location.hash = 'privacy'; });
   else await user.selectOptions(row('Pork').getByRole('combobox', { name: 'Place' }), 's2');
   await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Place' }) === null).toBe(how === 'the page is left'));
@@ -111,11 +112,12 @@ test.each(['another place is chosen', 'the page is left'])('a photo is still sav
   expect(error).not.toHaveBeenCalled();
 });
 
-test('two things from one stall are asked about once, and both show the photo', async () => {
+test('two things from one stall are asked about once, and show the photo once', async () => {
   const user = await open('shop', pork(bought), beef(bought));
   expect(screen.getAllByLabelText(en.takeStallPhoto)).toHaveLength(1);
   await user.upload(row('Pork').getByLabelText(en.takeStallPhoto), FILE);
-  await waitFor(() => expect(screen.getAllByRole('button', { name: photo('photoYours') })).toHaveLength(2));
+  expect(await findPhoto('photoYours')).toBeTruthy();
+  expect(offer()).toBeNull();
 });
 
 test('nothing is offered without a place, or where the store has a photo', async () => {
@@ -134,6 +136,7 @@ test('changing the place shows the photo of the new place, or offers one', async
   const user = await open('shop', pork(bought));
   await user.upload(offer()!, FILE);
   await findPhoto('photoYours');
+  await user.click(screen.getByText(en.changeDetails));
   const place = row('Pork').getByRole('combobox', { name: 'Place' });
   await user.selectOptions(place, 's2');
   expect(screen.queryByRole('button', { name: /^Photo of/ })).toBeNull();
@@ -177,8 +180,8 @@ describe('after removing a photo where none is offered, the keyboard stays at th
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Pork' })));
   });
 
-  test('at a second thing from the same stall', async () => {
-    const user = await open('shop', pork(bought), beef(bought));
+  test('at something not bought yet', async () => {
+    const user = await open('shop', beef());
     await act(() => saveOwnPhoto('s1', jpeg()));
     await remove(user, row('Beef').getByRole('button', { name: photo('photoYours') }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Beef' })));

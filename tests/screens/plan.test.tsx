@@ -219,6 +219,12 @@ test('names missing items and items with no price yet', async () => {
   expect(screen.getByText(/^No price yet/).textContent).toContain('Fish');
 });
 
+test('with no price for anything on the list, shopping is the next step', async () => {
+  await open({ lang: 'en', page: 'trips', lines: [line({ itemId: 'fish' })] });
+  expect(screen.getByText(en.firstPrices)).toBeTruthy();
+  expect(screen.getByRole('link', { name: en.startShopping }).getAttribute('href')).toBe('#shop');
+});
+
 test('a trip says which kind it priced when any kind will do', async () => {
   const lines = errand().map((l, i) => i ? l : { ...l, kindId: null });
   await open({ lang: 'en', page: 'trips', lines });

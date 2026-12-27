@@ -107,16 +107,16 @@ export function fakeRemote(start: Catalog = devCatalog()): FakeRemote {
       const prices = allPrices().filter(p => !isHidden(p.lineId));
       return structuredClone({ ...db, prices, photos: publicPhotos() });
     },
-    async myLists() {
+    async myLists(ids) {
       const owner = me();
-      return structuredClone([...lists.values()].filter(x => x.owner === owner)
+      return structuredClone([...lists.values()].filter(x => x.owner === owner && (!ids || ids.includes(x.list.id)))
         .map(({ list: l }) => ({ ...l, dirty: false, lines: l.lines.map(current) })));
     },
     async saveList(l) {
       const owner = me();
       const old = lists.get(l.id);
       if (old && old.owner !== owner) throw new Error('not your list');
-      if (old && (l.updatedAt < old.list.updatedAt || (old.list.finished && !l.finished))) return { held: 0 };
+      if (old && (l.updatedAt < old.list.updatedAt || (old.list.finished && !l.finished))) return { held: 0, ignored: true };
       const taken = new Set([...lists.values()].filter(x => x.list.id !== l.id).flatMap(x => x.list.lines.map(y => y.id)));
       if (l.lines.some(x => taken.has(x.id))) throw new Error('a line belongs to another list');
       lists.set(l.id, { owner, list: structuredClone(l) });

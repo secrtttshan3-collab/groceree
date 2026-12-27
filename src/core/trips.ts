@@ -1,7 +1,7 @@
 import { RIDE_COST, WALK_M } from '../config';
-import type { Catalog, LatLng, Line, Price, ShoppingList } from '../types';
+import type { Catalog, LatLng, Line, Place, Price, ShoppingList } from '../types';
 import { metres } from './geo';
-import { resolve } from './names';
+import { resolver } from './names';
 import { canCount, isCurrent, unitPrice } from './prices';
 import { toBase, unitType } from './units';
 
@@ -22,34 +22,53 @@ const byOffer = (a: TripLine, b: TripLine) =>
   a.cost - b.cost || byId(b.price.date, a.price.date) || byId(a.price.placeId, b.price.placeId);
 const sameLines = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
-/** Every stop that can supply something, in id order. */
-function findStops(lines: Line[], prices: Price[], c: Catalog, today: string): Stop[] {
+/** What each current price would make each line cost, and where. */
+function findOffers(lines: Line[], prices: Price[], c: Catalog, today: string): { place: Place; offer: TripLine }[] {
   const items = new Map(c.items.map(i => [i.id, i]));
   const places = new Map(c.places.map(p => [p.id, p]));
-  const wanted = lines.map(l => ({ ...l, itemId: resolve(l.itemId, c.items), kindId: l.kindId && resolve(l.kindId, c.kinds) }));
-  const stops = new Map<string, Stop>();
+  const [itemOf, kindOf, placeOf] = [resolver(c.items), resolver(c.kinds), resolver(c.places)];
+  const wanted = lines.map(l => ({ ...l, itemId: itemOf(l.itemId), kindId: l.kindId && kindOf(l.kindId) }));
   const usable = prices
-    .map(p => ({ ...p, itemId: resolve(p.itemId, c.items), kindId: p.kindId && resolve(p.kindId, c.kinds), placeId: resolve(p.placeId, c.places) }))
+    .map(p => ({ ...p, itemId: itemOf(p.itemId), kindId: p.kindId && kindOf(p.kindId), placeId: placeOf(p.placeId) }))
     .filter(p => places.get(p.placeId)?.hidden === false);
-  for (const price of usable) {
+  return usable.flatMap(price => {
     const item = items.get(price.itemId);
-    const place = places.get(price.placeId)!;
-    if (!item || !isCurrent(price, item.type, today)) continue;
+    if (!item || !isCurrent(price, item.type, today)) return [];
+    return wanted.flatMap(l => {
+      if (l.itemId !== price.itemId || (l.kindId && l.kindId !== price.kindId) || unitType(l.unit) !== unitType(price.unit)) return [];
+      const { amount } = toBase(l.wanted, l.unit);
+      if (!canCount(price, amount, usable, item.type, today)) return [];
+      return [{ place: places.get(price.placeId)!, offer: { lineId: l.id, price, cost: Math.round(unitPrice(price) * amount) } }];
+    });
+  });
+}
+
+function keepBest(best: Map<string, TripLine>, offer: TripLine): void {
+  const old = best.get(offer.lineId);
+  if (!old || byOffer(offer, old) < 0) best.set(offer.lineId, offer);
+}
+
+/** Every stop that can supply something, in id order. */
+function findStops(lines: Line[], prices: Price[], c: Catalog, today: string): Stop[] {
+  const stops = new Map<string, Stop>();
+  for (const { place, offer } of findOffers(lines, prices, c, today)) {
     const id = place.type === 'stall' ? MARKET : place.id;
     const { lat, lng } = place.type === 'stall' ? c.market : place;
     if (lat === null || lng === null) continue;
-    for (const l of wanted) {
-      if (l.itemId !== price.itemId || (l.kindId && l.kindId !== price.kindId) || unitType(l.unit) !== unitType(price.unit)) continue;
-      const { amount } = toBase(l.wanted, l.unit);
-      if (!canCount(price, amount, usable, item.type, today)) continue;
-      const offer = { lineId: l.id, price, cost: Math.round(unitPrice(price) * amount) };
-      const stop = stops.get(id) ?? { id, at: { lat, lng }, offers: new Map() };
-      const old = stop.offers.get(l.id);
-      if (!old || byOffer(offer, old) < 0) stop.offers.set(l.id, offer);
-      stops.set(id, stop);
-    }
+    const stop = stops.get(id) ?? { id, at: { lat, lng }, offers: new Map() };
+    keepBest(stop.offers, offer);
+    stops.set(id, stop);
   }
   return [...stops.values()].sort((a, b) => byId(a.id, b.id));
+}
+
+/** What each line should cost at the place it is to be bought, by the line's id. A line with no place or no price there is left out. */
+export function expectedCosts(lines: Line[], prices: Price[], c: Catalog, today: string): Map<string, TripLine> {
+  const placeOf = resolver(c.places);
+  const at = new Map(lines.map(l => [l.id, l.placeId && placeOf(l.placeId)]));
+  const best = new Map<string, TripLine>();
+  for (const { place, offer } of findOffers(lines, prices, c, today)) if (at.get(offer.lineId) === place.id) keepBest(best, offer);
+  return best;
 }
 
 function draft(lineIds: string[], stopFor: (lineId: string) => Stop | undefined): Draft {
@@ -120,6 +139,15 @@ function route(stops: TripStop[], from: LatLng | null): { stops: TripStop[]; met
   return { stops: best, metres: from || best.length > 1 ? length(best) : null };
 }
 
+/** Stall by stall, in the order of the market's sections, so nobody has to walk back to one. */
+function inWalkingOrder(s: TripStop, c: Catalog): TripStop {
+  const places = new Map(c.places.map(p => [p.id, p]));
+  const section = (p: Place) => { const i = c.market.sections.indexOf(p.section ?? ''); return i < 0 ? Infinity : i; };
+  const byStall = (a: Place, b: Place) =>
+    (section(a) === section(b) ? 0 : section(a) - section(b)) || a.label.localeCompare(b.label, undefined, { numeric: true }) || byId(a.id, b.id);
+  return { ...s, lines: [...s.lines].sort((a, b) => byStall(places.get(a.price.placeId)!, places.get(b.price.placeId)!)) };
+}
+
 /** `c` must also hold the shopper's own new items, kinds and places: prices for unknown ids are ignored. */
 export function planTrips(lines: Line[], prices: Price[], c: Catalog, today: string, from: LatLng | null): TripPlan {
   const stops = findStops(lines, prices, c, today);
@@ -156,10 +184,13 @@ export function planTrips(lines: Line[], prices: Price[], c: Catalog, today: str
   if (!shown.some(([, d]) => !d.missing.length && (d.total === all.total || withRides(d) <= withRides(all)))) shown.push(['cheapest', all]);
   return {
     noPrice,
-    trips: shown.map(([size, d]) => ({
-      size, total: d.total, missing: d.missing, ...route(d.stops, from),
-      saves: size !== 'one' && sameLines(d.missing, one.missing) ? one.total - d.total : null,
-    })),
+    trips: shown.map(([size, d]) => {
+      const { stops: way, metres } = route(d.stops, from);
+      return {
+        size, total: d.total, missing: d.missing, stops: way.map(s => inWalkingOrder(s, c)), metres,
+        saves: size !== 'one' && sameLines(d.missing, one.missing) ? one.total - d.total : null,
+      };
+    }),
   };
 }
 

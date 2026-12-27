@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { metres } from '../../src/core/geo';
-import { applyTrip, planTrips } from '../../src/core/trips';
+import { applyTrip, expectedCosts, planTrips } from '../../src/core/trips';
 import type { Catalog, LatLng, Line, Place, Price, ShoppingList } from '../../src/types';
 import { addDays, item, kind, line, list, price, shop, stall, T } from '../make';
 
@@ -90,7 +90,7 @@ test('unpriced lines go last; a line already bought keeps its place', () => {
   const e = errand();
   const lines = [line({ id: 'fish', itemId: 'fish' }), { ...e.list.lines[0], placeId: 'else', paid: 100, bought: 1, ticked: true }, ...e.list.lines.slice(1)];
   const l = applyTrip({ ...e.list, lines }, planTrips(lines, e.prices, e.catalog, T, null).trips[0]);
-  expect(l.lines.map(x => [x.id, x.placeId])).toEqual([['belly', 'else'], ['rice', 's2'], ['eggs', 's2'], ['soap', 's1'], ['fish', null]]);
+  expect(l.lines.map(x => [x.id, x.placeId])).toEqual([['belly', 'else'], ['soap', 's1'], ['rice', 's2'], ['eggs', 's2'], ['fish', null]]);
 });
 test('a line the chosen trip does not have loses the place from an earlier trip', () => {
   const e = errand();
@@ -179,3 +179,34 @@ test('of single stops, one the shopper can walk to wins unless a far one saves m
   const one = (less: number) => planTrips([line({ itemId: 'rice', wanted: 5 })], riceAt(FAR, less).prices, riceAt(FAR, less).catalog, T, M).trips[0].stops[0].stopId;
   expect([one(1900), one(2100)]).toEqual(['market', 'C']);
 });
+
+// The way through the market, and what to expect at each stall
+const market = (): Errand => {
+  const e = errand();
+  const places = [stall({ id: 'v5', section: 'Vegetables', label: 'Stall 5' }), stall({ id: 'm10', label: 'Stall 10' }), stall({ id: 'm9', label: 'Stall 9' }),
+    stall({ id: 'x', section: 'Moved', label: 'Stall 1' })];
+  const at = { belly: 'm10', rice: 'v5', eggs: 'x', soap: 'm9', salt: 'm10' };
+  return { ...e, catalog: { ...e.catalog, places, market: { ...e.catalog.market, sections: ['Meat', 'Vegetables'] } },
+    list: { ...e.list, lines: Object.keys(at).map(id => line({ id, itemId: id })) },
+    prices: Object.entries(at).map(([itemId, placeId]) => price({ itemId, placeId })) };
+};
+test('the market is walked once: by section, then stall, never back to one', () => {
+  const e = market();
+  const [trip] = plan(e).trips;
+  expect(trip.stops[0].lines.map(l => l.price.placeId)).toEqual(['m9', 'm10', 'm10', 'v5', 'x']); // a section the market no longer names goes last
+  expect(applyTrip(e.list, trip).lines.map(l => l.id)).toEqual(['soap', 'belly', 'salt', 'rice', 'eggs']);
+});
+
+const expected = (l: Partial<Line>, ...prices: Price[]) =>
+  expectedCosts([line({ id: 'l', itemId: 'pork', placeId: 'place', ...l })], prices, {
+    ...errand().catalog, items: [item({ id: 'pork' })], kinds: ['belly', 'ribs'].map(id => kind({ id, itemId: 'pork' })),
+    places: [stall({ id: 'place' }), stall({ id: 'old', mergedInto: 'place' }), stall({ id: 'other' })],
+  }, T).get('l');
+test('a line should cost what its own place asks, not what is cheapest elsewhere', () => {
+  const here = price({ itemId: 'pork', paid: 36000 });
+  expect(expected({ wanted: 2 }, here, price({ itemId: 'pork', placeId: 'other', paid: 30000 }))).toMatchObject({ cost: 72000, price: { lineId: here.lineId } });
+  expect(expected({ placeId: 'old' }, here)?.cost).toBe(36000);
+});
+test('it should cost the same as the trip said, so the kind the trip priced', () => expect(expected({}, ...ribs300Belly365())?.cost).toBe(30000));
+test.each([['no place', { placeId: null }], ['another place', { placeId: 'other' }], ['another unit', { unit: 'pile' as const }]])('nothing is guessed for %s', (_, l) =>
+  expect(expected(l, price({ itemId: 'pork' }))).toBeUndefined());

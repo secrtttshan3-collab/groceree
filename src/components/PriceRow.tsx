@@ -1,10 +1,10 @@
 import { useId, useMemo, useState } from 'react';
 import { today } from '../core/dates';
 import { itemLabel, placeLabel } from '../core/names';
-import { isCurrent, knownPrices, unitPrice } from '../core/prices';
+import { isCurrent, unitPrice } from '../core/prices';
 import { useT } from '../i18n';
 import { ageText, sizeText } from '../i18n/units';
-import { getState, update, useCatalog, useStore } from '../store/local';
+import { getState, update, useCatalog, useKnownPrices, useStore } from '../store/local';
 import type { Remote } from '../store/remote';
 import type { Price } from '../types';
 import { useAction } from '../useAction';
@@ -13,13 +13,13 @@ import { Money } from './Money';
 
 /** Every price whose item, kind and place can be shown, under its merged names. */
 export function useShownPrices(): Price[] {
-  const state = useStore(s => s);
+  const known = useKnownPrices();
   const c = useCatalog();
   return useMemo(() => {
     const shown = (rows: { id: string; hidden: boolean }[]) => new Set(rows.filter(x => !x.hidden).map(x => x.id));
     const [items, kinds, places] = [shown(c.items), shown(c.kinds), shown(c.places)];
-    return knownPrices(state).filter(p => items.has(p.itemId) && places.has(p.placeId) && (!p.kindId || kinds.has(p.kindId)));
-  }, [state, c]);
+    return known.filter(p => items.has(p.itemId) && places.has(p.placeId) && (!p.kindId || kinds.has(p.kindId)));
+  }, [known, c]);
 }
 
 export function PriceRow({ price: p, remote }: { price: Price; remote: Remote }) {

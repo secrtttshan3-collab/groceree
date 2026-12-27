@@ -65,7 +65,9 @@ TWO STOPS    Market + Shop A, about 300 m     739   saves 27
 CHEAPEST     Market + Shop A + Shop B         727   saves 39
 ```
 
-Tapping an option shows the stops in order and what to buy at each one. Tapping a stop opens directions in the phone's own map app.
+Tapping an option shows the stops in order and what to buy at each one. Inside the market, things are in walking order: by section, in the order of the owner's section names, then by stall. Tapping a stop opens directions in the phone's own map app.
+
+When nothing on the list has a price yet, the page says so and leads on to shopping, so the shopper's own prices become the first ones.
 
 ### 3. Shop and tick things off
 
@@ -76,6 +78,8 @@ PUBLIC MARKET
 ```
 
 The stall is already filled in from the trip and can be changed. The shopper enters how much they bought and the total they paid, after any haggling. The app works out the price per kilo. Items that weren't on the list can be added.
+
+The price to expect stays in sight before and while the shopper types what they paid, so they know what to haggle for. How much is paid so far, and about how much the rest will cost, stays at the top of the screen. Each thing bought folds into one line when the next one is ticked. The kind stays next to the price, because "pork" for 380 tells others little without the cut.
 
 The price can be left blank; that item stays on the receipt but isn't shared. The date is today unless the shopper changes it to an earlier one. When they finish, anything not ticked moves to a new list **[my call]**.
 
@@ -132,6 +136,7 @@ Past receipts are listed by date with weekly totals. A shopper can fix or delete
 - A price for 10 kilos, 10 litres or 24 pieces or more counts only for someone who wants at least as much, because one kilo cannot be bought at a sack's price.
 - A price under half the usual one is taken for a mistake and not planned with, once there are at least three current prices.
 - When a line is for any kind, the trip says which kind its total uses.
+- An item is offered only in the units it is sold in: fresh food by weight, piece, bundle or pile; packaged goods by weight, volume, piece or bundle; services by visit.
 - Items with no current price anywhere are listed as "no price yet" and left out of every total. The app never guesses a price.
 - If an option is missing items another one has, it says which ones, and no saving is shown, because the totals aren't comparable.
 - Distances are straight lines and labelled "about". They start from the shopper if they allow location, or from the first stop if they don't.
@@ -141,9 +146,11 @@ Past receipts are listed by date with weekly totals. A shopper can fix or delete
 - Adding an item, kind, stall or shop shows similar existing names first, so duplicates are less likely.
 - A stall needs a section plus a name or number. A shop needs a name and a pin, set by "I'm here now" or by tapping the map. Shops must be within 3 km of the market.
 - Once an item and kind has at least three current prices, the app compares each new one with the middle price. If it is less than half or more than double, the app asks "Is that right?" before saving. This catches typing mistakes.
-- Anyone signed in can mark a price "looks wrong". Two different people doing so hides it from everyone else until the owner checks it.
+- The server checks again, so tapping "yes" is not enough. A price under half or over double the usual one is not shown to others until someone else pays about the same there, or the owner says it is right. The price before it at that stall stays up meanwhile. "Usual" is the middle of what each person last paid, one each, among at least four people. With fewer, nothing is held back, and an odd price can still get through. When prices really change, the new ones show once half the people pay them.
+- Prices a store posts itself are not held back like this, because the owner approved the store.
+- Anyone signed in can mark a price "looks wrong". Two different people doing so hides it from everyone else until the owner checks it, unless it is close to the usual price. Then it stays up, and the owner still hears of it.
 - One person can share up to 100 prices a day.
-- The owner gets one private page showing new names, new places and reported prices, with buttons to rename, merge, hide or restore. Without it, duplicate names would slowly break the comparisons.
+- The owner gets one private page showing new names, new places, reported prices and prices held back, with buttons to rename, merge, hide or restore. Without it, duplicate names would slowly break the comparisons.
 
 ### Accounts and privacy [my call, except that looking is open and posting needs sign-in]
 
@@ -160,6 +167,8 @@ Past receipts are listed by date with weekly totals. A shopper can fix or delete
 
 - After the first visit, the app opens without a connection and shows the last prices it loaded, with a note saying when that was.
 - Lists and receipts save on the phone straight away and are sent when the signal returns. Sending the same receipt twice must never create two.
+- Mobile data costs money. A change sends only that change and looks at the open list. All prices and old receipts are fetched again when the app opens, or when those on the phone are more than 5 minutes old.
+- If a page stops working, the app says so, offers to try again, and offers an email to the owner with the error already in it. Nothing is reported by itself, and the shopper can read the email before sending it.
 - iPhones can erase what a website has saved after about 7 days without a visit, unless it's on the home screen. The home-screen version may also start empty instead of copying what was in the browser. So anyone not signed in sees "This receipt is only on this phone. Sign in to keep it", and sees it again before adding the app to the home screen.
 - When the link is opened inside another app, such as from a group chat, the home-screen option may be missing. The app then shows how to open it in the phone's normal browser **[my call]**.
 

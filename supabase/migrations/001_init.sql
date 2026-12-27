@@ -9,6 +9,12 @@ language sql immutable security definer set search_path = '' as $$
     when u in ('piece', 'dozen') then 'piece' when u in ('bundle', 'pile', 'visit') then u end
 $$;
 
+-- How many kilos, litres or pieces one of it is, as in src/core/units.ts.
+create function unit_size(u text) returns float8
+language sql immutable security definer set search_path = '' as $$
+  select case when u in ('g', 'mL') then 0.001 when u = 'guhit' then 0.1 when u = 'lapad' then 0.375 when u = 'dozen' then 12 else 1 end
+$$;
+
 create function clean(t text) returns text
 language sql immutable security definer set search_path = '' as $$
   select btrim(regexp_replace(t, '\s+', ' ', 'g'))
@@ -122,9 +128,14 @@ create table lines (
   checked_ok boolean not null default false,
   created_at timestamptz not null default now(),
   posted_on date, -- only on a store's own price: the day the store last said so
+  -- What it is compared by: centavos for one kilo, litre, piece, bundle, pile or visit. Kept here, because working it out for every price at each visit is slow.
+  per text not null generated always as (unit_type(unit)) stored,
+  -- An amount near nothing would be an overflow, and stop everyone's prices from loading.
+  price float8 generated always as (paid_centavos / (greatest(amount, 0.000001) * unit_size(unit))) stored,
   check (posted_on is null or (amount is not null and paid_centavos is not null and place_id is not null))
 );
 create index on lines (list_id);
+create index on lines (place_id, item_id);
 
 -- A store's photos. The id is all others get: the list's own id is the store's secret code.
 create table store_photos (
@@ -155,23 +166,48 @@ alter table store_photos enable row level security;
 alter table price_reports enable row level security;
 alter table app_owner enable row level security;
 
--- Every line others may see. It names the person, so its rows are only for the two uses below: shared_prices and my_points.
-create view public_lines as
-select l.*, s.owner, coalesce(l.posted_on, s.bought_on) as priced_on
+-- Every line its person shares. This view and the next three are only for shared_prices, my_points and owner_queue, because their rows name the person.
+create view shared_lines as
+select l.*, coalesce(l.kind_id, l.item_id) as thing, s.owner, x.priced_on,
+  x.priced_on >= (select manila_today()) - case i.type when 'fresh' then 7 when 'packaged' then 30 else 90 end as is_current,
+  (select count(*) from price_reports r where r.line_id = l.id) as reports
 from lines l join lists s on s.id = l.list_id join items i on i.id = l.item_id
 join places p on p.id = l.place_id left join kinds k on k.id = l.kind_id
+cross join lateral (select coalesce(l.posted_on, s.bought_on) as priced_on) x
 where s.finished and s.shared and l.shared_on is not null and not l.hidden
   and not i.hidden and not p.hidden and not coalesce(k.hidden, false)
-  and l.amount is not null and l.paid_centavos is not null
-  and (l.checked_ok or (select count(*) from price_reports r where r.line_id = l.id) < 2);
+  and l.amount is not null and l.paid_centavos is not null;
+
+-- The middle of what at least three people last paid; for an even number of people, the two in the middle.
+-- Each counts once, or one person's many receipts could move it. Prices held back count too, so a real change of price shows once half the people pay it.
+create view usual_prices as
+select thing, per, count(*) as people,
+  percentile_disc(0.5) within group (order by price) as low, -percentile_disc(0.5) within group (order by -price) as high
+from (select distinct on (thing, per, owner) thing, per, price from shared_lines
+  where is_current order by thing, per, owner, priced_on desc, created_at desc) each_person
+group by thing, per having count(*) >= 3;
+
+-- odd: under half or over double what is usual among four people or more, and nobody else paid about the same there.
+-- Four, so two accounts cannot make an honest price look odd. A store's own price is never odd: the owner approved the store.
+create view judged_lines as
+select l.*, coalesce(l.price between u.low * 0.8 and u.high * 1.25, false) as is_usual,
+  coalesce(u.people > 3 and l.price not between u.low / 2 and u.high * 2, false) and l.posted_on is null
+  and not exists (select 1 from shared_lines o where o.place_id = l.place_id and o.item_id = l.item_id and o.thing = l.thing and o.per = l.per
+    and o.owner is distinct from l.owner and o.price between l.price / 2 and l.price * 2) as odd
+from shared_lines l left join usual_prices u on u.thing = l.thing and u.per = l.per;
+
+-- Every line others may see. Two people can hide a price, but not one that is about the usual.
+create view public_lines as
+select * from judged_lines
+where checked_ok or (not odd and (reports < 2 or is_usual));
 
 -- Never add a column here that names a person or a list.
 create view shared_prices as
-select distinct on (item_id, kind_id, place_id, unit_type(unit))
+select distinct on (item_id, kind_id, place_id, per)
   id as line_id, item_id, kind_id, place_id, amount, unit, paid_centavos, priced_on, posted_on is not null as by_store
 from public_lines
 -- On the same day, what a shopper paid says more than what the store asks.
-order by item_id, kind_id, place_id, unit_type(unit), priced_on desc, posted_on is not null, created_at desc;
+order by item_id, kind_id, place_id, per, priced_on desc, posted_on is not null, created_at desc;
 
 -- The photo others may see at each place. Never add a column here that names a person or a list.
 create view public_photos as
@@ -262,7 +298,8 @@ $$;
 
 -- Signed-in people ---------------------------------------------------------
 
-create function my_lists() returns jsonb
+-- All of them, or only the ones asked for.
+create function my_lists(p_ids uuid[] default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare me uuid := public.signed_in();
 begin
@@ -272,7 +309,8 @@ begin
     'lines', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'itemId', l.item_id, 'kindId', l.kind_id,
       'wanted', l.wanted, 'unit', l.unit, 'bought', l.amount, 'paid', l.paid_centavos, 'placeId', l.place_id,
       'ticked', l.ticked) order by l.position), '[]') from public.lines l where l.list_id = s.id)
-  ) order by s.bought_on desc, s.updated_at desc), '[]') from public.lists s where s.owner = me and s.store_place is null);
+  ) order by s.bought_on desc, s.updated_at desc), '[]') from public.lists s
+    where s.owner = me and s.store_place is null and (p_ids is null or s.id = any (p_ids)));
 end $$;
 
 create function save_list(p jsonb) returns jsonb
@@ -299,7 +337,7 @@ begin
   if stored.owner is distinct from me or stored.store_place is not null then raise exception 'not your list' using errcode = '42501'; end if;
   -- An older copy, or a phone that still has a finished receipt as its open list.
   if (p->>'updatedAt')::timestamptz < stored.updated_at or (stored.finished and not (p->>'finished')::boolean) then
-    return jsonb_build_object('held', 0);
+    return jsonb_build_object('held', 0, 'ignored', true);
   end if;
 
   update public.lists set bought_on = least((p->>'date')::date, today), shared = (p->>'shared')::boolean,
@@ -460,9 +498,10 @@ declare
 begin
   return (
     with earned as (
-      select owner, min(shared_on) as on_day from public.public_lines
-      where owner is not null and posted_on is null
-      group by owner, item_id, kind_id, place_id, public.unit_type(unit), priced_on
+      select owner, min(shared_on) as on_day from public.judged_lines
+      -- Old ones keep their point when prices rise or fall far from what was paid then.
+      where owner is not null and posted_on is null and (checked_ok or ((not odd or not is_current) and (reports < 2 or is_usual)))
+      group by owner, item_id, kind_id, place_id, per, priced_on
     ), this_month as (
       select owner, count(*) as n from earned where on_day >= month_start group by owner
     ), mine as (
@@ -598,13 +637,10 @@ begin
     'stores', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'placeId', store_place, 'approved', shared,
         'photo', public.photo_json(id, false), 'waitingPhoto', public.photo_json(id, true)) order by shared, updated_at), '[]')
       from public.lists where store_place is not null),
-    'prices', (select coalesce(jsonb_agg(jsonb_build_object('lineId', l.id, 'itemId', l.item_id, 'kindId', l.kind_id,
-        'placeId', l.place_id, 'amount', l.amount, 'unit', l.unit, 'paid', l.paid_centavos,
-        'date', coalesce(l.posted_on, s.bought_on), 'byStore', l.posted_on is not null, 'reports', r.n) order by r.n desc), '[]')
-      from (select line_id, count(*) n from public.price_reports group by line_id) r
-      join public.lines l on l.id = r.line_id join public.lists s on s.id = l.list_id
-      where s.finished and s.shared and l.shared_on is not null and not l.hidden and not l.checked_ok
-        and l.amount is not null and l.paid_centavos is not null and l.place_id is not null));
+    'prices', (select coalesce(jsonb_agg(jsonb_build_object('lineId', id, 'itemId', item_id, 'kindId', kind_id,
+        'placeId', place_id, 'amount', amount, 'unit', unit, 'paid', paid_centavos,
+        'date', priced_on, 'byStore', posted_on is not null, 'reports', reports) order by reports desc, priced_on desc), '[]')
+      from public.judged_lines where not checked_ok and (reports > 0 or (odd and is_current))));
 end $$;
 
 create function owner_rename(p_type text, p_id uuid, p_names jsonb) returns void
@@ -726,7 +762,7 @@ revoke all on all sequences in schema public from public, anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
 
 grant execute on function catalog(), store_photo(uuid) to anon, authenticated;
-grant execute on function my_lists(), save_list(jsonb), delete_list(uuid), add_item(jsonb, text), add_kind(jsonb), add_names(text, uuid, jsonb), add_place(jsonb),
+grant execute on function my_lists(uuid[]), save_list(jsonb), delete_list(uuid), add_item(jsonb, text), add_kind(jsonb), add_names(text, uuid, jsonb), add_place(jsonb),
   report_price(uuid), my_points(), my_store(), open_store(uuid), save_store_price(jsonb), remove_store_price(uuid), confirm_store_prices(),
   save_store_photo(text), remove_store_photo(),
   delete_account(), is_owner(), owner_queue(), owner_rename(text, uuid, jsonb), owner_merge(text, uuid, uuid), owner_set_hidden(text, uuid, boolean),

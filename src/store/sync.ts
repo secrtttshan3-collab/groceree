@@ -1,3 +1,4 @@
+import { REFRESH_MS } from '../config';
 import { stampAfter } from '../core/dates';
 import { resolve } from '../core/names';
 import { mergeOpen } from '../core/receipts';
@@ -46,7 +47,8 @@ function keepAdditions(lists: ShoppingList[], server: ShoppingList[], sent: Set<
   const copies = new Map(server.map(l => [l.id, l]));
   return lists.flatMap(l => {
     const copy = copies.get(l.id);
-    if (!copy || l.finished || !(l.dirty || sent.has(l.id)) || !(copy.finished || copy.updatedAt > l.updatedAt)) return [l];
+    if (!copy || l.finished || !(copy.finished || copy.updatedAt > l.updatedAt)) return [l];
+    if (!l.dirty && !sent.has(l.id)) return [copy]; // nothing was added here
     const there = new Set(copy.lines.map(x => x.id));
     const added = l.lines.filter(x => !there.has(x.id));
     if (!added.length) return [copy];
@@ -85,9 +87,20 @@ function takeCatalog(s: AppState, catalog: Catalog): AppState {
   };
 }
 
-async function exchange(r: Remote): Promise<SyncResult> {
+/** Whether the prices here will do for now: fetched a moment ago, and nothing on this phone or on its lists is newer. */
+function isFresh(s: AppState, signedIn: boolean): boolean {
+  if (!s.catalog || !s.catalogAt || Math.abs(Date.now() - Date.parse(s.catalogAt)) > REFRESH_MS) return false;
+  if (!signedIn) return true;
+  if ([s.newItems, s.newKinds, s.newPlaces, s.newNames].some(x => x.length)) return false; // these stay until the prices arrive with them
+  const known = new Set([...s.catalog.items, ...s.catalog.kinds, ...s.catalog.places].map(x => x.id));
+  return s.lists.every(l => l.finished || l.lines.every(x => [x.itemId, x.kindId, x.placeId].every(id => !id || known.has(id))));
+}
+
+/** `light`: only sends, and looks at the open list, unless the prices here are getting old. */
+async function exchange(r: Remote, light = false): Promise<SyncResult> {
   const refused = new Set<string>();
   const sent = new Set<string>();
+  let wasIgnored = false;
 
   /** One refused row stays here for next time and does not hold back the rest. */
   async function attempt(id: string, job: () => Promise<void>) {
@@ -136,8 +149,10 @@ async function exchange(r: Remote): Promise<SyncResult> {
       });
     }
 
-    if (getState().lists.some(l => l.dirty && !l.finished)) {
-      const server = await r.myLists();
+    // Only the open list: the receipts of years would cost data each time.
+    const open = getState().lists.filter(l => !l.finished).map(l => l.id);
+    if (open.length) {
+      const server = await r.myLists(open);
       await mustBeMine(r);
       update(s => ({ ...s, lists: keepAdditions(s.lists, server, new Set()) }));
     }
@@ -147,6 +162,7 @@ async function exchange(r: Remote): Promise<SyncResult> {
         const reply = await r.saveList(l);
         if (l.finished && l.shared) held = (held ?? 0) + reply.held;
         if (!l.finished) sent.add(l.id);
+        if (reply.ignored) wasIgnored = true;
         update(s => ({
           ...s, heldCount: held ?? s.heldCount,
           lists: s.lists.map(x => x.id === l.id && x.updatedAt === l.updatedAt ? { ...x, dirty: false } : x),
@@ -175,6 +191,7 @@ async function exchange(r: Remote): Promise<SyncResult> {
   try {
     const signedIn = await isMine(r);
     if (signedIn) await send();
+    if (light && !wasIgnored && isFresh(getState(), signedIn)) return refused.size ? 'failed' : 'ok';
     const catalog = await r.catalog();
     update(s => takeCatalog(s, catalog));
     if (signedIn && await receive()) await send();
@@ -187,12 +204,14 @@ async function exchange(r: Remote): Promise<SyncResult> {
 }
 
 let waiting: Promise<SyncResult> | null = null;
+let isLight = false; // the one waiting; everyone who waits for it gets at least what they asked for
 
 /** Sends what is new here and fetches what is new there. Visitors, and people whose session ended, only fetch prices. */
-export function sync(r: Remote): Promise<SyncResult> {
+export function sync(r: Remote, light = false): Promise<SyncResult> {
+  isLight = light && (isLight || !waiting);
   return waiting ??= inTurn(() => {
     waiting = null;
-    return exchange(r);
+    return exchange(r, isLight);
   });
 }
 
@@ -260,7 +279,7 @@ export function answerShare(yes: boolean): void {
 }
 
 export function startSync(r: Remote): void {
-  const go = () => { void sync(r); };
+  const go = () => { void sync(r, true); };
   let timer: ReturnType<typeof setTimeout>;
   let seen = unsent(getState());
   subscribe(() => {
@@ -272,5 +291,5 @@ export function startSync(r: Remote): void {
   });
   window.addEventListener('online', go);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(); });
-  go();
+  void sync(r); // all of it when the app opens
 }

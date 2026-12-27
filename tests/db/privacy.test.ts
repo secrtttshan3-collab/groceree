@@ -63,6 +63,15 @@ test("B cannot take over A's line using its public id", async () => {
   expect((await rpc(null, 'catalog')).prices[0]).toMatchObject({ lineId, paid: 43800 });
 });
 
+test('my_lists gives only the lists asked for, and never someone else’s', async () => {
+  const [mine, other, theirs] = [list(), list(), list()];
+  await rpc(A, 'save_list', mine);
+  await rpc(A, 'save_list', other);
+  await rpc(B, 'save_list', theirs);
+  expect((await rpc(A, 'my_lists', [mine.id, theirs.id])).map((l: any) => l.id)).toEqual([mine.id]);
+  expect(await rpc(A, 'my_lists', [])).toEqual([]);
+});
+
 test('my_lists gives back exactly what was saved', async () => {
   await rpc(A, 'save_list', receipt);
   expect(await rpc(A, 'my_lists')).toEqual([receipt]);

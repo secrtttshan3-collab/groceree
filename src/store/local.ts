@@ -1,9 +1,10 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { stampAfter, today } from '../core/dates';
 import { withOwn } from '../core/names';
+import { knownPrices } from '../core/prices';
 import { openList } from '../core/receipts';
 import { detectLang } from '../i18n/detect';
-import type { AppState, Catalog, Line, ShoppingList } from '../types';
+import type { AppState, Catalog, Line, Price, ShoppingList } from '../types';
 
 // shortcut: localStorage holds about 5 MB, move to IndexedDB if the price list outgrows it
 const KEY = 'searchmy'; // the app's first name: a new key would lose the lists already on people's phones
@@ -62,8 +63,35 @@ export function useStore<T>(pick: (s: AppState) => T): T {
 
 /** Everything the shopper can pick from. Only for screens shown once there is a catalogue. */
 export function useCatalog(): Catalog {
-  const s = useStore(x => x);
-  return useMemo(() => withOwn(s.catalog!, s), [s]);
+  const { catalog, newItems, newKinds, newPlaces, newNames } = useStore(s => s);
+  return useMemo(() => withOwn(catalog!, { newItems, newKinds, newPlaces, newNames }), [catalog, newItems, newKinds, newPlaces, newNames]);
+}
+
+/** Shared prices plus the shopper's own. Worked out again when a receipt or the catalogue changes, and not on every key typed on the open list. */
+export function useKnownPrices(): Price[] {
+  const { catalog, lists, newItems, newKinds, newPlaces } = useStore(s => s);
+  const last = useRef<ShoppingList[]>([]);
+  const receipts = lists.filter(l => l.finished);
+  if (receipts.length !== last.current.length || receipts.some((r, i) => r !== last.current[i])) last.current = receipts;
+  const same = last.current;
+  return useMemo(() => knownPrices({ catalog, lists: same, newItems, newKinds, newPlaces }), [catalog, same, newItems, newKinds, newPlaces]);
+}
+
+/** Which line is unfolded: the one added last, or tapped last. The others stay short, so that a long list fits on a few screens. */
+export function useOpenLine(lines: Line[], first: string | null = null) {
+  const [openId, setOpenId] = useState(first);
+  const [seen, setSeen] = useState(() => new Set(lines.map(l => l.id)));
+  const added = lines.filter(l => !seen.has(l.id)).map(l => l.id);
+  if (added.length) {
+    setSeen(new Set([...seen, ...added]));
+    if (added.length === 1) setOpenId(added[0]); // more at once came from another phone
+  }
+  /** For the `details` of a line. */
+  const fold = (id: string) => ({
+    open: openId === id,
+    onToggle: (e: { currentTarget: HTMLDetailsElement }) => { const { open } = e.currentTarget; setOpenId(now => open ? id : now === id ? null : now); },
+  });
+  return { openId, setOpenId, fold };
 }
 
 /** Follows an id a screen still holds from before the server gave the item, kind or place another one. */

@@ -2,11 +2,15 @@ import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { CONTACT } from './src/config.ts';
 import { en } from './src/i18n/en.ts';
 
 export default defineConfig(({ command, mode }) => {
   if (command === 'build' && !loadEnv(mode, '.').VITE_SUPABASE_URL) {
     throw new Error('VITE_SUPABASE_URL is missing. Set it in .env.local (see .env.example) before running "npm run build".');
+  }
+  if (command === 'build' && CONTACT.includes('CHANGE-ME')) {
+    throw new Error('CONTACT in src/config.ts is not filled in. The privacy notice and "Email us what went wrong" show it, so set your email address there before running "npm run build".');
   }
   return {
     plugins: [

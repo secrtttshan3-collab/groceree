@@ -43,6 +43,7 @@ const openList = () => getState().lists.find(l => !l.finished)!;
 const receipts = () => getState().lists.filter(l => l.finished);
 const tick = (name: RegExp) => screen.getByRole('checkbox', { name });
 const finishButton = () => screen.getByRole('button', { name: 'Finish and save receipt' }) as HTMLButtonElement;
+const openDetails = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByText(en.changeDetails));
 async function retype(user: ReturnType<typeof userEvent.setup>, box: HTMLElement, text: string) {
   await user.clear(box);
   await user.type(box, text);
@@ -64,6 +65,7 @@ test('a full errand: list, trip, tick, pay, receipt', async () => {
 
   await user.click(tick(/Pork, Belly/));
   const row = group('Pork, Belly');
+  await openDetails(user);
   expect((row.getByRole('combobox', { name: 'Place' }) as HTMLSelectElement).value).toBe(planned);
   await retype(user, row.getByRole('textbox', { name: 'Amount bought' }), '1.2');
   await user.type(row.getByRole('textbox', { name: 'Total paid (₱)' }), '438');
@@ -82,22 +84,64 @@ test('the price comes first, and a known place stays folded away', async () => {
   expect(screen.getByText('1 of 2 bought')).toBeTruthy();
   const row = screen.getByRole('group', { name: 'Pork, Belly' });
   expect(within(row).getAllByRole('textbox')[0]).toBe(within(row).getByRole('textbox', { name: 'Total paid (₱)' }));
-  expect(within(row).getByRole('textbox', { name: 'Amount bought' }).closest('details')).toBeNull(); // a wrong amount is a wrong price per kilo
-  expect(row.querySelector('details')!.open).toBe(false);
-  expect(row.querySelector('summary')!.textContent).toContain('Meat, Stall 9');
+  const details = within(row).getByText(en.changeDetails).closest('details')!;
+  // A wrong amount is a wrong price per kilo, and without the kind the price tells others little.
+  for (const field of [within(row).getByRole('textbox', { name: 'Amount bought' }), within(row).getByRole('combobox', { name: en.kind })]) expect(details.contains(field)).toBe(false);
+  expect(details.open).toBe(false);
+  expect(details.querySelector('summary')!.textContent).toContain('Meat, Stall 9');
+  await openDetails(user);
   await user.selectOptions(within(row).getByRole('combobox', { name: 'Place' }), '');
   await user.click(finishButton());
   expect(receipts()).toHaveLength(1);
 });
 
+test('the price to expect stays in sight while haggling, with what is paid and still to buy', async () => {
+  const user = await shopping(belly({ wanted: 2 }), eggs());
+  expect(group('Pork, Belly').getByText('Price to expect: ₱380 per kilo (Total ₱760)')).toBeTruthy();
+  expect(screen.getByText('Paid so far: ₱0')).toBeTruthy();
+  expect(screen.getByText('Still to buy: about ₱760 (not counting things with no price: 1)')).toBeTruthy();
+  await user.click(tick(/Pork/));
+  expect(group('Pork, Belly').getByText(/^Price to expect: ₱380 per kilo/)).toBeTruthy();
+  await user.type(screen.getByRole('textbox', { name: 'Total paid (₱)' }), '700');
+  expect(screen.getByText('Paid so far: ₱700')).toBeTruthy();
+  expect(screen.queryByText(/^Still to buy/)).toBeNull(); // the eggs have no price
+});
+
+test('what is bought folds into one line when the next thing is ticked', async () => {
+  const user = await shopping(belly({ ticked: true, bought: 1.2, paid: 43800 }), eggs({ ticked: true, bought: 12, paid: 9000 }), line({ id: 'l3', itemId: 'rice' }));
+  const fold = (name: string) => screen.getByRole('group', { name }).querySelector('details')!;
+  expect([fold('Pork, Belly').open, fold('Eggs').open]).toEqual([false, false]);
+  expect(fold('Pork, Belly').querySelector('summary')!.textContent).toContain('1.2 kg, ₱438');
+  await user.click(fold('Eggs').querySelector('summary')!);
+  await waitFor(() => expect(fold('Eggs').open).toBe(true));
+  await user.click(tick(/Rice/));
+  await waitFor(() => expect([fold('Eggs').open, fold('Rice').open]).toEqual([false, true]));
+});
+
+test('what holds up the receipt is unfolded', async () => {
+  const user = await shopping(belly({ ticked: true, bought: null }), eggs({ ticked: true, bought: 12, paid: 9000 }));
+  const fold = screen.getByRole('group', { name: 'Pork, Belly' }).querySelector('details')!;
+  expect(fold.open).toBe(true); // it has no price yet
+  await user.click(fold.querySelector('summary')!);
+  await waitFor(() => expect(fold.open).toBe(false));
+  await user.click(finishButton());
+  await waitFor(() => expect(fold.open).toBe(true));
+  expect(document.activeElement).toBe(group('Pork, Belly').getByRole('textbox', { name: 'Amount bought' }));
+});
+
+test('each stall is named once', async () => {
+  await shopping(belly(), line({ id: 'l3', itemId: 'tuna', placeId: 's1' }), eggs(), line({ id: 'l4', itemId: 'rice', placeId: 'A' }));
+  expect(screen.getAllByRole('heading').filter(h => h.tagName !== 'H1').map(h => h.textContent)).toEqual(['Public market', 'Meat, Stall 9', 'Dry goods, Stall 22', 'Shop A']);
+});
+
 test('without a place the details start open, because the price would not be shared', async () => {
   await shopping(belly({ ticked: true, bought: 1, placeId: null }));
-  expect(screen.getByRole('group', { name: 'Pork, Belly' }).querySelector('details')!.open).toBe(true);
+  expect(screen.getByText(en.changeDetails).closest('details')!.open).toBe(true);
 });
 
 test('details that hold up the receipt are opened', async () => {
   const user = await shopping(belly({ ticked: true, bought: 1 }));
-  const details = screen.getByRole('group', { name: 'Pork, Belly' }).querySelector('details')!;
+  const details = screen.getByText(en.changeDetails).closest('details')!;
   act(() => update(s => ({ ...s, lists: s.lists.map(l => ({ ...l, lines: l.lines.map(x => ({ ...x, placeId: 'gone' })) })) })));
   expect(details.open).toBe(false);
   await user.click(finishButton());
@@ -404,6 +448,7 @@ test('what was typed survives closing the page midway', async () => {
 
 test('a place can be cleared again', async () => {
   const user = await shopping(belly({ ticked: true, bought: 1 }));
+  await openDetails(user);
   await user.selectOptions(screen.getByRole('combobox', { name: 'Place' }), '');
   expect(openList().lines[0].placeId).toBeNull();
 });
@@ -468,6 +513,7 @@ test('a stall that turns out to exist keeps its new id in a receipt being fixed'
   await syncNow();
   await remote.addPlace(stall({ id: 'theirs', label: 'Nena' })); // someone else, since the last sync
   await user.click(screen.getByRole('button', { name: 'Fix this receipt' }));
+  await openDetails(user);
   await user.click(screen.getByRole('button', { name: 'Add a stall' }));
   await user.selectOptions(screen.getByRole('combobox', { name: 'Section' }), 'Meat');
   await user.type(screen.getByRole('textbox', { name: 'Name or number' }), 'Nena');

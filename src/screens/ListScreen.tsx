@@ -1,24 +1,49 @@
+import { Fragment, useState } from 'react';
 import { AddNames } from '../components/AddNames';
 import { Icon } from '../components/Icon';
-import { AddLine } from '../components/ItemPicker';
+import { AddLine, focusOnce } from '../components/ItemPicker';
 import { LatestPrices } from '../components/LatestPrices';
 import { KindField, NumberField, readAmount, UnitField } from '../components/LineFields';
 import { StallPhoto } from '../components/StallPhoto';
 import { itemLabel, placeLabel } from '../core/names';
 import { openList } from '../core/receipts';
 import { useT } from '../i18n';
-import { updateOpenList, useCatalog, useStore } from '../store/local';
+import { amountText } from '../i18n/units';
+import { updateOpenList, useCatalog, useOpenLine, useStore } from '../store/local';
 import type { Line } from '../types';
 
 export function ListScreen() {
   const t = useT();
+  const lang = useStore(s => s.lang);
+  const c = useCatalog();
   const { lines } = openList(useStore(s => s));
+  const { fold } = useOpenLine(lines);
+  const [removed, setRemoved] = useState<{ line: Line; at: number } | null>(null); // the last one, until this page is left
+  const remove = (line: Line) => {
+    setRemoved({ line, at: lines.indexOf(line) });
+    updateOpenList(l => ({ ...l, lines: l.lines.filter(x => x.id !== line.id) }));
+  };
+  const undo = ({ line, at }: { line: Line; at: number }) => {
+    updateOpenList(l => ({ ...l, lines: l.lines.toSpliced(at, 0, line) }));
+    setRemoved(null);
+  };
+  const putBack = removed && (
+    <li key={removed.line.id} className="removed">
+      <span role="status">{t('removed', { name: itemLabel(c, lang, removed.line.itemId, removed.line.kindId) })}</span>
+      <button type="button" ref={focusOnce} onClick={() => undo(removed)}>{t('undo')}</button>
+    </li>
+  );
   return (
     <>
       <div className="hero"><AddLine label="needItem" /></div>
+      {(lines.length > 0 || putBack) && (
+        <ul className="plain lines">
+          {lines.map((l, i) => <Fragment key={l.id}>{removed?.at === i && putBack}<ListLine line={l} fold={fold(l.id)} onRemove={() => remove(l)} /></Fragment>)}
+          {removed && removed.at >= lines.length && putBack}
+        </ul>
+      )}
       {lines.length > 0 && (
         <>
-          <ul className="plain">{lines.map(l => <ListLine key={l.id} line={l} />)}</ul>
           {/* Always in sight while the list grows. */}
           <a className="button wide primary next" href="#trips"><b aria-hidden="true">{lines.length}</b>{t('seeTrips')}</a>
           <p><a className="button wide" href="#shop">{t('startShopping')}</a></p>
@@ -31,7 +56,8 @@ export function ListScreen() {
   );
 }
 
-function ListLine({ line }: { line: Line }) {
+/** One short row, until it is tapped. */
+function ListLine({ line, fold, onRemove }: { line: Line; fold: ReturnType<ReturnType<typeof useOpenLine>['fold']>; onRemove: () => void }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
@@ -42,18 +68,24 @@ function ListLine({ line }: { line: Line }) {
 
   return (
     <li>
-      <fieldset className="line">
-        <legend>{itemLabel(c, lang, line.itemId, null)}</legend>
-        <div className="actions">
-          {/* An unclear amount keeps the last good one. */}
-          <NumberField label={t('howMuch')} bad={t('badAmount')} text={String(line.wanted)} read={readAmount}
-            onChange={wanted => { if (wanted !== null) change({ wanted }); }} />
-          <UnitField line={line} onChange={changeWhat} />
-          <KindField line={line} onChange={changeWhat} />
-          <button type="button" className="quiet" onClick={() => updateOpenList(l => ({ ...l, lines: l.lines.filter(x => x.id !== line.id) }))}>{t('remove')}</button>
-        </div>
-        <AddNames itemId={line.itemId} kindId={line.kindId} />
-        {line.placeId && <><p>{t('buyAt', { place: placeLabel(c.places, line.placeId) })}</p><StallPhoto placeId={line.placeId} /></>}
+      <fieldset className="line" aria-label={itemLabel(c, lang, line.itemId, null)}>
+        <details {...fold}>
+          <summary>
+            <strong className="name">{itemLabel(c, lang, line.itemId, line.kindId)}</strong>
+            <span>{amountText(t, line.wanted, line.unit)}</span>
+            {line.placeId && <span className="small">{t('buyAt', { place: placeLabel(c.places, line.placeId) })}</span>}
+          </summary>
+          <div className="actions">
+            {/* An unclear amount keeps the last good one. */}
+            <NumberField label={t('howMuch')} bad={t('badAmount')} text={String(line.wanted)} read={readAmount}
+              onChange={wanted => { if (wanted !== null) change({ wanted }); }} />
+            <UnitField line={line} onChange={changeWhat} />
+            <KindField line={line} onChange={changeWhat} />
+          </div>
+          <AddNames itemId={line.itemId} kindId={line.kindId} />
+          {line.placeId && <StallPhoto placeId={line.placeId} />}
+        </details>
+        <button type="button" className="quiet" onClick={onRemove}>{t('remove')}</button>
       </fieldset>
     </li>
   );

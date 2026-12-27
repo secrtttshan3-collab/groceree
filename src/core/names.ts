@@ -47,6 +47,12 @@ export function resolve(id: string, all: { id: string; mergedInto: string | null
   return id;
 }
 
+/** `resolve` for many ids: looks through the rows only once. */
+export function resolver(all: { id: string; mergedInto: string | null }[]): (id: string) => string {
+  const merged = all.filter(x => x.mergedInto);
+  return id => merged.length ? resolve(id, merged) : id;
+}
+
 const row = <T extends { id: string; mergedInto: string | null }>(id: string, all: T[]): T | undefined => {
   const now = resolve(id, all);
   return all.find(x => x.id === now);

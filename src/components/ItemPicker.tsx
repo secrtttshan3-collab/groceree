@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { itemLabel, plain, resolve, searchable, searchItems, similar } from '../core/names';
+import { isListEmpty } from '../core/receipts';
 import { useT, type Key } from '../i18n';
 import { addLine, update, useCatalog, useNewId, useStore } from '../store/local';
 import type { Item, ItemType, Kind, Line, Unit } from '../types';
@@ -33,9 +34,13 @@ export function AddLine({ label, part }: { label: Key; part?: Partial<Line> }) {
   const now = useNewId();
   const [added, setAdded] = useState<[string, string | null] | null>(null);
   const add = (itemId: string, kindId: string | null) => { addLine(itemId, kindId, part); setAdded([itemId, kindId]); };
+  const [isFolded] = useState(!useStore(isListEmpty)); // only at first, or the first tap would move what is under the finger
+  const common = <CommonItems onPick={add} />;
   return (
     <>
-      <ItemPicker label={label} onPick={add}><CommonItems onPick={add} /></ItemPicker>
+      <ItemPicker label={label} onPick={add}>
+        {isFolded ? <details className="more"><summary><strong>{t('commonItems')}</strong></summary>{common}</details> : common}
+      </ItemPicker>
       <p role="status">{added && t('itemAdded', { name: itemLabel(c, lang, now(added[0]), added[1] && now(added[1])) })}</p>
     </>
   );

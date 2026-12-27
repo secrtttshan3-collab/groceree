@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { CrashGuard } from './components/CrashGuard';
 import { FirstLoad } from './components/FirstLoad';
 import { Icon } from './components/Icon';
 import { InstallHint } from './components/InstallHint';
@@ -37,7 +38,7 @@ export function App({ remote }: { remote: Remote }) {
   const isEmpty = useStore(isListEmpty);
   const unsaved = useStore(saveFailed);
   const hash = useSyncExternalStore(onHash, () => location.hash.slice(1));
-  const [name, about] = hash.split('/'); // "prices/<item>", "shop/<line>", "receipts/<receipt>"
+  const [name, about, kind] = hash.split('/'); // "prices/<item>/<kind>", "shop/<line>", "receipts/<receipt>"
   const page = Object.hasOwn(OTHER_PAGES, name) ? name : TABS.find(([id]) => id === name)?.[0] ?? 'list';
   const title = page === 'list' && isEmpty ? (isNew ? 'pitch' : 'promise') : OTHER_PAGES[page] ?? TABS.find(([id]) => id === page)![1];
   const heading = useRef<HTMLHeadingElement>(null);
@@ -60,19 +61,22 @@ export function App({ remote }: { remote: Remote }) {
       <main>
         {/* A new heading for each page: focusing one that already has the focus would not scroll to it. */}
         <h1 key={page} ref={heading} tabIndex={-1}>{t(title)}</h1>
-        {page === 'list' && isNew && <p className="hero">{t('pitchMore')}</p>}
-        {NEEDS_CATALOG.includes(page) && !hasCatalog && <FirstLoad remote={remote} />}
-        {page === 'list' && hasCatalog && <ListScreen />}
-        {page === 'list' && <InstallHint />}
-        {page === 'trips' && hasCatalog && <TripsScreen remote={remote} />}
-        {page === 'shop' && hasCatalog && <ShopScreen />}
-        {page === 'prices' && hasCatalog && <PricesScreen remote={remote} itemId={about} />}
-        {page === 'map' && hasCatalog && <MapScreen remote={remote} />}
-        {page === 'receipts' && hasCatalog && <ReceiptsScreen justSaved={about} />}
-        {page === 'store' && hasCatalog && <StoreScreen remote={remote} />}
-        {page === 'account' && <AccountScreen remote={remote} />}
-        {page === 'privacy' && <PrivacyScreen />}
-        {page === 'owner' && <OwnerScreen remote={remote} />}
+        {/* One for each page, so the tabs lead away from a broken one. */}
+        <CrashGuard key={`guard-${page}`}>
+          {page === 'list' && isNew && <p className="hero">{t('pitchMore')}</p>}
+          {NEEDS_CATALOG.includes(page) && !hasCatalog && <FirstLoad remote={remote} />}
+          {page === 'list' && hasCatalog && <ListScreen />}
+          {page === 'list' && <InstallHint />}
+          {page === 'trips' && hasCatalog && <TripsScreen remote={remote} />}
+          {page === 'shop' && hasCatalog && <ShopScreen lineId={about} />}
+          {page === 'prices' && hasCatalog && <PricesScreen remote={remote} itemId={about} kindId={kind} />}
+          {page === 'map' && hasCatalog && <MapScreen remote={remote} />}
+          {page === 'receipts' && hasCatalog && <ReceiptsScreen justSaved={about} />}
+          {page === 'store' && hasCatalog && <StoreScreen remote={remote} />}
+          {page === 'account' && <AccountScreen remote={remote} />}
+          {page === 'privacy' && <PrivacyScreen />}
+          {page === 'owner' && <OwnerScreen remote={remote} />}
+        </CrashGuard>
       </main>
       <nav>
         {TABS.map(([id, key]) => (
