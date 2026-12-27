@@ -46,12 +46,14 @@ export function AccountScreen({ remote }: { remote: Remote }) {
           <p role="status">{t('signedIn')}</p>
           <ShareQuestion />
           {known?.user && <MyPoints remote={remote} />}
-          {known?.owner && <p><a className="button" href="#owner">{t('ownerTitle')}</a></p>}
           <SignOut remote={remote} onUnsent={checkAgain} />
           <DeleteAccount remote={remote} onDeleted={setDeleted} />
         </>}
-      <p><a className="button" href="#store">{t('storeLink')}</a></p>
-      <p><a className="button" href="#privacy">{t('privacyLink')}</a></p>
+      <ul className="plain rows">
+        {accountId && !over && known?.owner && <li><a className="button row" href="#owner">{t('ownerTitle')}</a></li>}
+        <li><a className="button row" href="#store">{t('storeLink')}</a></li>
+        <li><a className="button row" href="#privacy">{t('privacyLink')}</a></li>
+      </ul>
     </>
   );
 }
@@ -174,7 +176,7 @@ function MyPoints({ remote }: { remote: Remote }) {
   const at = RANKS.findIndex(([needed]) => total >= needed);
   const next = RANKS[at - 1];
   return (
-    <section className="card">
+    <section>
       <h2>{t('pointsTitle')}</h2>
       <p><strong>{t(RANKS[at][1])}</strong></p>
       <p>{t('pointsTotal', { n: total })}</p>

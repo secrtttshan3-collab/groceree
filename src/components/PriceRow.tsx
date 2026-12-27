@@ -9,6 +9,7 @@ import type { Remote } from '../store/remote';
 import type { Price } from '../types';
 import { useAction } from '../useAction';
 import { usePerUnit } from './Bought';
+import { Icon } from './Icon';
 import { Money } from './Money';
 
 /** Every price whose item, kind and place can be shown, under its merged names. */
@@ -22,7 +23,7 @@ export function useShownPrices(): Price[] {
   }, [known, c]);
 }
 
-export function PriceRow({ price: p, remote }: { price: Price; remote: Remote }) {
+export function PriceRow({ price: p, best, remote }: { price: Price; best?: boolean; remote: Remote }) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
@@ -31,7 +32,7 @@ export function PriceRow({ price: p, remote }: { price: Price; remote: Remote })
   const day = today();
   const old = !isCurrent(p, c.items.find(i => i.id === p.itemId)!.type, day);
   return (
-    <li className="entry">
+    <li className={best ? 'entry best' : 'entry'}>
       <div id={id} className={old ? 'old' : undefined}>
         <strong className="tag"><Money>{perUnit(unitPrice(p), p.unit)}</Money></strong>{old && <> (<strong>{t('oldPrice')}</strong>)</>}
         <div>{itemLabel(c, lang, p.itemId, p.kindId)}</div>
@@ -61,7 +62,7 @@ function LooksWrong({ lineId, about, remote }: { lineId: string; about: string; 
   if (marked) return <p role="status">{t('markedWrong')}</p>;
   return (
     <>
-      <button type="button" className="quiet" disabled={busy} aria-describedby={about} onClick={report}>{t('looksWrong')}</button>
+      <button type="button" className="flag" disabled={busy} aria-label={t('looksWrong')} title={t('looksWrong')} aria-describedby={about} onClick={report}><Icon name="flag" /></button>
       {refused && <p role="alert" className="banner">{t('signInToReport')} <a className="button" href="#account">{t('account')}</a></p>}
       {error && <p role="alert" className="banner">{t(error)}</p>}
     </>

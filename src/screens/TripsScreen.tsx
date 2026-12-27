@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Money } from '../components/Money';
 import { PricesLoaded } from '../components/PricesLoaded';
@@ -75,11 +75,9 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
     <details>
       <summary className="sum trip">
         <h2>{t(SIZES[trip.size])}</h2>
-        {/* One bag for each stop, which the names below say in words. */}
-        <span className="bags" aria-hidden="true">{trip.stops.map(s => <Icon key={s.stopId} name="bag" />)}</span>
         <strong className="tag"><Money>{t('totalIs', { amount: formatPesos(trip.total) })}</Money></strong>
         {trip.saves !== null && <strong className="save">{t('saves', { amount: formatPesos(trip.saves) })}</strong>}
-        <span className="full">{trip.stops.map(stopName).join(' + ')}{trip.metres !== null && <span className="small">{distanceText(t, trip.metres)}</span>}</span>
+        <span className="full route">{trip.stops.map((s, i) => <Fragment key={s.stopId}>{i > 0 && <span> + </span>}<b>{stopName(s)}</b></Fragment>)}{trip.metres !== null && <span className="small">{distanceText(t, trip.metres)}</span>}</span>
         {kinds && <span className="full">{t('kindUsed', { names: kinds })}</span>}
         {missing && <span className="full">{t('missing', { names: missing })}</span>}
       </summary>
@@ -88,7 +86,7 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
           <li key={s.stopId}>
             <h3>{i + 1}. {stopName(s)}</h3>
             {s.stopId !== 'market' && <StallPhoto placeId={s.stopId} />}
-            <a className="button" target="_blank" rel="noreferrer"
+            <a className="button quiet" target="_blank" rel="noreferrer"
               href={`https://www.google.com/maps/dir/?api=1&destination=${s.at.lat},${s.at.lng}`}>{t('directions', { place: stopName(s) })}</a>
             <ul className="plain">
               {s.lines.map(({ lineId, price, cost }) => {
@@ -96,7 +94,7 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
                 return (
                   <li key={lineId} className="entry">
                     {/* For "any kind", the kind this price is for. */}
-                    <strong>{itemLabel(c, lang, l.itemId, l.kindId ?? price.kindId)}</strong>, {amountText(t, l.wanted, l.unit)}: <strong>{formatPesos(cost)}</strong>
+                    <div className="cost"><span><strong>{itemLabel(c, lang, l.itemId, l.kindId ?? price.kindId)}</strong>, {amountText(t, l.wanted, l.unit)}</span> <strong>{formatPesos(cost)}</strong></div>
                     {s.stopId === 'market' && <><div>{placeLabel(c.places, price.placeId)}</div><StallPhoto placeId={price.placeId} /></>}
                     <div>{sizeText(t, price)}, {ageText(t, price, day)}</div>
                   </li>

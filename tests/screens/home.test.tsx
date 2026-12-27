@@ -93,7 +93,7 @@ test('the last thing on the list can be put back too', async () => {
 test('each thing on the list is one short row, and only one is open', async () => {
   const user = await open('list', { lines: ['pork', 'rice'].map(id => line({ id, itemId: id, wanted: 2 })) });
   const fold = (name: string) => screen.getByRole('group', { name }).querySelector('details')!;
-  expect([fold('Pork'), fold('Rice')].map(d => [d.open, d.querySelector('summary')!.textContent])).toEqual([[false, 'Pork2 kg'], [false, 'Rice2 kg']]);
+  expect([fold('Pork'), fold('Rice')].map(d => [d.open, d.querySelector('summary')!.textContent])).toEqual([[false, 'Pork2 kgfrom ₱360 per kilo'], [false, 'Rice2 kgfrom ₱50 per kilo']]);
   await user.click(fold('Pork').querySelector('summary')!);
   await waitFor(() => expect(fold('Pork').open).toBe(true));
   await user.click(fold('Rice').querySelector('summary')!);

@@ -64,7 +64,7 @@ export function MarketMap({ market, pins, chosen, within, onPin, onTap }: Props)
   return (
     <>
       {/* Above the map: below it, the credit can be off the screen. */}
-      <p><a className="button" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">{TILE_CREDIT}</a></p>
+      <a className="button quiet credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">{TILE_CREDIT}</a>
       <div ref={box} className="map" role="group" aria-label={t('tabMap')} />
       {failed && <p role="alert" className="banner">{t('mapFailed')}</p>}
     </>

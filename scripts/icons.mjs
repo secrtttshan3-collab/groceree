@@ -1,4 +1,4 @@
-// Draws the app icons (a woven bayong on teal) into public/. Run: node scripts/icons.mjs
+// Draws the app icons (a stall's price card with a ₱ on it) into public/. Run: node scripts/icons.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
@@ -11,20 +11,21 @@ const chunk = (type, data) => {
   return out;
 };
 
-const TEAL = [0x00, 0x5f, 0x68], PINK = [0xff, 0x9d, 0xbb], WHITE = [0xff, 0xff, 0xff];
+const AUBERGINE = [0x4a, 0x19, 0x42], MANGO = [0xff, 0xcd, 0x38];
 
 // x and y run from 0 to 1; `scale` pulls the drawing inside the maskable safe circle.
 const colour = (x, y, scale) => {
   const u = (x - 0.5) / scale + 0.5, v = (y - 0.5) / scale + 0.5;
-  if (v < 0.4) { // two handles, the pink one in front
-    const on = middle => { const r = Math.hypot((u - middle) / 0.2, (v - 0.4) / 0.25); return r > 0.84 && r < 1; };
-    return on(0.46) ? PINK : on(0.54) ? WHITE : TEAL;
-  }
-  // The body is narrower at the bottom. White straps go across, with a gap above and below; pink ones go down, with a gap on each side.
-  const across = ((u - 0.5) / (0.34 - (v - 0.4) * 0.16) + 1) * 2, down = (v - 0.4) / 0.15;
-  if (across < 0 || across >= 4 || down < 0 || down >= 3) return TEAL;
-  const isAcross = (Math.floor(across) + Math.floor(down)) % 2 === 0, inStrap = (isAcross ? down : across) % 1;
-  return inStrap < 0.1 || inStrap > 0.9 ? TEAL : isAcross ? WHITE : PINK;
+  const inBox = (left, top, right, bottom, r) => {
+    const dx = Math.max(left + r - u, u - right + r, 0), dy = Math.max(top + r - v, v - bottom + r, 0);
+    return u >= left && u <= right && v >= top && v <= bottom && Math.hypot(dx, dy) <= r;
+  };
+  if (!inBox(0.2, 0.14, 0.8, 0.86, 0.07)) return AUBERGINE;
+  const bowl = Math.hypot(Math.max(u - 0.5, 0), v - 0.425);
+  const inBowl = u >= 0.38 && bowl <= 0.155 && (bowl >= 0.075 || u < 0.46);
+  const isPeso = (inBowl && u <= 0.5 ? v >= 0.27 && v <= 0.58 && (u < 0.46 || Math.abs(v - 0.425) >= 0.075) : inBowl)
+    || inBox(0.38, 0.27, 0.46, 0.74, 0) || inBox(0.3, 0.365, 0.7, 0.405, 0) || inBox(0.3, 0.445, 0.7, 0.485, 0);
+  return isPeso ? AUBERGINE : MANGO;
 };
 
 function png(size, scale) {

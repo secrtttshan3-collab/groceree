@@ -65,9 +65,26 @@ function Months({ receipts }: { receipts: ShoppingList[] }) {
   const name = (month: string) => new Date(month).toLocaleDateString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
     <details className="month">
-      <summary>{now}</summary>
+      <summary>{now}<MonthColumns months={months} day={day} /></summary>
       <ul className="plain">{others.map(m => <li key={m.month}>{`${name(m.month)}: ${formatPesos(m.total)}`}</li>)}</ul>
     </details>
+  );
+}
+
+const COLUMNS = 6;
+
+/** The last six months, with a gap for one without shopping. The list that unfolds has the amounts. */
+function MonthColumns({ months, day }: { months: ReturnType<typeof monthTotals>; day: string }) {
+  const lang = useStore(s => s.lang);
+  const [year, month] = day.split('-').map(Number);
+  const shown = Array.from({ length: COLUMNS }, (_, i) => new Date(Date.UTC(year, month - COLUMNS + i, 1)));
+  const totals = shown.map(d => months.find(m => m.month === d.toISOString().slice(0, 7))?.total ?? 0);
+  if (totals.filter(Boolean).length < 2) return null; // one column says nothing
+  const most = Math.max(...totals);
+  return (
+    <span className="columns" aria-hidden="true">
+      {shown.map((d, i) => <span key={i}><i style={{ height: `${totals[i] / most * 100}%` }} />{d.toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' })}</span>)}
+    </span>
   );
 }
 
@@ -123,7 +140,7 @@ function Receipt({ receipt: r, receipts, prices, startOpen }: ReceiptProps) {
       </summary>
       {wasOpened && (mode === 'edit' ? <EditReceipt receipt={r} onClose={() => setMode(null)} /> : (
         <>
-          <ul className="plain">{r.lines.map(l => <ReceiptLine key={l.id} line={l} last={lastPaid(receipts, l, r)} date={r.date} prices={prices} />)}</ul>
+          <div className="paper"><ul className="plain">{r.lines.map(l => <ReceiptLine key={l.id} line={l} last={lastPaid(receipts, l, r)} date={r.date} prices={prices} />)}</ul></div>
           {earlier.length > 0 && (isComparing ? <CompareRuns receipt={r} earlier={earlier} />
             : <button type="button" onClick={() => setIsComparing(true)}>{t('compareRuns')}</button>)}
           <p>{t('personalRecord')}</p>
@@ -167,8 +184,10 @@ function ReceiptLine({ line: l, last, date, prices }: { line: Line; last: number
   const place = tip && placeLabel(c.places, tip.price.placeId);
   return (
     <li className="entry">
-      <strong>{itemLabel(c, lang, l.itemId, l.kindId)}</strong>, {amountText(t, l.bought ?? l.wanted, l.unit)}:{' '}
-      <strong>{l.paid === null ? t('blankPrice') : formatPesos(l.paid)}</strong>
+      <div className="cost">
+        <span><strong>{itemLabel(c, lang, l.itemId, l.kindId)}</strong>, {amountText(t, l.bought ?? l.wanted, l.unit)}</span>{' '}
+        <strong>{l.paid === null ? t('blankPrice') : formatPesos(l.paid)}</strong>
+      </div>
       {price !== null && <div>{priceText(price, l.unit)}{last !== null && ` (${t('lastTime', { price: priceText(last, l.unit) })})`}</div>}
       {l.placeId && <div>{placeLabel(c.places, l.placeId)}</div>}
       {tip && place && (
