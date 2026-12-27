@@ -9,6 +9,7 @@
   --brand: #4a1942; --mango: #ffcd38; --soft: #595959; --line: #e0e0e0; --fill: #f0f0f0; --field: #858585; }
 body { margin: 0; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 main { padding: 0 var(--gut) 1rem; overflow-wrap: anywhere; }
+.banner + main { padding-top: 0.8125rem; } /* the block of colour stays clear of a warning over it */
 
 /* One block of colour: the page's name, and what comes first under it. It ends in a woven edge, as a banig does; the header's own is covered by a block under it. */
 header, .hero > div > .field:first-child, main > div:first-child > .field:first-child, p.hero, .month { color: #fff; background: var(--woven) var(--brand); }
@@ -33,7 +34,7 @@ h2 { margin: 1.5rem 0 0.25rem; font-size: 1.1875rem; }
 h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
 #picked { font-size: 1.5rem; }
 /* A thick grey rule from edge to edge parts what is on a page. */
-main > :is(h2, section), main > div > h2 { margin: 1.25rem calc(-1 * var(--gut)) 0; padding: 1rem var(--gut) 0; border-top: 0.5rem solid var(--fill); }
+main > :is(h2, section), main > div:not(.month) > h2 { margin: 1.25rem calc(-1 * var(--gut)) 0; padding: 1rem var(--gut) 0; border-top: 0.5rem solid var(--fill); }
 main > section:first-child { margin-top: 0; border-top: 0; }
 section > h2:first-child { margin-top: 0; }
 .small { display: block; font-size: 0.8125rem; line-height: 1.4; }
@@ -180,7 +181,8 @@ details[open] > summary > :is(h2, .date)::after, .line > details[open] > summary
 .route > span:not(.small) { position: absolute; opacity: 0; } /* the "+", for screen readers */
 .route > .small { padding-inline-start: 1.875rem; }
 .route { counter-reset: stop; margin-top: 0.25rem; }
-.month { margin: -0.8125rem calc(-1 * var(--gut)) 0; padding: 0.3125rem var(--gut) 1.5rem; border: 0; }
+.month { margin: 1rem calc(-1 * var(--gut)) 0; padding: 0.75rem var(--gut) 1.5rem; border: 0; }
+.month:first-child { margin-top: -0.8125rem; padding-top: 0.3125rem; } /* part of the header, unless a thank-you comes first */
 .month b { color: #fff; }
 .month + section { margin-top: 0; }
 .month h2 { display: flex; align-items: baseline; margin: 0; font-size: 1.0625rem; font-weight: 600; }
