@@ -40,7 +40,8 @@ export function App({ remote }: { remote: Remote }) {
   const hash = useSyncExternalStore(onHash, () => location.hash.slice(1));
   const [name, about, kind] = hash.split('/'); // "prices/<item>/<kind>", "shop/<line>", "receipts/<receipt>"
   const page = Object.hasOwn(OTHER_PAGES, name) ? name : TABS.find(([id]) => id === name)?.[0] ?? 'list';
-  const title = page === 'list' && isEmpty ? (isNew ? 'pitch' : 'promise') : OTHER_PAGES[page] ?? TABS.find(([id]) => id === page)![1];
+  const isIntro = page === 'list' && isEmpty; // says what the app is for, instead of the page's name
+  const title = isIntro ? (isNew ? 'pitch' : 'promise') : OTHER_PAGES[page] ?? TABS.find(([id]) => id === page)![1];
   const heading = useRef<HTMLHeadingElement>(null);
   useStorePhotos(remote, useStore(s => openList(s).lines.map(l => l.placeId).join()));
 
@@ -51,16 +52,16 @@ export function App({ remote }: { remote: Remote }) {
   return (
     <>
       <header>
-        <strong>{t('appName')}</strong>
+        {isIntro && <strong>{t('appName')}</strong>}
+        {/* A new heading for each page: focusing one that already has the focus would not scroll to it. */}
+        <h1 key={page} ref={heading} tabIndex={-1}>{t(title)}</h1>
         <select aria-label={t('language')} value={lang} onChange={e => update(s => ({ ...s, lang: e.target.value as Lang }))}>
           {LANGS.map(([id, key]) => <option key={id} value={id} lang={id}>{t(key)}</option>)}
         </select>
-        <a className="button" href="#account" aria-current={page === 'account' ? 'page' : undefined}><Icon name="account" />{t('account')}</a>
+        <a className="button" href="#account" aria-label={t('account')} aria-current={page === 'account' ? 'page' : undefined}><Icon name="account" /></a>
       </header>
       {unsaved && <p role="alert" className="banner">{t('saveFailed')}</p>}
       <main>
-        {/* A new heading for each page: focusing one that already has the focus would not scroll to it. */}
-        <h1 key={page} ref={heading} tabIndex={-1}>{t(title)}</h1>
         {/* One for each page, so the tabs lead away from a broken one. */}
         <CrashGuard key={`guard-${page}`}>
           {page === 'list' && isNew && <p className="hero">{t('pitchMore')}</p>}

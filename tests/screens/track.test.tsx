@@ -85,6 +85,15 @@ test('this month is on top, with earlier months inside', async () => {
   expect(within(months).getByText(/2025: ₱50$/)).toBeTruthy();
 });
 
+test('the last six months are drawn once two of them have shopping', async () => {
+  const day = today();
+  const before = addDays(`${day.slice(0, 7)}-01`, -1);
+  await open('receipts', { lists: [latest(), list({ finished: true, date: before, lines: [line({ itemId: 'rice', bought: 1, paid: 23800 })] })] });
+  expect([...document.querySelectorAll<HTMLElement>('.columns i')].map(i => i.style.height)).toEqual(['0%', '0%', '0%', '0%', '50%', '100%']);
+  act(() => update(s => ({ ...s, lists: s.lists.filter(l => l.date !== before) })));
+  expect(document.querySelector('.columns')).toBeNull();
+});
+
 test('buy these again fills the list and opens it', async () => {
   const user = await open('receipts', { lists: [latest()] });
   await user.click(screen.getByRole('button', { name: 'Buy these again' }));

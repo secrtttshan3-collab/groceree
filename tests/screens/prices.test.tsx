@@ -99,6 +99,24 @@ test('pork shows every kind, cheapest first, with age and size', async () => {
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Pork' }));
 });
 
+test('the lowest and highest price are shown over the list, without old ones', async () => {
+  const { user } = await open('prices');
+  await look(user, 'pork', 'Pork');
+  expect(document.querySelector('.beam')!.textContent).toBe('Lowest ₱300Highest ₱380');
+  expect([...document.querySelectorAll('.best')].map(x => x.textContent)).toEqual([expect.stringContaining('Pork, Ribs')]);
+  await user.click(screen.getByRole('link', { name: en.allPrices }));
+  await look(user, 'bugas', 'Rice'); // only one price
+  expect(document.querySelector('.beam, .best')).toBeNull();
+});
+
+test('with three prices the usual one is shown too', async () => {
+  const own = list({ finished: true, date: DAY, lines: [line({ itemId: 'pork', placeId: 's1', bought: 1, paid: 32000 })] });
+  const { user } = await open('prices', { state: { lists: [list({}), own] } });
+  await look(user, 'pork', 'Pork');
+  expect(document.querySelector('.beam')!.textContent).toBe('Lowest ₱300Highest ₱380Usual ₱320');
+  expect([...document.querySelectorAll<HTMLElement>('.beam [style]')].map(x => x.style.getPropertyValue('--at')).filter(x => +x < 0 || +x > 1)).toEqual([]);
+});
+
 test('each price shows the size it came from', async () => {
   const { user } = await open('prices');
   await look(user, 'bugas', 'Rice');
@@ -225,7 +243,7 @@ test('map text keeps the size of the page, though the Leaflet styles load later'
   const css = styles + leafletStyles;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
   document.body.insertAdjacentHTML('beforeend', '<div class="map leaflet-container"></div>');
-  expect(getComputedStyle(document.querySelector('.map')!).fontSize).toBe('18px');
+  expect(getComputedStyle(document.querySelector('.map')!).fontSize).toBe('17px');
   document.head.lastElementChild!.remove();
   document.body.lastElementChild!.remove();
 });

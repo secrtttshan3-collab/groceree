@@ -71,6 +71,13 @@ export function expectedCosts(lines: Line[], prices: Price[], c: Catalog, today:
   return best;
 }
 
+/** The lowest price for each line anywhere, by the line's id. A line nobody has a price for is left out. */
+export function lowestCosts(lines: Line[], prices: Price[], c: Catalog, today: string): Map<string, TripLine> {
+  const best = new Map<string, TripLine>();
+  for (const { offer } of findOffers(lines, prices, c, today)) keepBest(best, offer);
+  return best;
+}
+
 function draft(lineIds: string[], stopFor: (lineId: string) => Stop | undefined): Draft {
   const stops = new Map<string, TripStop>();
   const missing: string[] = [];
