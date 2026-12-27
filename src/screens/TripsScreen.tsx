@@ -66,6 +66,8 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
   const t = useT();
   const lang = useStore(s => s.lang);
   const c = useCatalog();
+  const kinds = trip.stops.flatMap(s => s.lines).filter(x => x.price.kindId && !lines.get(x.lineId)!.kindId)
+    .map(({ price }) => itemLabel(c, lang, price.itemId, price.kindId)).join('; ');
   const stopName = (s: TripStop) => s.stopId === 'market' ? c.market.name : placeLabel(c.places, s.stopId);
 
   return (
@@ -77,6 +79,7 @@ function TripCard({ trip, lines, missing, day, onStart }: CardProps) {
         <strong className="tag"><Money>{t('totalIs', { amount: formatPesos(trip.total) })}</Money></strong>
         {trip.saves !== null && <strong className="save">{t('saves', { amount: formatPesos(trip.saves) })}</strong>}
         <span className="full">{trip.stops.map(stopName).join(' + ')}{trip.metres !== null && <span className="small">{distanceText(t, trip.metres)}</span>}</span>
+        {kinds && <span className="full">{t('kindUsed', { names: kinds })}</span>}
         {missing && <span className="full">{t('missing', { names: missing })}</span>}
       </summary>
       <ol className="plain">

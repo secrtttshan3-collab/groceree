@@ -1,10 +1,13 @@
-import type { ItemType } from './types';
+import type { ItemType, UnitType } from './types';
 
 export const EXPIRY_DAYS: Record<ItemType, number> = { fresh: 7, packaged: 30, service: 90 };
 export const SHOP_RADIUS_M = 3000;
 export const DAILY_PRICE_LIMIT = 100;
 export const REPORTERS_TO_HIDE = 2;
 export const USUAL_PRICE_MIN = 3;
+export const BULK: Partial<Record<UnitType, number>> = { kilo: 10, litre: 10, piece: 24 }; // a price for this much or more, like a sack, counts only for someone who wants as much
+export const WALK_M = 500; // a stop farther than this from the last one needs a ride
+export const RIDE_COST = 2000; // centavos, one jeepney or tricycle ride: a farther stop must save more than this
 export const TIP_MIN_SAVING = 100; // centavos
 export const PHOTO_MAX_SIDE = 800; // pixels
 export const PHOTO_MAX_BYTES = 150 * 1024; // the server refuses more

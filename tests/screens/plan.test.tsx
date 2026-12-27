@@ -214,9 +214,20 @@ test('names missing items and items with no price yet', async () => {
   const catalog = design();
   catalog.prices = catalog.prices.filter(p => p.itemId !== 'soap' || p.placeId === 'A');
   await open({ lang: 'en', page: 'trips', catalog, lines: [...errand(), line({ itemId: 'fish' })] });
-  expect(trip('One stop').textContent).toContain('Does not have: Soap');
+  expect(trip('One stop').textContent).toContain('No price here for the amount you need: Soap');
   expect(trip('Two stops').textContent).not.toContain('saves');
   expect(screen.getByText(/^No price yet/).textContent).toContain('Fish');
+});
+
+test('a trip says which kind it priced when any kind will do', async () => {
+  const lines = errand().map((l, i) => i ? l : { ...l, kindId: null });
+  await open({ lang: 'en', page: 'trips', lines });
+  expect(trip('One stop').querySelector('summary')!.textContent).toContain('You chose any kind, so this total uses: Pork, Belly');
+});
+
+test('no such note when the kind was chosen', async () => {
+  await open({ lang: 'en', page: 'trips', lines: errand() });
+  expect(trip('One stop').textContent).not.toContain('any kind');
 });
 
 test('what is already bought is not planned again', async () => {

@@ -1,7 +1,8 @@
+import { RIDE_COST, WALK_M } from '../config';
 import type { Catalog, LatLng, Line, Price, ShoppingList } from '../types';
 import { metres } from './geo';
 import { resolve } from './names';
-import { isCurrent, unitPrice } from './prices';
+import { canCount, isCurrent, unitPrice } from './prices';
 import { toBase, unitType } from './units';
 
 export interface TripLine { lineId: string; price: Price; cost: number }
@@ -27,17 +28,21 @@ function findStops(lines: Line[], prices: Price[], c: Catalog, today: string): S
   const places = new Map(c.places.map(p => [p.id, p]));
   const wanted = lines.map(l => ({ ...l, itemId: resolve(l.itemId, c.items), kindId: l.kindId && resolve(l.kindId, c.kinds) }));
   const stops = new Map<string, Stop>();
-  for (const raw of prices) {
-    const price = { ...raw, itemId: resolve(raw.itemId, c.items), kindId: raw.kindId && resolve(raw.kindId, c.kinds), placeId: resolve(raw.placeId, c.places) };
+  const usable = prices
+    .map(p => ({ ...p, itemId: resolve(p.itemId, c.items), kindId: p.kindId && resolve(p.kindId, c.kinds), placeId: resolve(p.placeId, c.places) }))
+    .filter(p => places.get(p.placeId)?.hidden === false);
+  for (const price of usable) {
     const item = items.get(price.itemId);
-    const place = places.get(price.placeId);
-    if (!item || !place || place.hidden || !isCurrent(price, item.type, today)) continue;
+    const place = places.get(price.placeId)!;
+    if (!item || !isCurrent(price, item.type, today)) continue;
     const id = place.type === 'stall' ? MARKET : place.id;
     const { lat, lng } = place.type === 'stall' ? c.market : place;
     if (lat === null || lng === null) continue;
     for (const l of wanted) {
       if (l.itemId !== price.itemId || (l.kindId && l.kindId !== price.kindId) || unitType(l.unit) !== unitType(price.unit)) continue;
-      const offer = { lineId: l.id, price, cost: Math.round(unitPrice(price) * toBase(l.wanted, l.unit).amount) };
+      const { amount } = toBase(l.wanted, l.unit);
+      if (!canCount(price, amount, usable, item.type, today)) continue;
+      const offer = { lineId: l.id, price, cost: Math.round(unitPrice(price) * amount) };
       const stop = stops.get(id) ?? { id, at: { lat, lng }, offers: new Map() };
       const old = stop.offers.get(l.id);
       if (!old || byOffer(offer, old) < 0) stop.offers.set(l.id, offer);
@@ -87,6 +92,8 @@ function cheapest(lineIds: string[], stops: Stop[]): Draft {
 
 const pathLength = (points: LatLng[]) => points.slice(1).reduce((sum, p, i) => sum + metres(points[i], p), 0);
 
+const ride = (metres: number) => metres > WALK_M ? RIDE_COST : 0;
+
 const orders = <T>(all: T[]): T[][] =>
   all.length < 2 ? [all] : all.flatMap((x, i) => orders(all.filter((_, j) => j !== i)).map(rest => [x, ...rest]));
 
@@ -123,18 +130,30 @@ export function planTrips(lines: Line[], prices: Price[], c: Catalog, today: str
 
   // Sorting is stable and stops are in id order, so full ties fall to the lower id.
   const best = (options: { d: Draft; far: number }[]): Draft | undefined =>
-    options.sort((a, b) => a.d.missing.length - b.d.missing.length || a.d.total - b.d.total || a.far - b.far)[0]?.d;
+    options.sort((a, b) => a.d.missing.length - b.d.missing.length || a.d.total + ride(a.far) - b.d.total - ride(b.far) || a.far - b.far)[0]?.d;
 
   const one = best(stops.map(s => ({ d: draft(lineIds, cheapestOf([s])), far: from ? metres(from, s.at) : 0 })))!;
   const pairs = stops.flatMap((a, i) => stops.slice(i + 1).map(b => ({ d: draft(lineIds, cheapestOf([a, b])), far: metres(a.at, b.at) })));
-  // A pair that finds more than One, or costs less for the same lines, always uses both its stops.
+  // A pair that finds more than One, or costs less for the same lines even with the ride, always uses both its stops.
   const two = best(pairs.filter(({ d }) => d.missing.length < one.missing.length))
-    ?? best(pairs.filter(({ d }) => sameLines(d.missing, one.missing) && d.total < one.total));
-  const all = cheapest(lineIds, stops);
+    ?? best(pairs.filter(({ d, far }) => sameLines(d.missing, one.missing) && d.total + ride(far) < one.total));
+  const withRides = (d: Draft) => route(d.stops, from).stops.reduce((sum, s, i, way) => sum + (i ? ride(metres(way[i - 1].at, s.at)) : 0), d.total);
+  /** Leaves out a stop while the ride there costs more than it saves. */
+  const worthwhile = (d: Draft, open: Stop[]): Draft => {
+    for (const { stopId } of d.stops) {
+      const rest = open.filter(s => s.id !== stopId);
+      if (!lineIds.every(id => rest.some(s => s.offers.has(id)))) continue;
+      const other = cheapest(lineIds, rest);
+      if (withRides(other) < withRides(d)) return worthwhile(other, rest);
+    }
+    return d;
+  };
+  const all = worthwhile(cheapest(lineIds, stops), stops);
 
   const shown: [Trip['size'], Draft][] = [['one', one]];
   if (two) shown.push(['two', two]);
-  if (!shown.some(([, d]) => d.total === all.total && sameLines(d.missing, all.missing))) shown.push(['cheapest', all]);
+  // It misses nothing, so only an option that misses nothing either can make it pointless.
+  if (!shown.some(([, d]) => !d.missing.length && (d.total === all.total || withRides(d) <= withRides(all)))) shown.push(['cheapest', all]);
   return {
     noPrice,
     trips: shown.map(([size, d]) => ({

@@ -125,9 +125,13 @@ Past receipts are listed by date with weekly totals. A shopper can fix or delete
 
 ### Planning trips [my call on the details]
 
-- **One stop** is the stop that has the most items on the list. If several tie, the lowest total wins.
-- **Two stops** uses the same rule for pairs; if totals also tie, the closer pair wins. It appears only if it saves money or finds more items than one stop.
-- **Cheapest** buys every item at its lowest price, whatever the number of stops. If prices tie, it uses a stop already on the trip. It is hidden if it matches an option above.
+- **One stop** is the stop that has the most items on the list. If several tie, the lowest total wins, counting a ride if the shopper allows location and the stop is too far to walk.
+- **Two stops** uses the same rule for pairs; if totals also tie, the closer pair wins. It appears only if it saves more than the ride there, or finds more items than one stop.
+- **Cheapest** buys every item at its lowest price, whatever the number of stops, but leaves out a stop that saves less than the ride there. If prices tie, it uses a stop already on the trip. It is hidden if it matches an option above.
+- **A ride** is counted between stops more than 500 m apart, at ₱20. It only decides which trips are shown and is never added to a total.
+- A price for 10 kilos, 10 litres or 24 pieces or more counts only for someone who wants at least as much, because one kilo cannot be bought at a sack's price.
+- A price under half the usual one is taken for a mistake and not planned with, once there are at least three current prices.
+- When a line is for any kind, the trip says which kind its total uses.
 - Items with no current price anywhere are listed as "no price yet" and left out of every total. The app never guesses a price.
 - If an option is missing items another one has, it says which ones, and no saving is shown, because the totals aren't comparable.
 - Distances are straight lines and labelled "about". They start from the shopper if they allow location, or from the first stop if they don't.

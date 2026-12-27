@@ -140,3 +140,42 @@ test.each([4, 8])('%i stops are visited along the street, starting from the shop
   expect(trip.size).toBe('cheapest'); expect(trip.stops.map(s => s.stopId)).toEqual([...ids].sort());
   expect(trip.metres).toBeCloseTo(metres(north(-0.001), north((n - 1) / 1000)));
 });
+test('a sack price counts only for someone who wants a sack', () => {
+  const sack = price({ amount: 25, paid: 125000 });
+  const want = (wanted: number, ...prices: Price[]) => planFor(line({ itemId: 'item', wanted }), prices);
+  expect(want(1, sack, price({ paid: 5500 })).trips[0].total).toBe(5500);
+  expect(want(1, sack)).toMatchObject({ trips: [], noPrice: [expect.any(String)] });
+  expect(want(25, sack).trips[0].total).toBe(125000);
+  expect(want(1, price({ amount: 5, paid: 25000 })).trips[0].total).toBe(5000); // an ordinary amount, sold by weight
+});
+test('a price far below the usual one is taken for a mistake', () => {
+  const honest = [36000, 37000, 35500].map(paid => price({ paid, kindId: 'belly', itemId: 'pork' }));
+  const typo = price({ paid: 3600, kindId: 'belly', itemId: 'pork' });
+  const total = (...prices: Price[]) => planFor(line({ itemId: 'pork' }), prices).trips[0].total;
+  expect(total(...honest, typo)).toBe(35500);
+  expect(total(honest[0], typo)).toBe(3600); // too few to say what is usual
+  expect(total(...honest, price({ paid: 12000, kindId: 'ribs', itemId: 'pork' }))).toBe(12000); // another kind may well be cheap
+});
+/** Rice for ₱260 at the market, and for less at a shop this many degrees north. */
+const riceAt = (degrees: number, less: number): Errand => {
+  const e = withPlaces(without(without(errand(), 'A'), 'B'), shop({ id: 'C', ...north(degrees) }));
+  return withPrices(e, price({ itemId: 'rice', placeId: 'C', amount: 5, paid: 26000 - less }));
+};
+const FAR = 0.01, NEAR = 0.001; // about 1.1 km and 110 m
+const savings = (e: Errand) => plan(e).trips.map(t => [t.size, t.saves]);
+test('a second stop too far to walk must save more than the ride', () => {
+  expect(savings(riceAt(FAR, 2000))).toEqual([['one', null]]);
+  expect(savings(riceAt(FAR, 2100))).toEqual([['one', null], ['two', 2100]]);
+  expect(savings(riceAt(NEAR, 500))).toEqual([['one', null], ['two', 500]]);
+});
+test('a far stop is still offered when it has something the first does not', () =>
+  expect(plan(without(riceAt(FAR, 500), 'market', 'rice')).trips.map(t => t.size)).toEqual(['one', 'two']));
+test('cheapest leaves out a far stop that saves less than the rides, and keeps the near ones', () => {
+  const third = (less: number) => withPrices(withPlaces(errand(), shop({ id: 'C', ...north(FAR) })), price({ itemId: 'belly', placeId: 'C', paid: 36500 - less }));
+  expect(plan(third(700)).trips.map(t => t.total)).toEqual([76600, 73900, 72700]); // as without C
+  expect(plan(third(4000)).trips.at(-1)).toMatchObject({ size: 'cheapest', total: 69900 }); // eggs at the market: ₱12 more than at B, but one ride and not two
+});
+test('of single stops, one the shopper can walk to wins unless a far one saves more than the ride', () => {
+  const one = (less: number) => planTrips([line({ itemId: 'rice', wanted: 5 })], riceAt(FAR, less).prices, riceAt(FAR, less).catalog, T, M).trips[0].stops[0].stopId;
+  expect([one(1900), one(2100)]).toEqual(['market', 'C']);
+});

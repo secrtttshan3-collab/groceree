@@ -1,4 +1,4 @@
-import { EXPIRY_DAYS, TIP_MIN_SAVING, USUAL_PRICE_MIN } from '../config';
+import { BULK, EXPIRY_DAYS, TIP_MIN_SAVING, USUAL_PRICE_MIN } from '../config';
 import type { AppState, ItemType, Line, Price, Unit } from '../types';
 import { daysBetween } from './dates';
 import { resolve } from './names';
@@ -54,6 +54,17 @@ export function usual(prices: Price[], target: { itemId: string; kindId: string 
 }
 
 /**
+ * Whether a price tells what `wanted` kilos, litres or pieces would cost: not when it is for a sack and one kilo is wanted,
+ * and not when it is so low that it is likely a mistake. `prices` is what it is compared with.
+ */
+export function canCount(p: Price, wanted: number, prices: Price[], type: ItemType, today: string): boolean {
+  const { type: per, amount } = toBase(p.amount, p.unit);
+  if (amount >= (BULK[per] ?? Infinity) && amount > wanted) return false;
+  const middle = usual(prices, p, type, today);
+  return middle === null || unitPrice(p) >= middle / 2;
+}
+
+/**
  * The cheapest current price that beats this line's: the same kind at another place, or else another kind of the item.
  * The line's ids are already followed; `date` is the receipt's. `saves` is whole centavos for the amount bought, or null
  * for another kind, because a cheaper cut is not the same thing for less.
@@ -61,9 +72,10 @@ export function usual(prices: Price[], target: { itemId: string; kindId: string 
 export function cheaperPrice(prices: Price[], l: Line, date: string, type: ItemType, today: string): { price: Price; saves: number | null } | null {
   const { bought, paid } = l;
   if (!bought || !paid || sizeVaries(l.unit) || !isCurrent({ date }, type, today)) return null;
-  const saving = (p: Price) => Math.round(paid - unitPrice(p) * toBase(bought, l.unit).amount);
-  const cheaper = prices
-    .filter(p => p.itemId === l.itemId && unitType(p.unit) === unitType(l.unit) && isCurrent(p, type, today) && saving(p) >= TIP_MIN_SAVING)
+  const amount = toBase(bought, l.unit).amount;
+  const saving = (p: Price) => Math.round(paid - unitPrice(p) * amount);
+  const current = prices.filter(p => p.itemId === l.itemId && unitType(p.unit) === unitType(l.unit) && isCurrent(p, type, today));
+  const cheaper = current.filter(p => saving(p) >= TIP_MIN_SAVING && canCount(p, amount, current, type, today))
     .sort((a, b) => unitPrice(a) - unitPrice(b));
   const same = cheaper.find(p => p.kindId === l.kindId && p.placeId !== l.placeId);
   if (same) return { price: same, saves: saving(same) };

@@ -106,3 +106,10 @@ test('latest: one for each item, newest first, and the cheapest of the same day'
     price({ lineId: 'cheap', itemId: 'a', paid: 500, amount: 2 }), price({ lineId: 'b', itemId: 'b', date: addDays(T, -3) })];
   expect(latest(rows).map(p => p.lineId)).toEqual(['cheap', 'b']);
 });
+
+test('no tip from a sack price for a small amount, or from a likely mistake', () => {
+  expect(tip([there({ amount: 25, paid: 500000 })])).toBeNull();
+  expect(tip([there({ amount: 25, paid: 500000 })], mine({ bought: 25, paid: 1000000 }))).toMatchObject({ saves: 500000 });
+  const usualOnes = ['a', 'b', 'c'].map(placeId => there({ placeId, paid: 41000 }));
+  expect(tip([...usualOnes, there({ paid: 3800 })])).toBeNull();
+});
